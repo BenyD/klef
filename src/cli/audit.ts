@@ -4,8 +4,9 @@
 // the other way round. Read-only on every side: klef lists through the user's
 // own `vercel`, `gh` and `wrangler` and never writes to any of them.
 //
-// Names only. A Vercel listing carries the values of variables that are not
-// Sensitive; they are dropped while parsing and go nowhere. The point is a
+// Names only, plus when Vercel says each was last set. A Vercel listing also
+// carries the values of variables that are not Sensitive (as ciphertext);
+// they are dropped while parsing and go nowhere. The point is a
 // list an agent can read and turn into a question for a person ("X is on
 // Vercel Production but not in .env.production; still needed?").
 
@@ -217,6 +218,17 @@ export async function listPlatformNames(
   scope: AuditScope,
   ctx: { cwd: string; env: NodeJS.ProcessEnv; root?: string },
 ): Promise<string[]> {
+  return (await listPlatformVars(scope, ctx)).names;
+}
+
+/**
+ * The names a platform scope holds and, for Vercel, when each was last set
+ * (ms since the epoch). Nothing else from the listing is kept.
+ */
+export async function listPlatformVars(
+  scope: AuditScope,
+  ctx: { cwd: string; env: NodeJS.ProcessEnv; root?: string },
+): Promise<{ names: string[]; updatedAt: Map<string, number> }> {
   const [tool, args, what] =
     scope.platform === "vercel"
       ? ["vercel", ["env", "ls", scope.environment!, "--format", "json"], "vercel env ls"]
@@ -241,10 +253,17 @@ export async function listPlatformNames(
   }
   const parsed = parseJson(result.stdout, what);
 
-  if (scope.platform !== "vercel") return namesOf(parsed, "name", what);
+  if (scope.platform !== "vercel") return { names: namesOf(parsed, "name", what), updatedAt: new Map() };
   // Vercel's own system variables (VERCEL_URL and the like) are not the user's.
   const envs = (parsed as { envs?: unknown }).envs;
   if (!Array.isArray(envs)) throw new ToolError(`Could not read the output of ${what}.`);
   const user = envs.filter((e) => (e as { type?: unknown })?.type !== "system");
-  return [...new Set(namesOf(user, "key", what))];
+  const names = [...new Set(namesOf(user, "key", what))];
+  // A key can have one row per target; the newest one is when it was last set.
+  const updatedAt = new Map<string, number>();
+  for (const row of user as { key?: unknown; updatedAt?: unknown }[]) {
+    if (typeof row.key !== "string" || typeof row.updatedAt !== "number") continue;
+    updatedAt.set(row.key, Math.max(updatedAt.get(row.key) ?? 0, row.updatedAt));
+  }
+  return { names, updatedAt };
 }

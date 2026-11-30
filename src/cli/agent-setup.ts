@@ -266,6 +266,10 @@ with the local file, with \`${cli} audit --json\`:
 - Report the names that exist only on a platform or only locally, and ask the
   user whether each one is still needed ("Vercel has STRIPE_KEY but
   .env.local does not; is it still used?").
+- After a key is rotated, or when a deploy behaves as if a key is old, run
+  \`${cli} audit vercel --vault --json\`: \`vault.changedSince\` lists keys
+  changed in the vault after Vercel's copy was set. Tell the user to update
+  those on Vercel and redeploy.
 - Never copy a value between places, and never change a platform's variables
   yourself. Names only, in both directions.
 

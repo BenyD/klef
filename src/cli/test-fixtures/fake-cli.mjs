@@ -28,7 +28,7 @@ if (tool === "vercel" && args[0] === "env" && args[1] === "ls") {
   process.stdout.write(JSON.stringify({
     envs: [
       // Like the real CLI: a readable value for variables that are not Sensitive.
-      ...vars.map((v) => ({ key: v.key, value: v.type === "sensitive" ? undefined : v.value, type: v.type })),
+      ...vars.map((v) => ({ key: v.key, value: v.type === "sensitive" ? undefined : v.value, type: v.type, updatedAt: v.updatedAt })),
       { key: "VERCEL_URL", value: "x.vercel.app", type: "system" },
     ],
   }));

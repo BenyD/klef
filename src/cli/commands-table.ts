@@ -385,14 +385,19 @@ export const COMMANDS: CommandSpec[] = [
         name: "exit-code",
         description: "Exit 10 on differences, 1 if a platform could not be checked",
       },
+      {
+        name: "vault",
+        description: "Vercel: list keys changed in the vault since it was set",
+      },
     ],
     examples: [
       ["klef audit", "Every platform set up in this directory"],
       ["klef audit vercel --json", "One platform, for an agent"],
+      ["klef audit vercel --vault", "Vercel keys older than the vault's"],
     ],
     json:
-      "{ targets: [ { platform, environment, label, file, status, reason, onlyOnPlatform, onlyLocal, both } ] }  " +
-      "status: ok | no-local-file | skipped | unavailable",
+      "{ targets: [ { platform, environment, label, file, status, reason, onlyOnPlatform, onlyLocal, both, vault } ] }  " +
+      "status: ok | no-local-file | skipped | unavailable; vault (--vault): { status, reason, file, changedSince, unknown }",
   },
   {
     name: "restore",
