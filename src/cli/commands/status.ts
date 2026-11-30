@@ -4,7 +4,8 @@ import { command } from "../invocation.ts";
 import { KlefApi, UnauthorizedError } from "../api.ts";
 import { loadToken } from "../credentials.ts";
 import { apiBaseUrl } from "../paths.ts";
-import { readProjectConfig } from "../project-file.ts";
+import path from "node:path";
+import { findProjectConfig } from "../project-file.ts";
 import type { ParsedArgs } from "../args.ts";
 import { allFiles, CONFIG_FILENAME, type ProjectConfig } from "../project-config.ts";
 import { QUICK_STATE_WORDS } from "../sync-plan.ts";
@@ -47,7 +48,10 @@ export async function status(
   let email: string | null = null;
   let tree: VaultTree | null = null;
   let remembered: KeySource | null = null;
-  const config = await readProjectConfig(cwd);
+  const found = await findProjectConfig(cwd);
+  const config = found?.config ?? null;
+  // In a git worktree, the link can come from the main checkout.
+  const linkedFrom = found && found.dir !== cwd ? found.dir : null;
 
   if (stored) {
     const api = new KlefApi(base, stored.token);
@@ -98,7 +102,12 @@ export async function status(
       problem: agentProblem,
     },
     project: config
-      ? { workspace: config.workspace, project: config.project, config: CONFIG_FILENAME }
+      ? {
+          workspace: config.workspace,
+          project: config.project,
+          config: linkedFrom ? path.join(linkedFrom, CONFIG_FILENAME) : CONFIG_FILENAME,
+          linkedFrom,
+        }
       : null,
     files,
     ...(localEnvFiles ? { localEnvFiles } : {}),
@@ -111,7 +120,7 @@ export async function status(
   else if (tokenStatus === "valid") rows.push(["Account", `${email} ${style.dim(`(token in ${SOURCE_LABEL[stored.source]})`)}`]);
   else rows.push(["Account", style.yellow(`token ${tokenStatus} ${style.dim(`(from ${SOURCE_LABEL[stored.source]})`)}`)]);
   rows.push(["Server", base]);
-  rows.push(["Project", config ? `${config.workspace} / ${config.project} ${style.dim(`(${CONFIG_FILENAME})`)}` : style.yellow(`not linked ${style.dim(`(no ${CONFIG_FILENAME} here)`)}`)]);
+  rows.push(["Project", config ? `${config.workspace} / ${config.project} ${style.dim(linkedFrom ? `(${CONFIG_FILENAME} in the main checkout, ${linkedFrom})` : `(${CONFIG_FILENAME})`)}` : style.yellow(`not linked ${style.dim(`(no ${CONFIG_FILENAME} here)`)}`)]);
   files.forEach((f, i) => {
     const width = Math.max(...files.map((x) => x.path.length));
     const words = QUICK_STATE_WORDS[f.state];
