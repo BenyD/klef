@@ -271,25 +271,31 @@ export const COMMANDS: CommandSpec[] = [
   {
     name: "ask",
     group: "Everyday",
-    args: "<NAME>",
-    summary: "Ask the user for a secret in the browser, so it never goes through chat",
+    args: "<NAME>...",
+    summary: "Ask the user for secrets in the browser, so they never go through chat",
     description:
-      "For coding agents: instead of asking the user to paste a key into chat, run this and wait. " +
-      "It opens the vault file in the web app (the link is also printed) with the key ready to fill " +
-      "in. Once the user saves a version that gives it a value, klef sets that one key in the local " +
-      "file, the same edit as set, and exits 0; 7 if it isn't saved in time. Needs this device " +
-      "unlocked, as klef run does. The value is never printed.",
+      "For coding agents: instead of asking the user to paste keys into chat, run this and wait. " +
+      "It opens a page in the web app (the link is also printed) showing only the keys asked for, " +
+      "up to 10, with the reason and where to get them. As saved versions give each key a value, " +
+      "klef sets it in the local file, the same edit as set, and exits 0 once all are set; 7 if " +
+      "some aren't saved in time (those that were are still written). Needs this device unlocked, " +
+      "as klef run does. Values are never printed.",
     flags: [
-      { name: "reason", value: "words", description: "Why it is needed, shown above the editor" },
+      { name: "reason", value: "words", description: "Why they are needed, shown on the page" },
+      { name: "from", value: "url", description: "Where to get them (an https link), shown on the page" },
       { name: "file", value: "name", description: "Which env file (default: the linked one)" },
-      { name: "timeout", value: "time", description: "How long to wait, up to 15m (default 15m)" },
+      { name: "timeout", value: "time", description: "How long to wait, up to 60m (default 15m)" },
       { name: "no-open", description: "Print the link without opening a browser" },
     ],
     examples: [
       ['klef ask STRIPE_SECRET_KEY --reason "Stripe test checkout"', "Wait for the user to save it"],
+      [
+        "klef ask POLAR_ACCESS_TOKEN POLAR_WEBHOOK_SECRET --from https://polar.sh/dashboard",
+        "Several keys, one page",
+      ],
       ["klef ask DATABASE_URL --file .env.production --timeout 5m", "Into another listed file"],
     ],
-    json: "{ name, file, path, local: written | skipped, added, version }",
+    json: "{ name, names, file, path, local: written | skipped, added, keys: [{ name, added }], version }",
   },
   {
     name: "recover",
@@ -612,7 +618,7 @@ export function topicHelp(topic: (typeof TOPICS)[number], cli: string): string {
         ["4", "Locked: this device needs unlocking (klef login in the browser, or klef unlock)"],
         ["5", "Conflict: both sides changed; nothing was written"],
         ["6", "Not found: not linked here, or no such workspace, project or file"],
-        ["7", "Timed out: the value klef ask waited for was not saved in time"],
+        ["7", "Timed out: values klef ask waited for were not saved in time"],
         ["10", "Differences found, only with --exit-code (diff, audit)"],
         ["130", "Interrupted (Ctrl-C)"],
       ]),
@@ -675,7 +681,7 @@ export function topicHelp(topic: (typeof TOPICS)[number], cli: string): string {
       ["no_terminal", "A person must do this at a terminal (exit 4)"],
       ["wrong_passphrase", "The passphrase did not unlock the vault (exit 4)"],
       ["conflict", "Both sides changed, or a save landed mid-push; nothing was written (exit 5)"],
-      ["timed_out", "klef ask waited and the value was not saved in time; nothing was written (exit 7)"],
+      ["timed_out", "klef ask waited and some values were not saved in time; those that were are written, data says which (exit 7)"],
       ["not_linked", "No .klef.json here (exit 6)"],
       ["not_found", "No such workspace, project or file (exit 6)"],
       ["no_vault", "The account has no vault yet (exit 6)"],

@@ -41,14 +41,18 @@ user says is wrong), ask for it through Klef:
 
     npx @klefsh/cli ask STRIPE_SECRET_KEY --reason "Stripe test checkout" --json
 
-It opens that env file in Klef in the user's browser, with the key ready to
-fill in (the link is also printed on stderr: pass it on if no browser
-opened), and waits up to 15 minutes for them to save it. It goes into the
-vault and the local env file, and you only learn that it is set. Tell the
-user to look for the browser tab, then wait for the command; don't run it
-twice. Exit 0: carry on with `npx @klefsh/cli run -- <command>`. `timed_out`
-(exit 7): check with the user before asking again, never ask for the value
-in chat. `locked` (exit 4): handle it as below, then ask again.
+Name every key the task needs in one command (`ask A B C`, up to 10), and
+add `--from <https link>` when you know where the user gets them (the
+provider's API keys page). It opens a page in Klef in the user's browser
+showing only those keys, your reason and that link (the link is also
+printed on stderr: pass it on if no browser opened), and waits up to 15
+minutes (`--timeout`, up to 60m) for them to be saved. They go into the
+vault and the local env file, and you only learn that they are set. Tell
+the user to look for the browser tab, then wait for the command; don't run
+it twice. Exit 0: carry on with `npx @klefsh/cli run -- <command>`. `timed_out`
+(exit 7): `data.filled` were saved and written, `data.missing` were not;
+check with the user before asking for the missing ones again, never ask for
+a value in chat. `locked` (exit 4): handle it as below, then ask again.
 
 ### Using a value without reading it
 

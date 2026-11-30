@@ -169,7 +169,16 @@ describe("klef ask", () => {
     expect(JSON.parse(output.slice(1).join("\n"))).toMatchObject({
       ok: true,
       command: "ask",
-      data: { name: "STRIPE_SECRET_KEY", file: ".env.local", path: ".env.local", local: "written", added: true, version: "v2" },
+      data: {
+        name: "STRIPE_SECRET_KEY",
+        names: ["STRIPE_SECRET_KEY"],
+        file: ".env.local",
+        path: ".env.local",
+        local: "written",
+        added: true,
+        keys: [{ name: "STRIPE_SECRET_KEY", added: true }],
+        version: "v2",
+      },
     });
     expect(opened).toEqual([]);
   });
@@ -188,8 +197,42 @@ describe("klef ask", () => {
     expect(err.code).toBe("timed_out");
     expect(err.exitCode).toBe(7);
     expect(err.next).toEqual([{ command: "klef ask STRIPE_SECRET_KEY" }]);
+    expect(err.data).toEqual({ filled: [], missing: ["STRIPE_SECRET_KEY"] });
     expect(polls).toBe(1 + 40); // the start, then every 3s for 2 minutes
     expect(await local()).toBe("A=1\n");
+  });
+
+  it("asks for several keys in one page, with where to get them, and waits for each", async () => {
+    const v1 = await save("A=1\nPOLAR_PRODUCT_ID=old\n");
+    await writeFile(localPath(), "A=1\nPOLAR_PRODUCT_ID=old\n");
+    await recordSynced(env, [{ file: localPath(), versionId: v1 }]);
+    // The user fills one, saves, then the other.
+    userSaves.push({ onPoll: 1, text: (t) => `${t}POLAR_ACCESS_TOKEN='${SECRET}'\n` });
+    userSaves.push({ onPoll: 3, text: (t) => t.replace("POLAR_PRODUCT_ID=old", "POLAR_PRODUCT_ID=prod_2") });
+
+    expect(
+      await run("POLAR_ACCESS_TOKEN", "POLAR_PRODUCT_ID", "--reason", "Polar checkout", "--from", "https://polar.sh/dashboard"),
+    ).toBe(0);
+
+    expect(opened).toEqual([
+      "https://klef.test/app?file=f&ask=POLAR_ACCESS_TOKEN%2CPOLAR_PRODUCT_ID&reason=Polar+checkout&from=https%3A%2F%2Fpolar.sh%2Fdashboard",
+    ]);
+    expect(await local()).toBe(`A=1\nPOLAR_PRODUCT_ID=prod_2\nPOLAR_ACCESS_TOKEN='${SECRET}'\n`);
+    expect(await local()).toBe(await stored());
+    expect((await loadSyncState(env))[localPath()]?.versionId).toBe("v3");
+    expect(output).toContain("✓ POLAR_ACCESS_TOKEN, POLAR_PRODUCT_ID are set in the vault and in .env.local");
+  });
+
+  it("writes the keys that arrived and names the rest when time runs out", async () => {
+    await save("A=1\n");
+    await writeFile(localPath(), "A=1\n");
+    userSaves.push({ onPoll: 1, text: (t) => `${t}B='${SECRET}'\n` });
+    const err = (await run("B", "C", "--timeout", "1m").catch((e) => e)) as CliError;
+    expect(err.code).toBe("timed_out");
+    expect(err.message).toBe("C wasn't saved in time. B is set in .env.local.");
+    expect(err.data).toEqual({ filled: ["B"], missing: ["C"] });
+    expect(err.next).toEqual([{ command: "klef ask C" }]);
+    expect(await local()).toBe(`A=1\nB='${SECRET}'\n`);
   });
 
   it("says so before opening anything when the device is locked", async () => {
@@ -201,7 +244,8 @@ describe("klef ask", () => {
   });
 
   it("refuses bad usage before contacting anyone", async () => {
-    for (const argv of [[], ["A", "B"], ["1BAD"], ["A", "--timeout", "1h"], ["A", "--timeout", "soon"], ["A", "--reason"]]) {
+    const tooMany = Array.from({ length: 11 }, (_, i) => `K${i}`);
+    for (const argv of [[], tooMany, ["A", "1BAD"], ["A", "--from", "http://x.dev"], ["A", "--from", "javascript:x"], ["A", "--timeout", "2h"], ["A", "--timeout", "soon"], ["A", "--reason"]]) {
       await expect(run(...argv), argv.join(" ")).rejects.toMatchObject({ code: "usage", exitCode: 2 });
     }
     expect(polls).toBe(0);

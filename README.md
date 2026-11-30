@@ -103,7 +103,7 @@ terminal or the agent that ran it.
 klef ask STRIPE_SECRET_KEY --reason "Stripe test checkout"
 ```
 
-The env file opens in Klef in your browser with the key ready to fill in. The
+A page opens in Klef in your browser with only the keys asked for, ready to fill in. The
 agent waits, and only learns that the key is set.
 
 See [`docs/AGENT_ACCESS.md`](./docs/AGENT_ACCESS.md) and the
@@ -120,7 +120,7 @@ See [`docs/AGENT_ACCESS.md`](./docs/AGENT_ACCESS.md) and the
 | `klef pull` / `klef push` | Write the vault's copy to disk / save local changes as a new version |
 | `klef diff` | Which keys differ between here and the vault, never their values |
 | `klef run -- <cmd>` | Run a command with the variables, output redacted |
-| `klef ask <NAME>` | Ask the user for a missing value in the browser |
+| `klef ask <NAME>...` | Ask the user for missing values in the browser |
 | `klef set <NAME>` | Set one variable in a local file, the value typed at the terminal |
 | `klef recover <NAME> --from <version>` | Bring one variable back from an earlier vault version |
 | `klef scan` | List env files here that `.klef.json` does not cover yet |
