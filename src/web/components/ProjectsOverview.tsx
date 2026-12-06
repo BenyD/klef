@@ -59,6 +59,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
 import { Switch } from "./ui/switch.tsx";
 import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
 import { IconButton } from "./ui/icon-button.tsx";
+import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./ui/empty.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 
 interface ProjectsOverviewProps {
@@ -383,16 +390,22 @@ export function ProjectsOverview({
       </div>
 
       {groups.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-center">
-          <Search className="text-muted-foreground size-5" />
-          <p className="text-muted-foreground text-sm text-pretty">
-            No files match{" "}
-            <span className="text-foreground font-mono text-xs">{query}</span>
-          </p>
-          <Button variant="outline" size="sm" onClick={() => setQuery("")}>
-            Clear filter
-          </Button>
-        </div>
+        <Empty className="py-16">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Search />
+            </EmptyMedia>
+            <EmptyTitle>
+              No files match{" "}
+              <span className="font-mono text-xs">{query}</span>
+            </EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant="outline" size="sm" onClick={() => setQuery("")}>
+              Clear filter
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
         // Each group is a card with its files inside, so where one project
         // ends and the next begins is plain without a band per header.

@@ -4,6 +4,7 @@ import {
   ChevronDown,
   CircleCheck,
   KeyRound,
+  Search,
   TriangleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +48,13 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
 import { Kbd, KbdGroup } from "./ui/kbd.tsx";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./ui/empty.tsx";
 import {
   Segmented,
   SegmentedItem,
@@ -258,20 +266,32 @@ export function KeySearchDialog({
                 {groups.length === 0 ? (
                   <NothingSaved />
                 ) : gapsOnly && !query.trim() ? (
-                  <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-                    <CircleCheck className="text-success size-5" />
-                    <p className="text-sm">Every key is set in all of its project's files.</p>
-                  </div>
+                  <Empty className="py-10">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <CircleCheck className="text-success" />
+                      </EmptyMedia>
+                      <EmptyTitle>Nothing missing</EmptyTitle>
+                      <EmptyDescription>
+                        Every key is set in all of its project's files.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
                 ) : (
-                  <div className="flex flex-col items-center gap-1 px-6 py-10 text-center">
-                    <p className="text-sm">
-                      No keys match{" "}
-                      <span className="font-mono text-xs">{query.trim()}</span>
-                    </p>
-                    <p className="text-muted-foreground text-xs">
-                      It matches key names, like STRIPE or DATABASE_URL.
-                    </p>
-                  </div>
+                  <Empty className="py-10">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <Search />
+                      </EmptyMedia>
+                      <EmptyTitle>
+                        No keys match{" "}
+                        <span className="font-mono text-xs">{query.trim()}</span>
+                      </EmptyTitle>
+                      <EmptyDescription>
+                        It matches key names, like STRIPE or DATABASE_URL.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
                 )}
               </CommandEmpty>
             )}
