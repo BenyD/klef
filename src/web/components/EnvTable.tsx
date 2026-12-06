@@ -149,29 +149,48 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
             />
           )}
           {selectedRows.size > 0 ? (
+            // The count on the left; what to do with the selection on the
+            // right, as icons beside the Changes toggle.
             <div className="flex flex-1 items-center gap-1 pl-1.5">
-              <span className="text-foreground mr-2">{selectedRows.size} selected</span>
-              {onSendLines && (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => onSendLines(pickEntries(text, selectedRows), selectedRows.size)}
-                >
-                  <Send />
-                  Send
-                </Button>
-              )}
-              {!readOnly && (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="text-destructive hover:text-destructive"
-                  onClick={() => onChange(removeLines(text, [...selectedRows]))}
-                >
-                  <Trash2 />
-                  Delete
-                </Button>
-              )}
+              <span className="text-foreground">{selectedRows.size} selected</span>
+              <div className="ml-auto flex items-center gap-0.5">
+                {onSendLines && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={`Send ${selectedRows.size} selected as a link`}
+                          className="text-muted-foreground hover:text-foreground"
+                          onClick={() => onSendLines(pickEntries(text, selectedRows), selectedRows.size)}
+                        >
+                          <Send />
+                        </Button>
+                      }
+                    />
+                    <TooltipContent>Send as a link</TooltipContent>
+                  </Tooltip>
+                )}
+                {!readOnly && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={`Delete ${selectedRows.size} selected`}
+                          className="text-muted-foreground hover:text-destructive"
+                          onClick={() => onChange(removeLines(text, [...selectedRows]))}
+                        >
+                          <Trash2 />
+                        </Button>
+                      }
+                    />
+                    <TooltipContent>Delete</TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
             </div>
           ) : (
             <>
@@ -187,7 +206,7 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
               aria-pressed={showDiff}
               disabled={comparing}
               onClick={() => setDiffWanted((v) => !v)}
-              className="relative ml-auto"
+              className={cn("relative", selectedRows.size === 0 && "ml-auto")}
             >
               <Diff />
               {comparing ? "Comparing" : "Changes"}

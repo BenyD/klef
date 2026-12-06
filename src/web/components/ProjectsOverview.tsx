@@ -40,7 +40,6 @@ import {
 } from "../lib/overview-view.ts";
 import { cn } from "../lib/utils.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
-import { FileCountBadge } from "./FileCountBadge.tsx";
 import { Button } from "./ui/button.tsx";
 import {
   DropdownMenu,
@@ -485,9 +484,6 @@ function Group({
               <Layers className="text-muted-foreground size-3.5 shrink-0" />
             )}
             <span className="truncate text-sm font-medium">{group.label}</span>
-            {/* Every header, project or environment, says what it counts,
-                in the same right-hand column. */}
-            <FileCountBadge count={group.rows.length} className="ml-auto" />
           </button>
           </h2>
           {project && <ProjectMenu project={project} actions={actions} canManage={canManage} />}
@@ -496,7 +492,7 @@ function Group({
 
       {!collapsed && (
         <div id={bodyId}>
-          {group.rows.length > 0 ? (
+          {group.rows.length > 0 && (
             <ul className="divide-y">
               {group.rows.map(({ project: owner, file }) => (
                 <li key={file.id}>
@@ -511,21 +507,23 @@ function Group({
                 </li>
               ))}
             </ul>
-          ) : (
-            project && canManage && (
+          )}
+          {project && canManage && grouping === "project" && (
               <button
                 type="button"
                 data-nav-row
                 data-group-key={group.key}
                 onClick={() => actions.onNewFile(project)}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-10 w-full items-center gap-2 pr-4 pl-[2.375rem] text-left text-xs transition-interactive"
+                className={cn(
+                  "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-9 w-full items-center gap-2 pr-4 pl-[2.375rem] text-left text-xs transition-interactive",
+                  group.rows.length > 0 && "border-t",
+                )}
               >
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   <Plus className="size-3.5" />
                 </span>
-                Add the first file
+                {group.rows.length > 0 ? "New file" : "Add the first file"}
               </button>
-            )
           )}
         </div>
       )}
@@ -566,8 +564,11 @@ function FileRow({
       <span className="flex size-5 shrink-0 items-center justify-center">
         <FileText className="text-muted-foreground size-3.5" />
       </span>
-      <span className="min-w-0 flex-1 truncate font-mono text-xs">
-        {file.name}
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
+        <span className="truncate font-mono text-xs">{file.name}</span>
+        {file.access !== "none" && file.access !== "read" && file.currentVersionId === null && (
+          <span className="text-muted-foreground/70 shrink-0 text-xs">empty</span>
+        )}
       </span>
       {/* Meta only where it says something: the project outside project
           grouping, the environment when the name doesn't, an empty file. */}
@@ -595,11 +596,8 @@ function FileRow({
         <span className="text-muted-foreground hidden shrink-0 text-xs @md:inline">
           Read only
         </span>
-      ) : file.currentVersionId === null && (
-        <span className="text-muted-foreground hidden shrink-0 text-xs @md:inline">
-          Empty
-        </span>
-      )}
+      ) : null}
+      {file.currentVersionId !== null && (
       <time
         dateTime={file.createdAt}
         title={`Created ${created.toLocaleDateString(undefined, { dateStyle: "medium" })}`}
@@ -607,6 +605,7 @@ function FileRow({
       >
         {shortDate(created)}
       </time>
+      )}
     </button>
   );
 }
@@ -638,28 +637,8 @@ function ProjectMenu({
     onCopyAgentPrompt,
   } = actions;
   return (
-    // Two different actions, so they don't sit flush like twins: "+" does
-    // something and answers hover at full contrast; "..." stays quiet.
-    <div className="ml-1 flex shrink-0 items-center gap-1.5">
-      {canManage && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-label={`New file in ${project.name}`}
-                className="text-muted-foreground hover:text-foreground gap-1 px-2"
-                onClick={() => onNewFile(project)}
-              >
-                <Plus />
-                <span className="max-sm:sr-only">New file</span>
-              </Button>
-            }
-          />
-          <TooltipContent>New file</TooltipContent>
-        </Tooltip>
-      )}
+    // Just the menu: New file lives in it and as the card's last row.
+    <div className="ml-1 flex shrink-0 items-center">
       <DropdownMenu>
         <Tooltip>
           <TooltipTrigger

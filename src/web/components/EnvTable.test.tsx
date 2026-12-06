@@ -177,7 +177,7 @@ describe("EnvTable bulk selection", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Select DATABASE_URL" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select API_KEY" }));
     expect(screen.getByText("2 selected")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Delete [0-9]+ selected/ }));
     expect(onChange).toHaveBeenCalledWith("# Database\n");
   });
 
@@ -193,8 +193,8 @@ describe("EnvTable bulk selection", () => {
     render(<EnvTable text={TEXT} onChange={() => {}} readOnly onSendLines={onSendLines} />);
     fireEvent.click(screen.getByRole("checkbox", { name: "Select all keys" }));
     // Read-only can send but not delete.
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.queryByRole("button", { name: /^Delete [0-9]+ selected/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Send [0-9]+ selected/ }));
     expect(onSendLines).toHaveBeenCalledOnce();
     const [lines, count] = onSendLines.mock.calls[0]!;
     expect(count).toBe(parseEnvText(TEXT).filter((l) => l.kind === "entry").length);
