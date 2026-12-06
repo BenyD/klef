@@ -392,7 +392,13 @@ export function ProjectsOverview({
           </Button>
         </div>
       ) : (
-        <div ref={listRef} onKeyDown={onListKeyDown} className="pb-8">
+        // Each group is a card with its files inside, so where one project
+        // ends and the next begins is plain without a band per header.
+        <div
+          ref={listRef}
+          onKeyDown={onListKeyDown}
+          className="flex flex-col gap-3 px-4 pt-4 pb-8 sm:px-6"
+        >
           {groups.map((group) => (
             <Group
               key={group.key}
@@ -436,9 +442,15 @@ function Group({
     <section
       id={project ? `project-${project.id}` : undefined}
       aria-label={group.label}
+      className="bg-card overflow-hidden rounded-lg border"
     >
       {grouping !== "none" && (
-        <header className="bg-muted/50 group/header flex h-11 items-center gap-1 border-b pr-4 pl-2 sm:h-9 sm:pr-6 sm:pl-4">
+        <header
+          className={cn(
+            "group/header flex h-11 items-center gap-1 pr-2 pl-1.5",
+            !collapsed && "border-b",
+          )}
+        >
           <h2 className="flex min-w-0 flex-1">
           <button
             type="button"
@@ -448,7 +460,7 @@ function Group({
             aria-expanded={!collapsed}
             aria-controls={bodyId}
             onClick={onToggle}
-            className="hover:bg-muted focus-ring flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 sm:h-7 text-left transition-interactive"
+            className="hover:bg-muted focus-ring flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left transition-interactive"
           >
             <ChevronDown
               className={cn(
@@ -486,9 +498,9 @@ function Group({
       {!collapsed && (
         <div id={bodyId}>
           {group.rows.length > 0 ? (
-            <ul>
+            <ul className="divide-y">
               {group.rows.map(({ project: owner, file }) => (
-                <li key={file.id} className="border-b">
+                <li key={file.id}>
                   <FileRow
                     file={file}
                     project={owner}
@@ -507,7 +519,7 @@ function Group({
                 data-nav-row
                 data-group-key={group.key}
                 onClick={() => actions.onNewFile(project)}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-11 w-full items-center gap-2 border-b pr-4 pl-[2.375rem] sm:h-9 text-left text-xs transition-interactive sm:pr-6 sm:pl-[2.875rem]"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-10 w-full items-center gap-2 pr-4 pl-[2.375rem] text-left text-xs transition-interactive"
               >
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   <Plus className="size-3.5" />
@@ -547,9 +559,9 @@ function FileRow({
       data-group-key={groupKey}
       onClick={onSelect}
       className={cn(
-        "hover:bg-muted focus-visible:bg-muted focus-ring-inset flex h-11 w-full items-center gap-2 pr-4 sm:h-9 text-left transition-interactive sm:pr-6",
+        "hover:bg-muted focus-visible:bg-muted focus-ring-inset flex h-10 w-full items-center gap-2 pr-4 text-left transition-interactive",
         // Under a header the file icon sits in the project icon's column.
-        groupKey ? "pl-[2.375rem] sm:pl-[2.875rem]" : "pl-4 sm:pl-6",
+        groupKey ? "pl-[2.375rem]" : "pl-4",
       )}
     >
       <span className="flex size-5 shrink-0 items-center justify-center">
