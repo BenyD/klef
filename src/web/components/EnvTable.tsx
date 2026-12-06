@@ -138,7 +138,7 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
           row as its last line. */}
       <div className="overflow-hidden rounded-lg border">
       {entries.length > 0 && (
-        <div className="bg-muted/40 text-muted-foreground flex h-9 items-center gap-2 border-b px-2 text-xs font-medium">
+        <div className="bg-muted-subtle text-muted-foreground flex h-9 items-center gap-2 border-b px-2 text-xs font-medium">
           {selectable && (
             <Checkbox
               checked={allSelected}
@@ -201,7 +201,7 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
           {baseline !== undefined && (
             <Button
               variant={showDiff ? "secondary" : "ghost"}
-              size="xs"
+              size="sm"
               aria-label="Show changes"
               aria-pressed={showDiff}
               disabled={comparing}
@@ -387,7 +387,7 @@ function EntryRow({
       )}
       <div
         className={cn(
-          "group/row hover:bg-muted/30 flex items-center gap-2 px-2 py-1 transition-interactive",
+          "group/row hover:bg-muted-subtle flex items-center gap-2 px-2 py-1 transition-interactive",
           change && "bg-diff-add/5",
         )}
       >
@@ -509,7 +509,7 @@ function AddRow({
     <form
       onSubmit={submit}
       className={cn(
-        "focus-within:bg-muted/40 flex items-center gap-2 px-2 py-1 transition-interactive",
+        "focus-within:bg-muted-subtle flex items-center gap-2 px-2 py-1 transition-interactive",
         !first && "border-t",
       )}
     >

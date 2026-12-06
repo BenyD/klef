@@ -214,7 +214,7 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
             <Button
               type="button"
               variant="ghost"
-              size="xs"
+              size="sm"
               className="text-muted-foreground"
               onClick={() => {
                 setPassphrase("");

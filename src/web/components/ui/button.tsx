@@ -16,28 +16,23 @@ const buttonVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted-subtle",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-ring dark:bg-destructive/20 dark:hover:bg-destructive/30",
         "destructive-solid":
-          // Dark mode's destructive token is a light red (it reads as text on
-          // dark surfaces); under white button text it is too pale, so the
-          // solid button keeps the deeper light-mode red there.
-          "bg-destructive text-white hover:bg-destructive/90 focus-ring dark:bg-[oklch(0.55_0.2_25)] dark:hover:bg-[oklch(0.5_0.2_25)]",
+          // --destructive-solid keeps a deep red under white text in both
+          // themes (dark mode's --destructive is a light red for text).
+          "bg-destructive-solid text-white hover:bg-destructive-solid/90 focus-ring",
         link: "text-brand underline-offset-4 hover:underline",
       },
       size: {
         default:
           "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-sm in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        sm: "h-7 gap-1 px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         icon: "size-8",
         "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-9",
+          "size-6 [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-7",
       },
     },
     defaultVariants: {

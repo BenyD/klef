@@ -305,10 +305,8 @@ export function DesignLab() {
           <Button disabled>Disabled</Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="xs">xs</Button>
           <Button size="sm">sm</Button>
           <Button size="default">default</Button>
-          <Button size="lg">lg</Button>
           <Button size="icon-xs" aria-label="Copy">
             <Copy />
           </Button>

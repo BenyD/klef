@@ -221,7 +221,7 @@ export function FileTabs({
               key={g.projectId}
               className={cn(
                 "flex shrink-0 items-center gap-0.5",
-                grouped && "bg-muted/60 rounded-lg p-0.5",
+                grouped && "bg-muted-subtle rounded-lg p-0.5",
                 grouped && gi > 0 && "ml-1",
               )}
             >

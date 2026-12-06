@@ -232,7 +232,7 @@ export function ProjectsOverview({
 
       {/* The view bar: filter on the left, how-to-show on the right. */}
       <div className="bg-background sticky top-0 z-10 flex h-14 shrink-0 items-end gap-2 px-4 pb-1 sm:px-6">
-        <InputGroup className="bg-muted/60 hover:bg-muted has-[[data-slot=input-group-control]:focus-visible]:bg-background h-7 max-w-60 border-transparent dark:bg-muted/60">
+        <InputGroup className="bg-muted-subtle hover:bg-muted has-[[data-slot=input-group-control]:focus-visible]:bg-background h-7 max-w-60 border-transparent">
           <InputGroupAddon>
             <Search className="size-3.5" />
           </InputGroupAddon>
@@ -339,7 +339,7 @@ export function ProjectsOverview({
                   {groups.length > 1 ? (
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       className="text-muted-foreground"
                       onClick={() =>
                         setCollapsedGroups(
@@ -360,7 +360,7 @@ export function ProjectsOverview({
                   {!isDefault && (
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       className="text-muted-foreground"
                       onClick={() => setOverviewOptions(DEFAULT_OVERVIEW_OPTIONS)}
                     >

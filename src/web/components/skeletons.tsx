@@ -258,13 +258,13 @@ export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files"> }) 
           </div>
         </div>
         {/* Button size="sm" "New project" */}
-        <Skeleton className="h-7 w-[7.1875rem] shrink-0 rounded-[min(var(--radius-md),12px)]" />
+        <Skeleton className="h-7 w-[7.1875rem] shrink-0 rounded-lg" />
       </div>
 
       <div className="flex flex-col gap-4">
         {hint.files.map((files, i) => (
           <div key={i} className="overflow-hidden rounded-lg border">
-            <div className="bg-muted/50 flex h-10 items-center gap-2.5 border-b px-3 text-sm">
+            <div className="bg-muted-subtle flex h-10 items-center gap-2.5 border-b px-3 text-sm">
               <Skeleton className="size-5 shrink-0 rounded-sm" />
               <SkeletonText className={pick(NAME_WIDTHS, i)} />
             </div>
@@ -408,7 +408,7 @@ function FilePaneSkeleton() {
             </span>
           </div>
           {/* Button size="sm" "Save version", disabled until there is a change */}
-          <span className="bg-primary text-primary-foreground flex h-7 items-center gap-1 rounded-[min(var(--radius-md),12px)] border border-transparent px-2.5 text-sm font-medium whitespace-nowrap opacity-50">
+          <span className="bg-primary text-primary-foreground flex h-7 items-center gap-1 rounded-lg border border-transparent px-2.5 text-sm font-medium whitespace-nowrap opacity-50">
             <Save className="size-3.5" />
             Save version
           </span>

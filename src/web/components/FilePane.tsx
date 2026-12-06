@@ -704,7 +704,7 @@ export function FilePane({
         value={againstId ?? "current"}
         onValueChange={(v) => void chooseAgainst(v === "current" ? null : v)}
       >
-        <SelectTrigger size="sm" className="h-7 w-auto gap-1">
+        <SelectTrigger size="sm" className="w-auto gap-1">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -764,7 +764,7 @@ export function FilePane({
           {noKey.message}
         </div>
       ) : (noKey || readOnly) && (
-        <div role="status" className="bg-muted/50 text-muted-foreground border-b px-4 py-2 text-sm text-pretty">
+        <div role="status" className="bg-muted-subtle text-muted-foreground border-b px-4 py-2 text-sm text-pretty">
           {noKey
             ? "Waiting for a team admin to give you access."
             : "Read only."}
@@ -1037,7 +1037,7 @@ export function FilePane({
                           void chooseAgainst(v === "current" ? null : v)
                         }
                       >
-                        <SelectTrigger size="sm" className="h-7 w-auto gap-1">
+                        <SelectTrigger size="sm" className="w-auto gap-1">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -1273,7 +1273,7 @@ function AskBanner({ ask }: { ask: AskLink }) {
   return (
     <div
       role="status"
-      className="bg-muted/40 flex shrink-0 items-start gap-2.5 border-b px-4 py-2.5 text-sm"
+      className="bg-muted-subtle flex shrink-0 items-start gap-2.5 border-b px-4 py-2.5 text-sm"
     >
       <Bot className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <p className="text-pretty">

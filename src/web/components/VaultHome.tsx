@@ -1812,7 +1812,7 @@ function ProjectPreview() {
       aria-hidden="true"
       className="bg-background shadow-raised w-full max-w-64 overflow-hidden rounded-lg border text-left select-none"
     >
-      <div className="bg-muted/50 flex h-8 items-center gap-2 border-b px-3">
+      <div className="bg-muted-subtle flex h-8 items-center gap-2 border-b px-3">
         <ChevronDown className="text-muted-foreground size-3" />
         <FolderPlus className="text-muted-foreground size-3.5" />
         <span className="text-muted-foreground text-xs font-medium">

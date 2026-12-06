@@ -36,7 +36,7 @@ export function CommandChip({
       title="Copy"
       aria-label={`Copy ${command}`}
       className={cn(
-        "group/cmd bg-muted/60 hover:bg-muted text-foreground focus-ring inline-flex max-w-full items-center rounded-md border align-middle font-mono text-xs whitespace-nowrap transition-interactive",
+        "group/cmd bg-muted-subtle hover:bg-muted text-foreground focus-ring inline-flex max-w-full items-center rounded-md border align-middle font-mono text-xs whitespace-nowrap transition-interactive",
         // Inline it sits in a line of prose, so it stays tight to its text.
         size === "inline" ? "h-5 gap-1 px-1" : "h-8 gap-1.5 px-2.5",
         className,

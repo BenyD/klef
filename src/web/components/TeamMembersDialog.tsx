@@ -353,7 +353,7 @@ function CopyLinkButton({ url }: { url: string }) {
 
 function Notice({ icon, title, body, action }: { icon: React.ReactNode; title: string; body: string; action: React.ReactNode }) {
   return (
-    <div role="status" className="bg-muted/50 flex flex-wrap items-start gap-3 rounded-lg border px-3 py-2.5">
+    <div role="status" className="bg-muted-subtle flex flex-wrap items-start gap-3 rounded-lg border px-3 py-2.5">
       <span className="mt-0.5 shrink-0">{icon}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-medium">{title}</span>

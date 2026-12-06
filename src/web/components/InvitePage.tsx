@@ -91,7 +91,7 @@ export function InvitePage({ email, api = teamApi }: { email: string; api?: Pick
           {invite && (
             <CardContent className="flex flex-col gap-4">
               {/* What the role means, in the same words as the role menus. */}
-              <div className="bg-muted/50 flex flex-col gap-0.5 rounded-lg border px-3 py-2.5">
+              <div className="bg-muted-subtle flex flex-col gap-0.5 rounded-lg border px-3 py-2.5">
                 <span className="text-sm font-medium">{role}</span>
                 <span className="text-muted-foreground text-xs">{detail}</span>
               </div>

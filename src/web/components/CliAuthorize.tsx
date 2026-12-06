@@ -250,7 +250,7 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
                 <>
                   {/* The comparison is the security check, so the code, the
                       device and the instruction read as one thing. */}
-                  <div className="bg-muted/50 flex flex-col items-center gap-2 rounded-lg border px-4 py-4">
+                  <div className="bg-muted-subtle flex flex-col items-center gap-2 rounded-lg border px-4 py-4">
                     <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
                       <Laptop className="size-3.5" aria-hidden="true" />
                       {pending.label}
