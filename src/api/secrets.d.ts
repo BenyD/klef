@@ -15,10 +15,6 @@ declare global {
     GITHUB_CLIENT_SECRET: string;
     // "true" on a self-hosted server (src/api/self-hosted.ts).
     KLEF_SELF_HOSTED?: string;
-    // The contact form, on klef.sh only (src/api/contact.ts).
-    CONTACT_MAIL?: SendEmail;
-    CONTACT_TO?: string;
-    CONTACT_LIMIT?: RateLimit;
     // Opening a one-time send, per client address (src/api/sends.ts).
     SEND_OPEN_LIMITER?: RateLimit;
     // Product email through Resend (src/api/mail.ts). Without a key nothing

@@ -15,7 +15,7 @@ export interface BuiltConfig {
  * The Wrangler config for a self-hosted deployment, written next to the build
  * in dist/ (paths are relative to it). Built from the build's own config, so
  * the Worker runs exactly as it does on klef.sh, minus what is klef.sh's
- * alone: its domain, its database, its contact form and its rate limits.
+ * alone: its domain, its database and its rate limits.
  * KLEF_SELF_HOSTED makes it a one-person server with no telemetry
  * (src/api/self-hosted.ts).
  */

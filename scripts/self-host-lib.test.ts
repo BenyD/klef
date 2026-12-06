@@ -44,7 +44,7 @@ describe("selfHostConfig", () => {
 
   it("carries nothing that is klef.sh's alone", () => {
     const text = JSON.stringify(selfHostConfig({ compatibility_date: "2026-06-25" }, { name: "mine", databaseId: ID }));
-    for (const own of ["klef.sh", "routes", "CONTACT", "ratelimits", "send_email"]) expect(text).not.toContain(own);
+    for (const own of ["klef.sh", "routes", "ratelimits"]) expect(text).not.toContain(own);
   });
 });
 

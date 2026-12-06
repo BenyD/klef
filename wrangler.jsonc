@@ -52,25 +52,8 @@
 			"name": "SEND_OPEN_LIMITER",
 			"namespace_id": "1004",
 			"simple": { "limit": 30, "period": 60 }
-		},
-		{
-			"name": "CONTACT_LIMIT",
-			"namespace_id": "1003",
-			"simple": { "limit": 5, "period": 60 }
 		}
 	],
-	// The contact form (src/api/contact.ts) sends through Email Routing to the
-	// one address klef.sh mail is forwarded to, which must be a verified
-	// destination there. CONTACT_TO in vars is the same address.
-	"send_email": [
-		{
-			"name": "CONTACT_MAIL",
-			"destination_address": "benydishon@gmail.com"
-		}
-	],
-	"vars": {
-		"CONTACT_TO": "benydishon@gmail.com"
-	},
 	"observability": {
 		"enabled": true
 	}
