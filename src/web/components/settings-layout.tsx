@@ -16,14 +16,17 @@ export function SettingsPage({
   children,
 }: {
   title: string;
-  description: string;
+  /** Left out when it would only repeat the title. */
+  description?: string;
   children: ReactNode;
 }) {
   return (
     <div className="flex min-h-full flex-col">
       <header className="bg-popover sticky top-0 z-10 border-b py-3 pr-12 pl-4 sm:py-4 sm:pl-6">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="text-muted-foreground text-xs">{description}</p>
+        {description && (
+          <p className="text-muted-foreground text-xs">{description}</p>
+        )}
       </header>
       <div className="flex flex-col gap-8 p-4 sm:p-6">{children}</div>
     </div>

@@ -126,8 +126,15 @@ export function KeySearchDialog({
     ];
   }, [keyed]);
 
-  // Workspace names only earn their space when keys span more than one.
+  // The workspace filter only earns its space when keys span more than one.
   const multiWorkspace = new Set(keyed.map((f) => f.workspaceId)).size > 1;
+  // A row names its workspace only under "All workspaces", and only when
+  // the rows on screen actually come from more than one.
+  const showWorkspace =
+    !workspaceId &&
+    new Set(
+      results.flatMap(({ group }) => group.projects.map((p) => p.workspaceId)),
+    ).size > 1;
   const workspaceName =
     workspaces.find((w) => w.id === workspaceId)?.name ?? "All workspaces";
 
@@ -315,9 +322,7 @@ export function KeySearchDialog({
                         ),
                       )}
                     </span>
-                    <span className="tabular-nums">
-                      {group.fileCount} {group.fileCount === 1 ? "file" : "files"}
-                    </span>
+                    {/* No file count: the chips below are the files. */}
                     {group.gaps > 0 && (
                       <span className="text-warning tabular-nums">
                         {group.gaps} missing
@@ -340,7 +345,7 @@ export function KeySearchDialog({
                     key={p.projectId}
                     value={`${group.key}::${p.projectId}`}
                     presence={p}
-                    showWorkspace={multiWorkspace && !workspaceId}
+                    showWorkspace={showWorkspace}
                     onOpen={openFile}
                   />
                 ))}
@@ -355,13 +360,8 @@ export function KeySearchDialog({
               !indexing && groups.length === 0 && "hidden",
             )}
           >
-            <span className="flex items-center gap-1.5">
-              <KbdGroup>
-                <Kbd>↑</Kbd>
-                <Kbd>↓</Kbd>
-              </KbdGroup>
-              Move
-            </span>
+            {/* Arrow keys go without saying in a list; the two keys that
+                do something here get one word each. */}
             <span className="flex items-center gap-1.5">
               <Kbd>↵</Kbd>
               Open
@@ -371,7 +371,7 @@ export function KeySearchDialog({
                 <Kbd>{mac ? "⌘" : "Ctrl"}</Kbd>
                 <Kbd>C</Kbd>
               </KbdGroup>
-              Copy name
+              Copy
             </span>
             <span className="ml-auto">
               {showUpdating ? "Updating..." : "Names only, never values"}

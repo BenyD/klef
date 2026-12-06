@@ -29,7 +29,7 @@ import {
   Send,
   Settings,
   ShieldCheck,
-  SunMoon,
+  Contrast,
   Users,
   Timer,
   Pencil,
@@ -96,6 +96,7 @@ import { FrameworkIcon } from "./FrameworkIcon.tsx";
 import { FileTabs } from "./FileTabs.tsx";
 import { ProjectIcon } from "./ProjectIcon.tsx";
 import { WorkspaceIcon } from "./WorkspaceIcon.tsx";
+import { preloadIcon } from "../lib/icon-cache.ts";
 import { ProjectsOverview } from "./ProjectsOverview.tsx";
 import {
   getCollapsedGroups,
@@ -1499,6 +1500,14 @@ function WorkspaceSwitcher({
   onMembers?: () => void;
   onOpenSettings: () => void;
 }) {
+  // The menu mounts its rows only when it opens; load every workspace's
+  // icon now, while the sidebar sits idle, so they are decoded and ready
+  // (lib/icon-cache.ts) instead of popping in after the menu appears.
+  const iconKey = workspaces.map((w) => w.icon ?? "").join("\n");
+  useEffect(() => {
+    for (const src of iconKey.split("\n")) void preloadIcon(src);
+  }, [iconKey]);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -1585,8 +1594,6 @@ function UserMenu({
   const autoLockMinutes = useAutoLockMinutes();
   const displayName = name.trim() || email;
   const initial = displayName.charAt(0).toUpperCase();
-  const mac = isMacPlatform();
-
   async function onSignOut() {
     await clearDek();
     await signOut();
@@ -1608,21 +1615,28 @@ function UserMenu({
           />
         }
       >
-        {/* One 32px axis: avatar, the two 16px lines beside it, and the
-            lock button next door all share the height. */}
+        {/* One 32px axis: the avatar and the lock button next door share
+            the height. Just the name here; the email, which only ever
+            showed truncated, is inside the menu. */}
         <Avatar className="size-8 shrink-0">
           {image && (
             <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />
           )}
           <AvatarFallback className="text-xs">{initial}</AvatarFallback>
         </Avatar>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm/4 font-medium">{displayName}</span>
-          <span className="text-muted-foreground truncate text-xs/4">{email}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+          {displayName}
         </span>
         <ChevronsUpDown className="text-muted-foreground ml-auto size-3.5 shrink-0" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="min-w-60">
+        {displayName !== email && (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="truncate font-normal">
+              {email}
+            </DropdownMenuLabel>
+          </DropdownMenuGroup>
+        )}
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={() => onOpenSettings("profile")}>
             <Settings />
@@ -1640,7 +1654,9 @@ function UserMenu({
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
-              <SunMoon />
+              {/* Contrast, not SunMoon: SunMoon's glyph fills less of its box
+                  and read smaller than the icons around it. */}
+              <Contrast />
               Theme
               <span data-slot="menu-value" className="text-muted-foreground ml-auto pl-4 text-xs capitalize">
                 {theme ?? "system"}
@@ -1697,7 +1713,7 @@ function UserMenu({
         <DropdownMenuItem
           render={
             <a
-              href="https://github.com/BenyD/klef/issues"
+              href="https://github.com/BenyD/klef/issues/new/choose"
               target="_blank"
               rel="noreferrer"
             />
@@ -1710,10 +1726,6 @@ function UserMenu({
           <LogOut />
           Sign out
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <p className="text-muted-foreground px-2 py-1 text-xs">
-          Search everything with {mac ? "⌘" : "Ctrl+"}K
-        </p>
       </DropdownMenuContent>
     </DropdownMenu>
   );

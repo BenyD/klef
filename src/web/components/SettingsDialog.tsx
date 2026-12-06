@@ -218,10 +218,7 @@ export function SettingsDialog({
           </TabsContent>
 
           <TabsContent value="workspace" className={panelClass}>
-            <SettingsPage
-              title="Workspace"
-              description="Settings for the workspace you're in."
-            >
+            <SettingsPage title="Workspace">
               <WorkspaceSection
                 workspace={workspace}
                 onRename={onRenameWorkspace}
@@ -434,7 +431,7 @@ function DeleteAccountSection({ email }: { email: string }) {
     <SettingsSection title="Danger zone" tone="danger">
       <SettingRow
         label="Delete account"
-        hint="Deletes your account and every workspace in it."
+        hint="Includes every workspace in it."
         control={
           <Button
             type="button"
@@ -552,7 +549,7 @@ function WorkspaceSection({
           // Renaming moves the workspace's address with it.
           hint={
             workspace
-              ? `Address: ${window.location.host}/${workspaceSlug(workspace.name, workspace.id)}`
+              ? `${window.location.host}/${workspaceSlug(workspace.name, workspace.id)}`
               : undefined
           }
           htmlFor="settings-workspace"
@@ -569,7 +566,7 @@ function WorkspaceSection({
         />
         <SettingRow
           label="Icon"
-          hint="Shown in the sidebar and the workspace switcher."
+          hint="Shown in the sidebar."
           leading={<WorkspaceIcon workspace={workspace} size="md" className="size-10" />}
           control={
             <>
@@ -1502,7 +1499,7 @@ function DangerZone({
         hint={
           !workspace
             ? "No workspace to delete."
-            : (block ?? `Deletes "${workspace.name}" and everything inside it.`)
+            : (block ?? `Includes everything inside "${workspace.name}".`)
         }
         control={
           <Button
