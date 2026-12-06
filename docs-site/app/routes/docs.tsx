@@ -1,8 +1,7 @@
 import type { Route } from "./+types/docs";
 import { use } from "react";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
-import { ArrowUpRight } from "lucide-react";
+import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import {
   DocsBody,
   DocsDescription,
@@ -10,7 +9,8 @@ import {
   DocsTitle,
   MarkdownCopyButton,
   ViewOptionsPopover,
-} from "fumadocs-ui/layouts/docs/page";
+} from "fumadocs-ui/layouts/notebook/page";
+import { DocsHeader, OpenKlef } from "@/components/header";
 import { useMDXComponents } from "@/components/mdx";
 import { baseOptions } from "@/lib/layout";
 import { docs, GITHUB, markdownUrl, SITE, source } from "@/lib/source";
@@ -56,14 +56,18 @@ function Content({ path, url, markdownUrl }: { path: string; url: string; markdo
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: structuredData(page.title, page.description, url) }}
       />
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
-      <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6 -mt-4">
-        <MarkdownCopyButton markdownUrl={markdownUrl} />
-        <ViewOptionsPopover
-          markdownUrl={markdownUrl}
-          githubUrl={`${GITHUB}/blob/main/docs-site/content/docs/${path}`}
-        />
+      <div className="klef-page-head">
+        <div className="min-w-0">
+          <DocsTitle>{page.title}</DocsTitle>
+          <DocsDescription>{page.description}</DocsDescription>
+        </div>
+        <div className="klef-page-actions">
+          <MarkdownCopyButton markdownUrl={markdownUrl} />
+          <ViewOptionsPopover
+            markdownUrl={markdownUrl}
+            githubUrl={`${GITHUB}/blob/main/docs-site/content/docs/${path}`}
+          />
+        </div>
       </div>
       <DocsBody>
         <Mdx components={useMDXComponents()} />
@@ -102,21 +106,18 @@ function structuredData(title: string, description: string | undefined, url: str
   return JSON.stringify(data).replaceAll("<", "\\u003c");
 }
 
-/** The way into the product, in the sidebar's footer row beside GitHub and the theme switch. */
-function OpenKlef() {
-  return (
-    <a href="/app" className="klef-open" target="_blank" rel="noreferrer">
-      Open Klef
-      <ArrowUpRight aria-hidden="true" />
-    </a>
-  );
-}
-
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { pageTree, path, url, markdownUrl } = useFumadocsLoader(loaderData);
+  const base = baseOptions();
 
   return (
-    <DocsLayout {...baseOptions()} tree={pageTree} sidebar={{ footer: <OpenKlef /> }}>
+    <DocsLayout
+      {...base}
+      tree={pageTree}
+      nav={{ ...base.nav, mode: "top" }}
+      slots={{ header: DocsHeader }}
+      sidebar={{ collapsible: false, footer: <OpenKlef className="md:hidden" /> }}
+    >
       <Content path={path} url={url} markdownUrl={markdownUrl} />
     </DocsLayout>
   );
