@@ -200,13 +200,16 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
           )}
           {baseline !== undefined && (
             <Button
-              variant={showDiff ? "secondary" : "ghost"}
+              variant="ghost"
               size="sm"
               aria-label="Show changes"
               aria-pressed={showDiff}
               disabled={comparing}
               onClick={() => setDiffWanted((v) => !v)}
-              className={cn("relative", selectedRows.size === 0 && "ml-auto")}
+              className={cn(
+                "relative aria-pressed:bg-accent aria-pressed:text-foreground",
+                selectedRows.size === 0 && "ml-auto",
+              )}
             >
               <Diff />
               {comparing ? "Comparing" : "Changes"}

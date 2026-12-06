@@ -160,6 +160,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 import { Label } from "./ui/label.tsx";
 import { SkeletonText, Skeleton } from "./ui/skeleton.tsx";
 import { LoadingStatus } from "./ui/loading-status.tsx";
+import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
 import {
   ContentSkeleton,
   FileCrumbsSkeleton,
@@ -1668,40 +1669,22 @@ function UserMenu({
             submenu. */}
         <div className="flex items-center justify-between gap-3 px-2 py-1.5">
           <span className="text-sm">Theme</span>
-          <div
-            role="radiogroup"
+          <Segmented
             aria-label="Theme"
-            className="bg-muted flex items-center gap-0.5 rounded-md p-0.5"
+            size="sm"
+            value={theme ?? "system"}
+            onValueChange={setTheme}
           >
-            {(
-              [
-                ["system", Monitor, "System"],
-                ["light", Sun, "Light"],
-                ["dark", Moon, "Dark"],
-              ] as const
-            ).map(([value, Icon, label]) => {
-              const on = (theme ?? "system") === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => setTheme(value)}
-                  className={cn(
-                    "focus-ring flex size-6 items-center justify-center rounded-[5px] transition-interactive",
-                    on
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Icon className="size-3.5" />
-                </button>
-              );
-            })}
-          </div>
+            <SegmentedItem value="system" label="System">
+              <Monitor />
+            </SegmentedItem>
+            <SegmentedItem value="light" label="Light">
+              <Sun />
+            </SegmentedItem>
+            <SegmentedItem value="dark" label="Dark">
+              <Moon />
+            </SegmentedItem>
+          </Segmented>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
@@ -2148,20 +2131,26 @@ function NameDialogView({
                 <span className="text-muted-foreground text-xs">
                   Suggestions
                 </span>
-                <div
-                  className="flex flex-wrap gap-1.5"
-                  role="group"
+                <Segmented
                   aria-label="Suggested names"
+                  variant="outline"
+                  value={
+                    dialog.suggestNames.some((s) => s.name === trimmed)
+                      ? trimmed
+                      : null
+                  }
+                  onValueChange={setValue}
                 >
                   {dialog.suggestNames.map((s) => (
-                    <SuggestionChip
+                    <SegmentedItem
                       key={s.name}
-                      label={s.name}
-                      active={trimmed === s.name}
-                      onClick={() => setValue(s.name)}
-                    />
+                      value={s.name}
+                      className="font-mono text-xs font-normal"
+                    >
+                      {s.name}
+                    </SegmentedItem>
                   ))}
-                </div>
+                </Segmented>
               </div>
             )}
           </div>
@@ -2281,27 +2270,3 @@ function DialogIconPreview({ icon }: { icon: string | null }) {
   );
 }
 
-function SuggestionChip({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "border-border text-muted-foreground inline-flex h-7 items-center rounded-md border px-2.5 font-mono text-xs transition-colors",
-        "hover:bg-muted hover:text-foreground",
-        active && "border-primary bg-primary/5 text-foreground",
-      )}
-    >
-      {label}
-    </button>
-  );
-}

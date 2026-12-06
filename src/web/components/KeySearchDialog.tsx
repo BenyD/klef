@@ -47,6 +47,11 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
 import { Kbd, KbdGroup } from "./ui/kbd.tsx";
+import {
+  Segmented,
+  SegmentedItem,
+  segmentedItemVariants,
+} from "./ui/segmented.tsx";
 
 // Where is STRIPE_SECRET_KEY set, and where is it missing? Every dotenv
 // file's key names across the vault, one row per project with its files as
@@ -196,8 +201,8 @@ export function KeySearchDialog({
               <DropdownMenu>
                 <DropdownMenuTrigger
                   className={cn(
-                    chip,
-                    workspaceId && "bg-muted text-foreground",
+                    segmentedItemVariants({ size: "sm" }),
+                    workspaceId && "bg-accent text-foreground",
                   )}
                 >
                   {workspaceName}
@@ -215,28 +220,22 @@ export function KeySearchDialog({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <div role="group" aria-label="Show" className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-pressed={!gapsOnly}
-                onClick={() => setGapsOnly(false)}
-                className={chip}
-              >
-                All keys
-              </button>
-              <button
-                type="button"
-                aria-pressed={gapsOnly}
-                onClick={() => setGapsOnly(true)}
-                className={chip}
-                title="Keys set in some of a project's files but not in others"
+            <Segmented
+              aria-label="Show"
+              size="sm"
+              value={gapsOnly ? "missing" : "all"}
+              onValueChange={(v) => setGapsOnly(v === "missing")}
+            >
+              <SegmentedItem value="all">All keys</SegmentedItem>
+              <SegmentedItem
+                value="missing"
+                count={
+                  gapCount > 0 && <span className="text-warning">{gapCount}</span>
+                }
               >
                 Missing
-                {gapCount > 0 && (
-                  <span className="text-warning tabular-nums">{gapCount}</span>
-                )}
-              </button>
-            </div>
+              </SegmentedItem>
+            </Segmented>
           </div>
           )}
 
@@ -380,10 +379,6 @@ export function KeySearchDialog({
     </Dialog>
   );
 }
-
-// A filter toggle: quiet until pressed, then filled.
-const chip =
-  "text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground focus-ring inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs transition-interactive";
 
 
 /**

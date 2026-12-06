@@ -57,6 +57,7 @@ import {
 import { Kbd } from "./ui/kbd.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
 import { Switch } from "./ui/switch.tsx";
+import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 
 interface ProjectsOverviewProps {
@@ -305,13 +306,13 @@ export function ProjectsOverview({
             </Tooltip>
             <PopoverContent className="flex flex-col">
               <div className="flex flex-col gap-3 p-3">
-                <Segmented
+                <SegmentedField
                   label="Grouping"
                   value={options.grouping}
                   options={GROUPINGS}
                   onChange={(grouping) => setOverviewOptions({ grouping })}
                 />
-                <Segmented
+                <SegmentedField
                   label="Ordering"
                   value={options.ordering}
                   options={ORDERINGS}
@@ -701,7 +702,7 @@ function ProjectMenu({
  * View options panel's grouping and ordering). Pressed is the active step, as in
  * every other toggle.
  */
-function Segmented<T extends string>({
+function SegmentedField<T extends string>({
   label,
   value,
   options,
@@ -715,19 +716,13 @@ function Segmented<T extends string>({
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-muted-foreground text-xs font-medium">{label}</span>
-      <div role="group" aria-label={label} className="bg-muted flex gap-0.5 rounded-md p-0.5">
+      <Segmented aria-label={label} size="sm" value={value} onValueChange={onChange}>
         {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={value === o.value}
-            onClick={() => onChange(o.value)}
-            className="text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-raised focus-ring h-6 flex-1 rounded-[calc(var(--radius)-2px)] px-2 text-xs font-medium transition-interactive"
-          >
+          <SegmentedItem key={o.value} value={o.value} className="flex-1">
             {o.label}
-          </button>
+          </SegmentedItem>
         ))}
-      </div>
+      </Segmented>
     </div>
   );
 }
