@@ -277,7 +277,7 @@ export function AppSidebar({
                           </span>
                           <span className="truncate">{project.name}</span>
                           {/* The count steps aside for the ⋯ menu on hover. */}
-                          <span className="text-muted-foreground ml-auto shrink-0 pr-1 text-xs tabular-nums group-hover/menu-item:opacity-0 group-has-[[data-popup-open]]/menu-item:opacity-0">
+                          <span className="text-muted-foreground ml-auto -mr-6 w-5 shrink-0 text-center text-xs tabular-nums group-hover/menu-item:opacity-0 group-has-[[data-popup-open]]/menu-item:opacity-0">
                             {project.files.length}
                           </span>
                         </SidebarMenuButton>
