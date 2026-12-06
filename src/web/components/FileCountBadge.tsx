@@ -19,7 +19,7 @@ export function FileCountBadge({
     <span
       title={label}
       className={cn(
-        "bg-muted-subtle text-muted-foreground inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium tabular-nums",
+        "bg-muted-subtle text-muted-foreground inline-flex h-5 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium tabular-nums",
         className,
       )}
     >

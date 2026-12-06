@@ -16,6 +16,7 @@ import { useVault } from "../vault-context.ts";
 import { Button } from "./ui/button.tsx";
 import { Checkbox } from "./ui/checkbox.tsx";
 import { Callout } from "./ui/callout.tsx";
+import { PageTitle } from "./ui/page-title.tsx";
 import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
 import { KlefMark } from "./KlefMark.tsx";
@@ -300,7 +301,7 @@ function StepHeader({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <PageTitle>{title}</PageTitle>
       <p className="text-muted-foreground text-sm">{description}</p>
     </div>
   );

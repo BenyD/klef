@@ -186,7 +186,7 @@ export function DesignLab() {
     <div className="klef-screen mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-10 px-6 py-10">
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold">
             Design language
           </h1>
           <p className="text-muted-foreground text-sm">

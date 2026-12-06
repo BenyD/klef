@@ -163,7 +163,7 @@ export function SettingsDialog({
           className="min-w-0 gap-0 sm:h-[min(40rem,85svh)]"
         >
           <div className="bg-sidebar flex shrink-0 flex-col gap-1 border-b p-2 sm:w-48 sm:border-r sm:border-b-0 sm:p-3">
-            <DialogTitle className="px-2 pt-1 pb-1 text-sm font-semibold sm:pb-2">
+            <DialogTitle className="px-2 pt-1 pb-1 text-sm sm:pb-2">
               Settings
             </DialogTitle>
             <TabsList

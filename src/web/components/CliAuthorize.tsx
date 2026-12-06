@@ -199,7 +199,7 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
         ) : (
           <>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+              <CardTitle className="flex items-center gap-2">
                 <Terminal className="text-muted-foreground size-4" aria-hidden="true" />
                 Connect the CLI
               </CardTitle>
@@ -377,7 +377,7 @@ function Result({
         {icon}
       </span>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-lg font-semibold">{title}</h1>
+        <h1 className="text-lg font-medium">{title}</h1>
         <p className="text-muted-foreground text-sm text-pretty">{children}</p>
       </div>
     </div>

@@ -129,7 +129,7 @@ export function AuthPage() {
 
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold">Sign in to Klef</CardTitle>
+          <CardTitle>Sign in to Klef</CardTitle>
           <CardDescription>
             Google, GitHub or a passkey. A new account starts the same way.
           </CardDescription>

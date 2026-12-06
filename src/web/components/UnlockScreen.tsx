@@ -119,7 +119,7 @@ export function UnlockScreen() {
     <AuthShell>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold">
+          <CardTitle>
             Unlock your vault
           </CardTitle>
           <CardDescription>
