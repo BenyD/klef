@@ -4,8 +4,13 @@ import {
   ChevronDown,
   Copy,
   Download,
+  Eraser,
+  Monitor,
+  Moon,
   MoonIcon,
   Save,
+  Search,
+  Sun,
   SunIcon,
   Trash2,
 } from "lucide-react";
@@ -16,6 +21,29 @@ import { EditorSkeleton, OverviewSkeleton } from "./skeletons.tsx";
 import { SettingRowsSkeleton } from "./settings-layout.tsx";
 import { NoAccessPane } from "./NoAccessPane.tsx";
 import { Button } from "./ui/button.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "./ui/alert-dialog.tsx";
+import { Callout } from "./ui/callout.tsx";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./ui/empty.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
+import { PageTitle } from "./ui/page-title.tsx";
+import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card.tsx";
 import {
   Dialog,
@@ -107,8 +135,8 @@ function Palette({ theme }: { theme: "light" | "dark" }) {
               color: `var(--${s.fg})`,
             }}
           >
-            <span className="font-mono text-[11px]">--{s.token}</span>
-            <span className="text-[11px] opacity-80">{s.use}</span>
+            <span className="font-mono text-xs">--{s.token}</span>
+            <span className="text-xs opacity-80">{s.use}</span>
           </div>
         ))}
       </div>
@@ -186,9 +214,7 @@ export function DesignLab() {
     <div className="klef-screen mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-10 px-6 py-10">
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">
-            Design language
-          </h1>
+          <PageTitle>Design language</PageTitle>
           <p className="text-muted-foreground text-sm">
             Every token the app's surfaces are built from, in one place. Flip
             the theme and check both.
@@ -283,7 +309,7 @@ export function DesignLab() {
 
       <Section
         title="Controls"
-        hint="Press one and hold: every control answers on the same curve, and pressable things push down 1px."
+        hint="Press one and hold: every control answers on the same curve, and pressable things push down 1px. Two heights, sm (h-7) for toolbars and default (h-8) for forms, and one radius for every size."
       >
         <div className="flex flex-wrap items-center gap-2">
           <Button>
@@ -307,16 +333,22 @@ export function DesignLab() {
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm">sm</Button>
           <Button size="default">default</Button>
-          <Button size="icon-xs" aria-label="Copy">
+          <IconButton size="icon-xs" label="Copy">
             <Copy />
-          </Button>
-          <Button size="icon-sm" aria-label="Copy">
+          </IconButton>
+          <IconButton size="icon-sm" label="Copy">
             <Copy />
-          </Button>
-          <Button size="icon" aria-label="Copy">
+          </IconButton>
+          <IconButton
+            size="icon"
+            variant="outline"
+            label="Copy"
+            shortcut={<Kbd>⌘C</Kbd>}
+          >
             <Copy />
-          </Button>
+          </IconButton>
         </div>
+        <ToggleSamples />
         <div className="flex flex-wrap items-center gap-3">
           <Badge>Default</Badge>
           <Badge variant="secondary">12 keys</Badge>
@@ -348,6 +380,47 @@ export function DesignLab() {
       </Section>
 
       <Section
+        title="Notices and empty states"
+        hint="A Callout sits inside a surface, in the Banner's tones: warning for a risk, destructive for what can't be undone. Empty is the one shape for a list with nothing in it."
+      >
+        <div className="flex max-w-md flex-col gap-2">
+          <Callout tone="info">Values never leave this browser unencrypted.</Callout>
+          <Callout
+            tone="warning"
+            action={
+              <Button variant="ghost" size="sm">
+                <Eraser />
+                Clean up
+              </Button>
+            }
+          >
+            2 lines have trailing spaces.
+          </Callout>
+          <Callout tone="destructive">
+            The old key stops working. Save the new one now.
+          </Callout>
+        </div>
+        <div className="bg-background max-w-md rounded-lg border">
+          <Empty className="py-8">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Search />
+              </EmptyMedia>
+              <EmptyTitle>
+                No files match <span className="font-mono text-xs">stripe</span>
+              </EmptyTitle>
+              <EmptyDescription>It matches file and project names.</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button variant="outline" size="sm">
+                Clear filter
+              </Button>
+            </EmptyContent>
+          </Empty>
+        </div>
+      </Section>
+
+      <Section
         title="Loading"
         hint="Skeletons for content-shaped waits, drawn with the real component's containers so nothing moves when it lands. Spinners for actions and short decrypts, shown only past 200ms and then for at least 500ms. The fast request below never shows one."
       >
@@ -371,10 +444,10 @@ export function DesignLab() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Delete this environment?</DialogTitle>
+                <DialogTitle>Compare environments</DialogTitle>
                 <DialogDescription>
-                  Every version of every file in it goes with it. This cannot be
-                  undone.
+                  A dialog holds a task. A question with one answer is an
+                  alert dialog.
                 </DialogDescription>
               </DialogHeader>
               {/* Nested, because Base UI renders no backdrop for a child
@@ -400,6 +473,27 @@ export function DesignLab() {
               <DialogFooter showCloseButton />
             </DialogContent>
           </Dialog>
+
+          <AlertDialog>
+            <AlertDialogTrigger render={<Button variant="outline" />}>
+              Alert dialog
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this environment?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Every version of every file in it goes with it. This cannot
+                  be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction variant="destructive-solid">
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
           <Sheet>
             <SheetTrigger render={<Button variant="outline" />}>
@@ -465,9 +559,9 @@ export function DesignLab() {
         hint="Inter for the interface, JetBrains Mono for anything the user pasted - ligatures off, so a value reads back exactly as it was typed."
       >
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold">Sync your .env files</h1>
-          <h2 className="text-xl font-semibold">Version history</h2>
-          <h3 className="text-base font-medium">Recovery key</h3>
+          <PageTitle as="h2">Version history</PageTitle>
+          <h3 className="text-lg font-medium">Recovery key</h3>
+          <h4 className="text-muted-foreground text-xs font-medium">Projects</h4>
           <p className="max-w-prose text-sm">
             Body copy sits at 13px with pretty wrapping, so a paragraph never
             leaves a single word stranded on its own line.
@@ -483,6 +577,50 @@ export function DesignLab() {
           </p>
         </div>
       </Section>
+    </div>
+  );
+}
+
+// Segmented in its three uses: a filter row with a count, icon-only items
+// with tooltips, and outline chips with nothing picked yet.
+function ToggleSamples() {
+  const [show, setShow] = useState<"all" | "missing">("all");
+  const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
+  const [name, setName] = useState<string | null>(null);
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Segmented aria-label="Show" size="sm" value={show} onValueChange={setShow}>
+        <SegmentedItem value="all">All keys</SegmentedItem>
+        <SegmentedItem
+          value="missing"
+          count={<span className="text-warning">3</span>}
+        >
+          Missing
+        </SegmentedItem>
+      </Segmented>
+      <Segmented aria-label="Theme" size="sm" value={theme} onValueChange={setTheme}>
+        <SegmentedItem value="system" label="System">
+          <Monitor />
+        </SegmentedItem>
+        <SegmentedItem value="light" label="Light">
+          <Sun />
+        </SegmentedItem>
+        <SegmentedItem value="dark" label="Dark">
+          <Moon />
+        </SegmentedItem>
+      </Segmented>
+      <Segmented
+        aria-label="Suggested names"
+        variant="outline"
+        value={name}
+        onValueChange={setName}
+      >
+        {[".env.local", ".env.production"].map((n) => (
+          <SegmentedItem key={n} value={n} className="font-mono text-xs font-normal">
+            {n}
+          </SegmentedItem>
+        ))}
+      </Segmented>
     </div>
   );
 }
