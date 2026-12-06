@@ -28,8 +28,9 @@ function TabShortcut({ keys }: { keys: string[] }) {
 // The open-file strip. Tabs are quiet pills on the canvas tint; the active one
 // is raised onto the panel surface. Tabs are grouped by project: with one
 // project open each tab leads with its icon; with several, each run gets a
-// project chip that collapses it. Every tab reserves the same trailing slot
-// (unsaved dot that becomes a close button on hover). Middle-click closes,
+// project chip that collapses it. Every tab has a close button that is always
+// there and never moves: nothing fades in over the name or swaps on hover. An
+// unsaved file gets a dot beside its name instead. Middle-click closes,
 // drag reorders (within a group, or a group to the front), right-click offers
 // bulk closes, and the overflow menu lists everything when the strip scrolls.
 export function FileTabs({
@@ -89,10 +90,6 @@ export function FileTabs({
     const active = f.id === activeId;
     const dirty = dirtyIds.has(f.id);
     const project = !grouped && projectOf(f.id);
-    // A quiet tab keeps even padding, and its close button floats over its
-    // end on hover instead of holding an empty slot that reads as a gap.
-    // Touch has no hover, so there the slot stays.
-    const floating = !active && !dirty;
     return (
       <ContextMenu key={f.id}>
         <ContextMenuTrigger
@@ -149,10 +146,7 @@ export function FileTabs({
             aria-selected={active}
             title={`${f.project} / ${f.name}`}
             onClick={() => onSelect(f)}
-            className={cn(
-              "flex h-full min-w-0 items-center gap-1.5 rounded-md pl-2.5 font-mono text-xs outline-none",
-              floating ? "pr-2.5 pointer-coarse:pr-1" : "pr-1",
-            )}
+            className="flex h-full min-w-0 items-center gap-1.5 rounded-md pr-1 pl-2.5 font-mono text-xs outline-none"
           >
             {project && (
               <span
@@ -164,40 +158,26 @@ export function FileTabs({
                 <ProjectIcon project={project} size="sm" />
               </span>
             )}
-            <span
-              className={cn(
-                "truncate",
-                // Fades out under the floating close button, not cut by it.
-                floating &&
-                  "group-hover/tab:mask-[linear-gradient(to_right,black_calc(100%-2rem),transparent_calc(100%-0.75rem))] pointer-coarse:mask-none",
-              )}
-            >
-              {f.name}
-            </span>
+            <span className="truncate">{f.name}</span>
+            {dirty && (
+              <span
+                className="bg-primary size-1.5 shrink-0 rounded-full"
+                title="Unsaved changes"
+                aria-hidden="true"
+              />
+            )}
           </button>
           <button
             type="button"
             aria-label={dirty ? `Close ${f.name} (unsaved)` : `Close ${f.name}`}
+            title="Close"
             onClick={() => onClose([f.id])}
             className={cn(
-              "text-muted-foreground hover:text-foreground mr-1 flex size-5 shrink-0 items-center justify-center rounded outline-none transition-interactive",
-              !floating && "hover:bg-muted",
-              // Revealed on hover and focus, over the tab's end.
-              floating &&
-                "absolute top-1/2 right-0.5 -translate-y-1/2 opacity-0 group-hover/tab:opacity-100 focus-visible:opacity-100 pointer-coarse:static pointer-coarse:translate-y-0 pointer-coarse:opacity-100",
+              "hover:bg-muted hover:text-foreground mr-1 flex size-5 shrink-0 items-center justify-center rounded outline-none transition-interactive focus-visible:text-foreground",
+              active ? "text-muted-foreground" : "text-muted-foreground/60",
             )}
           >
-            {dirty ? (
-              <>
-                <span
-                  className="bg-foreground/70 size-2 rounded-full group-hover/tab:hidden"
-                  aria-hidden="true"
-                />
-                <X className="hidden size-3.5 group-hover/tab:block" />
-              </>
-            ) : (
-              <X className="size-3.5" />
-            )}
+            <X className="size-3.5" />
           </button>
         </ContextMenuTrigger>
         <ContextMenuContent className="min-w-56">
