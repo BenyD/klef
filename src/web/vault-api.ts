@@ -1,9 +1,14 @@
-import type { KdfParams, VaultKeyMaterial, WrappedKey } from "../shared/types.ts";
+import type { KdfParams, PassphraseWrap, VaultKeyMaterial, WrappedKey } from "../shared/types.ts";
 import type { VaultPasskeyWrap } from "../shared/api-types.ts";
 import { apiFetch } from "./api-fetch.ts";
 
 export interface VaultStatus {
   exists: boolean;
+  /**
+   * Whether the vault has a passphrase. Absent from older servers, where every
+   * vault had one; read it with vaultHasPassphrase() (lib/unlock-methods.ts).
+   */
+  hasPassphrase?: boolean;
   keyMaterial?: VaultKeyMaterial;
   /** When the user last confirmed saving their recovery key; null = never. */
   recoveryConfirmedAt?: string | null;
@@ -23,6 +28,12 @@ async function readError(res: Response): Promise<string> {
  */
 export class VaultWriteError extends Error {}
 
+/** A passkey-first setup body: no passphrase, one passkey unlock wrap. */
+export interface PasskeyVaultSetup {
+  wrappedDekRecovery: WrappedKey;
+  passkey: VaultPasskeyWrap;
+}
+
 /** Does the current user have a vault, and its (opaque) key material if so. */
 export async function fetchVault(): Promise<VaultStatus> {
   const res = await apiFetch("/api/vault");
@@ -30,8 +41,11 @@ export async function fetchVault(): Promise<VaultStatus> {
   return res.json();
 }
 
-/** First-run: persist the wrapped DEKs + KDF params. */
-export async function createVault(material: VaultKeyMaterial): Promise<void> {
+/**
+ * First-run: persist the wrapped DEKs. Either the passphrase wrap and the
+ * recovery wrap, or (passkey-first) the recovery wrap and a passkey's wrap.
+ */
+export async function createVault(material: PassphraseWrap & { wrappedDekRecovery: WrappedKey } | PasskeyVaultSetup): Promise<void> {
   const res = await apiFetch("/api/vault", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -40,7 +54,7 @@ export async function createVault(material: VaultKeyMaterial): Promise<void> {
   if (!res.ok) throw new Error(await readError(res));
 }
 
-/** Passphrase change: store the re-wrapped DEK + new KDF params. */
+/** Passphrase change or add: store the re-wrapped DEK + new KDF params. */
 export async function updateVaultPassphrase(
   kdfParams: KdfParams,
   wrappedDek: WrappedKey,
@@ -91,11 +105,18 @@ export async function updateVaultPasskey(wrap: VaultPasskeyWrap): Promise<void> 
   if (!res.ok) throw new VaultWriteError(await readError(res));
 }
 
+/**
+ * Refused because it would leave the vault with no day-to-day way to unlock
+ * (no passphrase and no other passkey). The message says what to do instead.
+ */
+export class LastUnlockMethodError extends Error {}
+
 /** Remove a passkey's unlock wrap (the passkey stays for sign-in). */
 export async function deleteVaultPasskey(passkeyId: string): Promise<void> {
   const res = await apiFetch(
     `/api/vault/passkey/${encodeURIComponent(passkeyId)}`,
     { method: "DELETE" },
   );
+  if (res.status === 409) throw new LastUnlockMethodError(await readError(res));
   if (!res.ok) throw new Error(await readError(res));
 }

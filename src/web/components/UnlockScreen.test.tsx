@@ -39,6 +39,7 @@ function renderUnlock(overrides: Partial<VaultContextValue>) {
     lock: vi.fn(),
     retryLoad: vi.fn(),
     recoveryConfirmed: true,
+    hasPassphrase: true,
     passkeyWraps: [],
     unlockWithPasskey: vi.fn().mockResolvedValue(undefined),
     enrollPasskey: vi.fn(),
@@ -127,5 +128,62 @@ describe("UnlockScreen keep unlocked on this device", () => {
     submitPassphrase();
     await waitFor(() => expect(value.unlock).toHaveBeenCalled());
     await waitFor(() => expect(getAutoLockMinutes()).toBe(AUTO_LOCK_DEFAULT_MINUTES));
+  });
+});
+
+// A vault set up with a passkey has no passphrase: the screen leads with the
+// passkey and offers the recovery key, never an empty passphrase field.
+describe("UnlockScreen with no passphrase", () => {
+  it("leads with the passkey and shows no passphrase field", () => {
+    const value = renderUnlock({ hasPassphrase: false, passkeyWraps: [WRAP] });
+    expect(value.unlockWithPasskey).toHaveBeenCalledOnce();
+    expect(screen.queryByLabelText("Master passphrase")).toBeNull();
+    expect(screen.getByText("Use your passkey to decrypt your vault.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Use your recovery key" })).toBeTruthy();
+  });
+
+  it("unlocks with the passkey button, after a dismissed auto-prompt", async () => {
+    const { PasskeyPrfError } = await import("../lib/passkey-prf.ts");
+    const unlockWithPasskey = vi
+      .fn()
+      .mockRejectedValueOnce(new PasskeyPrfError("cancelled", "cancelled"))
+      .mockResolvedValue(undefined);
+    renderUnlock({ hasPassphrase: false, passkeyWraps: [WRAP], unlockWithPasskey });
+    const button = await screen.findByRole("button", { name: "Unlock with passkey" });
+    // A dismissed prompt is not an error.
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(button);
+    await waitFor(() => expect(unlockWithPasskey).toHaveBeenCalledTimes(2));
+  });
+
+  it("says why a passkey failed", async () => {
+    renderUnlock({
+      hasPassphrase: false,
+      passkeyWraps: [WRAP],
+      unlockWithPasskey: vi.fn().mockRejectedValue(new Error("nope")),
+    });
+    expect((await screen.findByRole("alert")).textContent).toBe("That passkey couldn't unlock your vault.");
+  });
+
+  it("recovers with the recovery key by setting a passphrase, and can go back", async () => {
+    const recoverAndReset = vi.fn().mockResolvedValue(undefined);
+    renderUnlock({ hasPassphrase: false, passkeyWraps: [WRAP], recoverAndReset });
+    fireEvent.click(screen.getByRole("button", { name: "Use your recovery key" }));
+    fireEvent.change(screen.getByLabelText("Recovery key"), { target: { value: "KLEF-AAAAA" } });
+    fireEvent.change(screen.getByLabelText("New master passphrase"), { target: { value: "a new passphrase" } });
+    fireEvent.change(screen.getByLabelText("Confirm passphrase"), { target: { value: "a new passphrase" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set passphrase and unlock" }));
+    await waitFor(() => expect(recoverAndReset).toHaveBeenCalledWith("KLEF-AAAAA", "a new passphrase"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Unlock with your passkey instead" }));
+    // The auto-prompt (mocked to succeed) is still in flight, so the button waits.
+    expect(screen.getByRole("button", { name: /Unlock with passkey|Waiting for your passkey/ })).toBeTruthy();
+    expect(screen.queryByLabelText("Recovery key")).toBeNull();
+  });
+
+  it("keeps today's screen when the vault has a passphrase", () => {
+    renderUnlock({ hasPassphrase: true, passkeyWraps: [WRAP] });
+    expect(screen.getByLabelText("Master passphrase")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Unlock with a passkey|Waiting for your passkey/ })).toBeTruthy();
   });
 });

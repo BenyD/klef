@@ -28,20 +28,30 @@ vi.mock("./vault-api.ts", () => {
       state.stored
         ? {
             exists: true,
+            hasPassphrase: Boolean(state.stored.kdfParams),
             keyMaterial: state.stored,
             recoveryConfirmedAt: null,
             passkeyWraps: state.passkeyWraps,
           }
         : { exists: false },
-    createVault: async (m: VaultKeyMaterial) => {
-      state.stored = m;
+    createVault: async (
+      m: VaultKeyMaterial | { wrappedDekRecovery: WrappedKey; passkey: (typeof state.passkeyWraps)[number] },
+    ) => {
+      if ("passkey" in m) {
+        state.stored = { kdfParams: null, wrappedDek: null, wrappedDekRecovery: m.wrappedDekRecovery };
+        state.passkeyWraps = [m.passkey];
+      } else {
+        state.stored = m;
+      }
     },
     updateVaultPassphrase: async (kdfParams: KdfParams, wrappedDek: WrappedKey) => {
       if (state.failPassphraseWrites) throw new VaultWriteError("outage");
       if (!state.stored) throw new Error("no vault");
       state.stored = { ...state.stored, kdfParams, wrappedDek };
     },
-    updateVaultRecovery: async () => {},
+    updateVaultRecovery: async (wrappedDekRecovery: WrappedKey) => {
+      if (state.stored) state.stored = { ...state.stored, wrappedDekRecovery };
+    },
     confirmRecoverySaved: async () => {},
     updateVaultPasskey: async (wrap: (typeof state.passkeyWraps)[number]) => {
       state.passkeyWraps = [
@@ -426,7 +436,7 @@ describe("vault session (unlock gate)", () => {
         passkeyId: "pk-3",
         credentialId: "cred-3",
         prfSalt: bytesToBase64(oldSalt),
-        wrappedDek: await enrollPasskeyWrap("pw", material.kdfParams, material.wrappedDek, await evaluate(authenticator, oldSalt)),
+        wrappedDek: await enrollPasskeyWrap("pw", material.kdfParams!, material.wrappedDek!, await evaluate(authenticator, oldSalt)),
       },
     ];
 
@@ -483,5 +493,144 @@ describe("vault session (unlock gate)", () => {
       await later.result.current.unlock("next pw");
     });
     expect(later.result.current.status).toBe("unlocked");
+  });
+});
+
+// Passkey-first: no passphrase is ever created. Real crypto, fake authenticator.
+describe("vault session with a passkey-first vault", () => {
+  const PASSKEY = { id: "pk-first", credentialId: "cred-first" };
+
+  async function setUpWithPasskey() {
+    prfState.secrets.set(PASSKEY.credentialId, crypto.getRandomValues(new Uint8Array(32)));
+    const seed = renderHook(() => useVault(), { wrapper });
+    await waitFor(() => expect(seed.result.current.status).toBe("needs-setup"));
+    let recoveryKey = "";
+    await act(async () => {
+      recoveryKey = await seed.result.current.runPasskeySetup(PASSKEY);
+    });
+    act(() => seed.result.current.finishSetup());
+    return { seed, recoveryKey };
+  }
+
+  async function lockedAgain() {
+    dekState.saved = null;
+    const view = renderHook(() => useVault(), { wrapper });
+    await waitFor(() => expect(view.result.current.status).toBe("locked"));
+    return view;
+  }
+
+  it("sets up with no passphrase, on the shared salt, and the passkey unlocks", async () => {
+    const { seed, recoveryKey } = await setUpWithPasskey();
+    expect(recoveryKey).toMatch(/^KLEF-/);
+    expect(seed.result.current.status).toBe("unlocked");
+    expect(seed.result.current.hasPassphrase).toBe(false);
+    expect(state.stored).toMatchObject({ kdfParams: null, wrappedDek: null });
+    expect(state.passkeyWraps).toEqual([
+      expect.objectContaining({ passkeyId: PASSKEY.id, credentialId: PASSKEY.credentialId, prfSalt: UNLOCK_PRF_SALT_B64 }),
+    ]);
+
+    const locked = await lockedAgain();
+    expect(locked.result.current.hasPassphrase).toBe(false);
+    // There is no passphrase to try.
+    await expect(
+      act(async () => {
+        await locked.result.current.unlock("anything");
+      }),
+    ).rejects.toThrow(WrongPassphraseError);
+    await act(async () => {
+      await locked.result.current.unlockWithPasskey();
+    });
+    expect(locked.result.current.status).toBe("unlocked");
+  });
+
+  it("uses the PRF secret registration already gave, without asking again", async () => {
+    const secret = crypto.getRandomValues(new Uint8Array(32));
+    prfState.secrets.set(PASSKEY.credentialId, secret);
+    const { evaluate, unlockPrfSalt } = (await import("./lib/passkey-prf.ts")) as unknown as {
+      evaluate: (s: Uint8Array, salt: Uint8Array) => Promise<Bytes>;
+      unlockPrfSalt: () => Uint8Array;
+    };
+    const fromRegistration = await evaluate(secret, unlockPrfSalt());
+    const seed = renderHook(() => useVault(), { wrapper });
+    await waitFor(() => expect(seed.result.current.status).toBe("needs-setup"));
+    await act(async () => {
+      await seed.result.current.runPasskeySetup(PASSKEY, fromRegistration);
+    });
+    expect(prfState.requests).toHaveLength(0);
+    act(() => seed.result.current.finishSetup());
+
+    // The wrap it made opens with the same passkey at unlock.
+    const locked = await lockedAgain();
+    await act(async () => {
+      await locked.result.current.unlockWithPasskey();
+    });
+    expect(locked.result.current.status).toBe("unlocked");
+  });
+
+  it("stores nothing when the passkey has no PRF", async () => {
+    const seed = renderHook(() => useVault(), { wrapper });
+    await waitFor(() => expect(seed.result.current.status).toBe("needs-setup"));
+    // No secret registered for this credential: the fake authenticator has no PRF.
+    await expect(
+      act(async () => {
+        await seed.result.current.runPasskeySetup(PASSKEY);
+      }),
+    ).rejects.toMatchObject({ code: "no-secret" });
+    expect(state.stored).toBeNull();
+    expect(state.passkeyWraps).toEqual([]);
+  });
+
+  it("adds a passphrase with a passkey touch, and then it unlocks too", async () => {
+    const { seed } = await setUpWithPasskey();
+    await act(async () => {
+      await seed.result.current.addPassphrase("an added passphrase");
+    });
+    expect(seed.result.current.hasPassphrase).toBe(true);
+
+    const locked = await lockedAgain();
+    expect(locked.result.current.hasPassphrase).toBe(true);
+    await act(async () => {
+      await locked.result.current.unlock("an added passphrase");
+    });
+    expect(locked.result.current.status).toBe("unlocked");
+  });
+
+  it("enrolls a second passkey with a touch of the first, and rotates the recovery key the same way", async () => {
+    const { seed, recoveryKey: oldRecovery } = await setUpWithPasskey();
+    const second = { id: "pk-second", credentialId: "cred-second" };
+    prfState.secrets.set(second.credentialId, crypto.getRandomValues(new Uint8Array(32)));
+
+    await act(async () => {
+      await seed.result.current.enrollPasskey(null, second);
+    });
+    expect(state.passkeyWraps.map((w) => w.passkeyId).sort()).toEqual([PASSKEY.id, second.id].sort());
+
+    let newRecovery = "";
+    await act(async () => {
+      newRecovery = await seed.result.current.rotateRecovery();
+    });
+    expect(newRecovery).toMatch(/^KLEF-/);
+    expect(newRecovery).not.toBe(oldRecovery);
+
+    // Only the second passkey left on this authenticator: it unlocks alone.
+    prfState.secrets.delete(PASSKEY.credentialId);
+    const locked = await lockedAgain();
+    await act(async () => {
+      await locked.result.current.unlockWithPasskey();
+    });
+    expect(locked.result.current.status).toBe("unlocked");
+
+    // The new recovery key works (by setting a passphrase); the old does not.
+    const again = await lockedAgain();
+    await expect(
+      act(async () => {
+        await again.result.current.recoverAndReset(oldRecovery, "after recovery");
+      }),
+    ).rejects.toThrow();
+    await act(async () => {
+      await again.result.current.recoverAndReset(newRecovery, "after recovery");
+    });
+    expect(again.result.current.status).toBe("unlocked");
+    expect(again.result.current.hasPassphrase).toBe(true);
   });
 });

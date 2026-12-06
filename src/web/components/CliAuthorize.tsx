@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { Check, Laptop, Terminal, X } from "lucide-react";
 import { apiFetch } from "../api-fetch.ts";
 import { fetchVault } from "../vault-api.ts";
+import { vaultHasPassphrase } from "../lib/unlock-methods.ts";
 import { normalizeUserCode } from "../../shared/device-code.ts";
 import type { DeviceJwk } from "../../shared/device-seal.ts";
 import { getPrfSecret, PasskeyPrfError } from "../lib/passkey-prf.ts";
@@ -43,8 +44,13 @@ type Pending =
   | { state: "approved"; unlocked: boolean }
   | { state: "denied" };
 
-/** How this account can unlock, learned once the request is found. */
-type UnlockOffer = { available: false } | { available: true; method: "passkey" | "passphrase" };
+/**
+ * How this account can unlock, learned once the request is found. A vault set
+ * up with a passkey may have no passphrase, and then only the passkey is offered.
+ */
+type UnlockOffer =
+  | { available: false }
+  | { available: true; method: "passkey" | "passphrase"; passphrase: boolean };
 
 /** What the page reaches outside itself for; the dev preview stands these in. */
 export interface CliAuthorizeApi {
@@ -93,9 +99,11 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
         // yet means nothing to hand over.
         try {
           const vault = await api.vault();
-          if (vault.exists && vault.keyMaterial) {
+          const passphrase = vaultHasPassphrase(vault);
+          const passkeys = (vault.passkeyWraps ?? []).length > 0;
+          if (vault.exists && vault.keyMaterial && (passphrase || passkeys)) {
             const preferred = preferredMethod(vault.passkeyWraps);
-            setOffer({ available: true, method: preferred });
+            setOffer({ available: true, method: preferred, passphrase });
             setMethod(preferred);
           }
         } catch {
@@ -185,7 +193,9 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
           >
             {pending.unlocked
               ? "Signed in and unlocked. Head back to your terminal."
-              : "Signed in. Your terminal will ask for your passphrase."}
+              : offer.available && !offer.passphrase
+                ? "Signed in. To unlock it, approve another klef login here."
+                : "Signed in. Your terminal will ask for your passphrase."}
           </Result>
         ) : pending.state === "denied" ? (
           <Result
@@ -316,17 +326,23 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
                         offer.method === "passkey" ? (
                           <MethodSwitch onClick={() => setMethod("passkey")}>Use your passkey instead</MethodSwitch>
                         ) : null
-                      ) : (
+                      ) : offer.passphrase ? (
                         <MethodSwitch onClick={() => setMethod("passphrase")}>Use your passphrase instead</MethodSwitch>
-                      )}
+                      ) : null}
                       <button
                         type="button"
                         disabled={busy !== null}
                         onClick={() => void decide(false, false)}
-                        title="Signs this terminal in but keeps no key on it, so it asks for your passphrase each time."
+                        title={
+                          offer.passphrase
+                            ? "Signs this terminal in but keeps no key on it, so it asks for your passphrase each time."
+                            : "Signs this terminal in but keeps no key on it. Unlock it later by approving another klef login."
+                        }
                         className="focus-ring rounded-sm underline underline-offset-2 transition-interactive hover:text-foreground disabled:opacity-50"
                       >
-                        Shared computer? Ask for my passphrase every time
+                        {offer.passphrase
+                          ? "Shared computer? Ask for my passphrase every time"
+                          : "Shared computer? Sign in without keeping the key"}
                       </button>
                     </div>
                   )}

@@ -9,7 +9,7 @@ afterEach(cleanup);
 // A stand-in server. With no vault yet nothing is offered to unlock; with one
 // (fake material: these tests never seal), the unlock path shows. The seal
 // itself is lib/cli-unlock.ts's to test.
-function standIn(withVault = false) {
+function standIn(withVault: boolean | "passkey-only" = false) {
   const json = (body: unknown) =>
     new Response(JSON.stringify(body), {
       headers: { "content-type": "application/json" },
@@ -27,15 +27,22 @@ function standIn(withVault = false) {
   const api = {
     fetch,
     vault: async () =>
-      withVault
-        ? { exists: true, keyMaterial: {}, passkeyWraps: [] }
-        : { exists: false, keyMaterial: null, passkeyWraps: [] },
+      withVault === "passkey-only"
+        ? {
+            exists: true,
+            hasPassphrase: false,
+            keyMaterial: { kdfParams: null, wrappedDek: null },
+            passkeyWraps: [{ passkeyId: "p", credentialId: "c", prfSalt: "s", wrappedDek: {} }],
+          }
+        : withVault
+          ? { exists: true, keyMaterial: {}, passkeyWraps: [] }
+          : { exists: false, keyMaterial: null, passkeyWraps: [] },
     prf: () => Promise.reject(new Error("unused")),
   } as unknown as CliAuthorizeApi;
   return { api, fetch };
 }
 
-function open(code = "WXYZ-2345", withVault = false) {
+function open(code = "WXYZ-2345", withVault: boolean | "passkey-only" = false) {
   const { api, fetch } = standIn(withVault);
   render(
     <MemoryRouter initialEntries={[`/cli?code=${code}`]}>
@@ -85,6 +92,20 @@ describe("CliAuthorize", () => {
       screen.getByRole("button", { name: "Shared computer? Ask for my passphrase every time" }),
     );
     expect(await screen.findByText("Terminal connected")).toBeTruthy();
+    const body = JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body));
+    expect(body).toMatchObject({ deny: false, sealedVaultKey: null });
+  });
+
+  it("offers only the passkey for a vault with no passphrase", async () => {
+    const fetch = open("WXYZ-2345", "passkey-only");
+    const approve = await screen.findByRole("button", { name: "Approve and unlock" });
+    expect(approve.hasAttribute("disabled")).toBe(false);
+    expect(screen.queryByPlaceholderText("Vault passphrase")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use your passphrase instead" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Shared computer? Sign in without keeping the key" }));
+    expect(await screen.findByText("Terminal connected")).toBeTruthy();
+    expect(screen.getByText(/approve another klef login/)).toBeTruthy();
     const body = JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body));
     expect(body).toMatchObject({ deny: false, sealedVaultKey: null });
   });

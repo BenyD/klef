@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { setupVault } from "../../shared/crypto.ts";
+import { setupVault, type VaultSetupResult } from "../../shared/crypto.ts";
 import { generateSealKeypair, type DeviceJwk } from "../../shared/device-seal.ts";
-import type { VaultKeyMaterial } from "../../shared/types.ts";
 import { CliAuthorize, type CliAuthorizeApi } from "./CliAuthorize.tsx";
 
 /**
@@ -28,7 +27,7 @@ export function CliLab() {
   return <CliAuthorize userId="preview-user" api={api} />;
 }
 
-function standIn(keyMaterial: VaultKeyMaterial, publicJwk: DeviceJwk, passkey: boolean): CliAuthorizeApi {
+function standIn(keyMaterial: VaultSetupResult["keyMaterial"], publicJwk: DeviceJwk, passkey: boolean): CliAuthorizeApi {
   const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
   return {
     fetch: async (path) =>

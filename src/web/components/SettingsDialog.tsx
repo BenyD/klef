@@ -39,7 +39,8 @@ import {
 } from "./ui/alert-dialog.tsx";
 import { clearDek } from "../dek-store.ts";
 import { PasskeyPrfError } from "../lib/passkey-prf.ts";
-import { VaultWriteError } from "../vault-api.ts";
+import { LastUnlockMethodError, VaultWriteError } from "../vault-api.ts";
+import { isLastUnlockPasskey, LAST_UNLOCK_METHOD_MESSAGE } from "../lib/unlock-methods.ts";
 import { useVault, WrongPassphraseError } from "../vault-context.ts";
 import {
   AUTO_LOCK_OPTIONS,
@@ -880,7 +881,7 @@ function PasskeyRow({
   // above: enabling wraps the DEK under a secret only this passkey can
   // re-derive, so each one is enabled individually and needs the passphrase
   // once (the live DEK is non-extractable, so a re-wrap can't reuse it).
-  const { passkeyWraps, enrollPasskey, removePasskeyUnlock } = useVault();
+  const { passkeyWraps, enrollPasskey, removePasskeyUnlock, hasPassphrase } = useVault();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(passkey.name ?? "");
   const [confirming, setConfirming] = useState(false);
@@ -890,6 +891,8 @@ function PasskeyRow({
   const [unlockError, setUnlockError] = useState<string | null>(null);
 
   const unlockEnabled = passkeyWraps.some((w) => w.passkeyId === passkey.id);
+  // With no passphrase, the only unlock passkey can't go (unlock-methods.ts).
+  const lastUnlock = isLastUnlockPasskey({ passkeyId: passkey.id, passkeyWraps, hasPassphrase });
 
   const added = passkey.createdAt
     ? new Date(passkey.createdAt).toLocaleDateString(undefined, {
@@ -918,6 +921,10 @@ function PasskeyRow({
   }
 
   async function remove() {
+    if (lastUnlock) {
+      toast.error(LAST_UNLOCK_METHOD_MESSAGE);
+      return;
+    }
     setBusy(true);
     const res = await authClient.passkey.deletePasskey({ id: passkey.id });
     setBusy(false);
@@ -936,11 +943,12 @@ function PasskeyRow({
 
   async function enableUnlock(e: FormEvent) {
     e.preventDefault();
-    if (!passphrase) return;
+    if (hasPassphrase && !passphrase) return;
     setBusy(true);
     setUnlockError(null);
     try {
-      await enrollPasskey(passphrase, {
+      // No passphrase: a passkey that already unlocks proves access.
+      await enrollPasskey(hasPassphrase ? passphrase : null, {
         id: passkey.id,
         credentialId: passkey.credentialID,
       });
@@ -969,11 +977,15 @@ function PasskeyRow({
   }
 
   async function disableUnlock() {
+    if (lastUnlock) {
+      toast.error(LAST_UNLOCK_METHOD_MESSAGE);
+      return;
+    }
     try {
       await removePasskeyUnlock(passkey.id);
       toast.success("Passkey unlock turned off");
-    } catch {
-      toast.error("Couldn't turn off passkey unlock");
+    } catch (err) {
+      toast.error(err instanceof LastUnlockMethodError ? err.message : "Couldn't turn off passkey unlock");
     }
   }
 
@@ -991,32 +1003,45 @@ function PasskeyRow({
         label={label}
         hint={
           offerUnlock
-            ? "Passkey added. Type your passphrase once and it unlocks your vault too"
+            ? hasPassphrase
+              ? "Passkey added. Type your passphrase once and it unlocks your vault too"
+              : "Passkey added. Confirm with a passkey that already unlocks, and it unlocks your vault too"
             : "Turn on unlocking with this passkey"
         }
       >
         <form onSubmit={enableUnlock} className="flex flex-col gap-3">
-          <div className="grid gap-2">
-            <Label htmlFor={`passkey-unlock-${passkey.id}`}>
-              Master passphrase
-            </Label>
-            <p className="text-muted-foreground text-xs">
-              Your unlock passphrase, not your account password.
-            </p>
-            <PasswordInput
-              id={`passkey-unlock-${passkey.id}`}
-              autoComplete="current-password"
-              aria-invalid={!!unlockError}
-              value={passphrase}
-              onChange={(e) => setPassphrase(e.target.value)}
-              autoFocus
-            />
-            {unlockError && (
-              <p className="text-destructive text-sm">{unlockError}</p>
-            )}
-          </div>
+          {!hasPassphrase ? (
+            <div className="grid gap-2">
+              <p className="text-muted-foreground text-xs">
+                First touch a passkey that already unlocks your vault, then this one.
+              </p>
+              {unlockError && (
+                <p className="text-destructive text-sm">{unlockError}</p>
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              <Label htmlFor={`passkey-unlock-${passkey.id}`}>
+                Master passphrase
+              </Label>
+              <p className="text-muted-foreground text-xs">
+                Your unlock passphrase, not your account password.
+              </p>
+              <PasswordInput
+                id={`passkey-unlock-${passkey.id}`}
+                autoComplete="current-password"
+                aria-invalid={!!unlockError}
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                autoFocus
+              />
+              {unlockError && (
+                <p className="text-destructive text-sm">{unlockError}</p>
+              )}
+            </div>
+          )}
           <div className="flex gap-2">
-            <Button type="submit" size="sm" loading={busy} disabled={!passphrase}>
+            <Button type="submit" size="sm" loading={busy} disabled={hasPassphrase && !passphrase}>
               {busy ? "Waiting for your passkey..." : "Confirm and turn on"}
             </Button>
             <Button
@@ -1072,7 +1097,11 @@ function PasskeyRow({
       <SettingRow
         leading={leading}
         label={`Remove ${label}?`}
-        hint="You won't be able to sign in or unlock with it again."
+        hint={
+          lastUnlock
+            ? LAST_UNLOCK_METHOD_MESSAGE
+            : "You won't be able to sign in or unlock with it again."
+        }
         control={
           <>
             <Button
@@ -1080,6 +1109,7 @@ function PasskeyRow({
               variant="destructive"
               onClick={remove}
               loading={busy}
+              disabled={lastUnlock}
             >
               Remove
             </Button>
@@ -1258,7 +1288,109 @@ function AutoLockRow() {
 
 // Change the master passphrase (the unlock gate, not the account password).
 // Only the DEK wrapping is redone; blobs and the recovery key are untouched.
+// A vault set up with a passkey has none, and offers to add one instead.
 function PassphraseRow() {
+  const { hasPassphrase } = useVault();
+  return hasPassphrase ? <ChangePassphraseRow /> : <AddPassphraseRow />;
+}
+
+// The passphrase is optional for a passkey-first vault: worth adding for
+// places a passkey and a browser approval can't reach. A passkey touch
+// proves access (it recovers the key the new passphrase wraps).
+function AddPassphraseRow() {
+  const { addPassphrase } = useVault();
+  const [open, setOpen] = useState(false);
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function close() {
+    setOpen(false);
+    setNext("");
+    setConfirm("");
+    setError(null);
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (next.length < 8) {
+      setError("Use at least 8 characters.");
+      return;
+    }
+    if (next !== confirm) {
+      setError("Passphrases don't match.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await addPassphrase(next);
+      toast.success("Passphrase added");
+      close();
+    } catch (err) {
+      if (err instanceof PasskeyPrfError) {
+        if (err.code !== "cancelled") setError(err.message);
+      } else if (err instanceof VaultWriteError) {
+        setError("Couldn't save. Check your connection and try again.");
+      } else {
+        setError("That passkey couldn't unlock your vault.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SettingRow
+      label="Master passphrase"
+      hint="Optional. For unlocking where no passkey or browser approval is available, like a headless server or CI."
+      control={
+        !open && (
+          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+            Add a passphrase
+          </Button>
+        )
+      }
+    >
+      {open && (
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="settings-passphrase-add">Passphrase</Label>
+            <PasswordInput
+              id="settings-passphrase-add"
+              autoComplete="new-password"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              autoFocus
+            />
+            <StrengthMeter value={next} />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="settings-passphrase-add-confirm">Confirm passphrase</Label>
+            <PasswordInput
+              id="settings-passphrase-add-confirm"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
+            {error && <p className="text-destructive text-sm">{error}</p>}
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" loading={busy} disabled={!next || !confirm}>
+              {busy ? "Waiting for your passkey..." : "Confirm with passkey and add"}
+            </Button>
+            <Button type="button" variant="ghost" disabled={busy} onClick={close}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+    </SettingRow>
+  );
+}
+
+function ChangePassphraseRow() {
   const { changePassphrase, lock } = useVault();
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState("");
@@ -1379,7 +1511,8 @@ function PassphraseRow() {
 }
 
 function RecoveryRow({ email }: { email: string }) {
-  const { rotateRecovery } = useVault();
+  // With no passphrase, a passkey touch proves access instead.
+  const { rotateRecovery, hasPassphrase } = useVault();
   const [open, setOpen] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1387,15 +1520,22 @@ function RecoveryRow({ email }: { email: string }) {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!passphrase) return;
+    if (hasPassphrase && !passphrase) return;
     setBusy(true);
     try {
-      const key = await rotateRecovery(passphrase);
+      const key = await rotateRecovery(hasPassphrase ? passphrase : undefined);
       setNewKey(key);
       setOpen(false);
       setPassphrase("");
-    } catch {
-      toast.error("That passphrase didn't work.");
+    } catch (err) {
+      if (err instanceof PasskeyPrfError && err.code === "cancelled") return;
+      toast.error(
+        hasPassphrase
+          ? "That passphrase didn't work."
+          : err instanceof PasskeyPrfError
+            ? err.message
+            : "That passkey couldn't unlock your vault.",
+      );
     } finally {
       setBusy(false);
     }
@@ -1441,25 +1581,34 @@ function RecoveryRow({ email }: { email: string }) {
             <CircleAlert className="mt-0.5 size-4 shrink-0" />
             <span>
               Your current recovery key stops working the moment the new one
-              is generated. If you lose the new key and forget your
-              passphrase, Klef can't get your vault back.
+              is generated. If you lose the new key and{" "}
+              {hasPassphrase ? "forget your passphrase" : "your passkeys"}, Klef
+              can't get your vault back.
             </span>
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="settings-rotate-passphrase">
-              Master passphrase
-            </Label>
-            <PasswordInput
-              id="settings-rotate-passphrase"
-              autoComplete="current-password"
-              value={passphrase}
-              onChange={(e) => setPassphrase(e.target.value)}
-              autoFocus
-            />
-          </div>
+          {hasPassphrase && (
+            <div className="grid gap-2">
+              <Label htmlFor="settings-rotate-passphrase">
+                Master passphrase
+              </Label>
+              <PasswordInput
+                id="settings-rotate-passphrase"
+                autoComplete="current-password"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                autoFocus
+              />
+            </div>
+          )}
           <div className="flex gap-2">
-            <Button type="submit" loading={busy} disabled={!passphrase}>
-              {busy ? "Generating..." : "Generate new recovery key"}
+            <Button type="submit" loading={busy} disabled={hasPassphrase && !passphrase}>
+              {busy
+                ? hasPassphrase
+                  ? "Generating..."
+                  : "Waiting for your passkey..."
+                : hasPassphrase
+                  ? "Generate new recovery key"
+                  : "Confirm with passkey and generate"}
             </Button>
             <Button
               type="button"

@@ -257,7 +257,7 @@ export function VaultHome({
 }) {
   const { tree, loading, error, reload } = useTree();
   const [layoutHint] = useState(readLayoutHint);
-  const { lock, recoveryConfirmed, dek, passkeyWraps } = useVault();
+  const { lock, recoveryConfirmed, dek, passkeyWraps, hasPassphrase } = useVault();
   const [membersOpen, setMembersOpen] = useState(false);
   // Admins: how many people in this team are waiting for an admin's browser
   // to give them their keys. Checked when the team changes or the dialog closes.
@@ -1003,7 +1003,11 @@ export function VaultHome({
             }
           >
             <span className="font-medium">Save your recovery key.</span>
-            <span className="text-muted-foreground max-sm:hidden"> If you forget your passphrase, it's the only way back in.</span>
+            <span className="text-muted-foreground max-sm:hidden">
+              {hasPassphrase
+                ? " If you forget your passphrase, it's the only way back in."
+                : " If you lose your passkey, it's the only way back in."}
+            </span>
           </Banner>
         )}
         {showPasskeyNudge({ recoveryConfirmed, unlockPasskeys: passkeyWraps.length }) && (

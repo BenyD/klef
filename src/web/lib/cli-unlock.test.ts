@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generateSealKeypair } from "../../shared/device-seal.ts";
 import { openVaultKey } from "../../shared/device-unlock.ts";
-import { decryptBlob, encryptBlob, enrollPasskeyWrap, importAesKey, randomBytes, setupVault } from "../../shared/crypto.ts";
+import { decryptBlob, encryptBlob, enrollPasskeyWrap, importAesKey, randomBytes, setupVault, setupVaultWithPasskey } from "../../shared/crypto.ts";
 import { bytesToBase64 } from "../../shared/encoding.ts";
 import { preferredMethod, sealVaultKeyForCli, WrongPassphraseForCliError } from "./cli-unlock.ts";
 
@@ -63,6 +63,30 @@ describe("sealVaultKeyForCli", () => {
         prf: async () => ({ credentialId: "someone-else", secret: randomBytes(32) }),
       }),
     ).rejects.toThrow(/not set up for unlock/);
+  });
+
+  it("seals from the passkey for a vault with no passphrase, and refuses the passphrase way", async () => {
+    const secret = randomBytes(32);
+    const setup = await setupVaultWithPasskey(secret);
+    const keyMaterial = { kdfParams: null, wrappedDek: null, wrappedDekRecovery: setup.wrappedDekRecovery };
+    const passkeyWraps = [{ passkeyId: "p1", credentialId: "cred-1", prfSalt: "salt", wrappedDek: setup.wrappedDekPasskey }];
+    const cli = await generateSealKeypair();
+    const target = { publicJwk: cli.publicJwk, userCode: "WXYZ-2345", userId: "u1" };
+    const blob = await encryptBlob(setup.dek, "ONLY=passkey\n");
+
+    const sealed = await sealVaultKeyForCli({ kind: "passkey" }, target, {
+      vault: async () => ({ exists: true, keyMaterial, passkeyWraps }),
+      prf: async () => ({ credentialId: "cred-1", secret: new Uint8Array(secret) }),
+    });
+    const bytes = await openVaultKey(cli.privateKey, cli.publicJwk, sealed, { userCode: target.userCode, userId: target.userId });
+    expect(await decryptBlob(await importAesKey(bytes), blob)).toBe("ONLY=passkey\n");
+
+    await expect(
+      sealVaultKeyForCli({ kind: "passphrase", passphrase: "anything" }, target, {
+        vault: async () => ({ exists: true, keyMaterial, passkeyWraps }),
+        prf: () => Promise.reject(new Error("unused")),
+      }),
+    ).rejects.toThrow(/no passphrase/);
   });
 });
 
