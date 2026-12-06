@@ -286,7 +286,7 @@ function StepViewport({ children }: { children: ReactNode }) {
   return (
     <div
       style={{ height }}
-      className="overflow-y-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none"
+      className="overflow-y-hidden transition-[height] duration-(--duration-slow) ease-out motion-reduce:transition-none"
     >
       {/* pb-1 keeps bottom focus rings clear of the clip edge. */}
       <div ref={inner} className="pb-1">

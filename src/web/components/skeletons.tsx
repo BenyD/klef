@@ -379,7 +379,7 @@ function FilePaneSkeleton() {
           <span
             className={cn(
               VIEW_TAB,
-              "bg-background text-foreground dark:border-input dark:bg-input/30 shadow-sm",
+              "bg-background text-foreground dark:border-input dark:bg-input/30 shadow-raised",
             )}
           >
             <Code />

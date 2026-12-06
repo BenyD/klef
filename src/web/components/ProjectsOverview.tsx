@@ -464,7 +464,7 @@ function Group({
           >
             <ChevronDown
               className={cn(
-                "text-muted-foreground size-3.5 shrink-0 transition-transform duration-(--duration-fast) ease-(--ease-quick)",
+                "text-muted-foreground size-3.5 shrink-0 transition-transform duration-(--duration-fast) ease-quick",
                 collapsed && "-rotate-90",
               )}
             />
