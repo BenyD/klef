@@ -39,7 +39,7 @@ export function SendSecretDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Send a secret</DialogTitle>
-          <DialogDescription>A self-destructing link, encrypted in your browser. The key is only in the link.</DialogDescription>
+          <DialogDescription>Encrypted in your browser. Only the link opens it.</DialogDescription>
         </DialogHeader>
         {open && <SendBody initial={initial ?? null} onClose={onClose} />}
       </DialogContent>
@@ -244,7 +244,14 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
           Add a passphrase
         </Button>
       )}
-      <div className="flex flex-col gap-2">
+      <p id="send-summary" className="text-muted-foreground text-xs" aria-live="polite">
+        {opensLabel(views)}, until {expiryTime(until)}
+        {passphrase && ", with a passphrase"}
+      </p>
+      <DialogFooter className="mt-auto">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
         {/* Primary only once there is something to send; until then it is
             plainly not the next step, rather than a dimmed primary. */}
         <Button
@@ -254,13 +261,9 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
           aria-describedby="send-summary"
         >
           <Send />
-          {busy ? "Encrypting…" : "Create link"}
+          {busy ? "Encrypting..." : "Create link"}
         </Button>
-        <p id="send-summary" className="text-muted-foreground text-center text-xs" aria-live="polite">
-          {opensLabel(views)}, until {expiryTime(until)}
-          {passphrase && ", with a passphrase"}
-        </p>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

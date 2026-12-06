@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PendingWraps, TeamMembersResponse, WorkspaceNode } from "../../shared/api-types.ts";
 
@@ -76,7 +76,7 @@ describe("TeamMembersDialog", () => {
     open("owner");
     api.removeMember.mockResolvedValue({ ok: true, rotate: { workspace: false, envKeys: [] } });
     fireEvent.click((await screen.findAllByRole("button", { name: "Remove" }))[0]!);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Remove" }))[0]!);
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(files.exposedKeyNames).toHaveBeenCalled());
     expect((files.exposedKeyNames.mock.calls[0] as unknown[])[2]).toEqual([]);
   });

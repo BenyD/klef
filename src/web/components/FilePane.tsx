@@ -75,6 +75,16 @@ import {
 } from "./ui/dropdown-menu.tsx";
 import { Checkbox } from "./ui/checkbox.tsx";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./ui/alert-dialog.tsx";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -1203,7 +1213,7 @@ export function FilePane({
               </Label>
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setConfirmOpen(false)}>
+              <Button variant="outline" onClick={() => setConfirmOpen(false)}>
                 Cancel
               </Button>
               <Button onClick={() => void confirmSave()} loading={saving}>
@@ -1216,20 +1226,20 @@ export function FilePane({
       </Dialog>
 
       {/* Load warning: only when unsaved edits would be replaced. */}
-      <Dialog
+      <AlertDialog
         open={pendingLoadId !== null}
         onOpenChange={(open) => !open && setPendingLoadId(null)}
       >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Replace unsaved edits?</DialogTitle>
-            <DialogDescription>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace unsaved edits?</AlertDialogTitle>
+            <AlertDialogDescription>
               This replaces your unsaved edits to{" "}
               <span className="font-mono text-xs">{file.name}</span>. The
               saved version stays as it is.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="items-center gap-3 sm:justify-between">
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="items-center gap-3 sm:justify-between">
             <div className="flex items-center gap-2">
               <Checkbox
                 id="skip-load-warning"
@@ -1246,17 +1256,15 @@ export function FilePane({
               </Label>
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setPendingLoadId(null)}>
-                Cancel
-              </Button>
-              <Button onClick={() => void confirmLoadVersion()}>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={() => void confirmLoadVersion()}>
                 <Import />
                 Load version
-              </Button>
+              </AlertDialogAction>
             </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Tabs>
   );
 }

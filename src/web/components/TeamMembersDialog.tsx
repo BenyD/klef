@@ -18,6 +18,16 @@ import {
 import * as teamApi from "../team-api.ts";
 import { exposedKeyNames, giveAccess, rotateDueKeys } from "../team-files.ts";
 import { useVault } from "../vault-context.ts";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./ui/alert-dialog.tsx";
 import { Button } from "./ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog.tsx";
 import { Input } from "./ui/input.tsx";
@@ -242,6 +252,12 @@ function MembersBody({
                 {(manage || (me && m.role !== "owner")) && (
                   <RemoveButton
                     label={me ? "Leave" : "Remove"}
+                    title={me ? `Leave ${workspace.name}?` : `Remove ${m.name}?`}
+                    description={
+                      me
+                        ? "You lose access to its files until an admin invites you again."
+                        : "Their access ends now, and the keys they could open are rotated."
+                    }
                     disabled={!!busy}
                     onConfirm={() =>
                       run(`remove:${m.userId}`, async () => {
@@ -257,11 +273,8 @@ function MembersBody({
                           return;
                         }
                         if ((rotate.workspace || rotate.envKeys.length) && dek) await rotateDueKeys(dek, workspaceId);
-                        toast.success(`${m.name} was removed and their keys rotated`, {
-                          duration: 20_000,
-                          description: exposed?.names.length
-                            ? `They could read ${exposed.names.join(", ")}, in ${exposed.files} ${exposed.files === 1 ? "file" : "files"}. Rotate those at their providers to take them back.`
-                            : "They may still have values they saw. Rotate those at their providers.",
+                        toast.success(`Removed ${m.name}`, {
+                          description: `Rotate ${exposed?.names.length ? shortList(exposed.names) : "what they saw"} at their providers.`,
                         });
                       })
                     }
@@ -296,7 +309,7 @@ function MembersBody({
                   disabled={!!busy}
                   onClick={() => run(`cancel:${i.id}`, () => teamApi.cancelInvite(workspaceId, i.id).then(() => undefined))}
                 >
-                  Cancel
+                  Revoke invite
                 </Button>
               </li>
             );
@@ -317,7 +330,7 @@ function RoleOption({ label, detail }: { label: string; detail: string }) {
   );
 }
 
-/** Copies an invite link, and says once what the link is good for. */
+/** Copies an invite link; the row already says when it expires. */
 function CopyLinkButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -327,7 +340,7 @@ function CopyLinkButton({ url }: { url: string }) {
       onClick={() =>
         void navigator.clipboard.writeText(url).then(() => {
           setCopied(true);
-          toast.success("Invite link copied", { description: "It works once, for that address, for 7 days." });
+          toast.success("Invite link copied");
           window.setTimeout(() => setCopied(false), 1500);
         })
       }
@@ -351,21 +364,51 @@ function Notice({ icon, title, body, action }: { icon: React.ReactNode; title: s
   );
 }
 
-function RemoveButton({ label, disabled, onConfirm }: { label: string; disabled: boolean; onConfirm: () => void }) {
-  const [armed, setArmed] = useState(false);
-  return armed ? (
-    <span className="flex items-center gap-1">
-      <Button size="sm" variant="destructive" disabled={disabled} onClick={onConfirm}>
+// Names past the third fold into a count, so the toast stays one line.
+function shortList(names: string[]) {
+  return names.length <= 3 ? names.join(", ") : `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
+}
+
+function RemoveButton({
+  label,
+  title,
+  description,
+  disabled,
+  onConfirm,
+}: {
+  label: string;
+  title: string;
+  description: string;
+  disabled: boolean;
+  onConfirm: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" variant="outline" disabled={disabled} onClick={() => setOpen(true)}>
         {label}
       </Button>
-      <Button size="sm" variant="outline" onClick={() => setArmed(false)}>
-        Keep
-      </Button>
-    </span>
-  ) : (
-    <Button size="sm" variant="outline" disabled={disabled} onClick={() => setArmed(true)}>
-      {label}
-    </Button>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{title}</AlertDialogTitle>
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive-solid"
+              onClick={() => {
+                setOpen(false);
+                onConfirm();
+              }}
+            >
+              {label}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -399,11 +442,9 @@ function InviteForm({
           () => true,
           () => false,
         );
-        toast.success(copied ? "Invite link copied" : "Invite created", {
-          description: copied ? "Send it to them. It works once, for that address, for 7 days." : "Copy its link from the list and send it to them.",
-        });
+        toast.success(copied ? "Invite link copied" : "Invite created");
       } else if (made.length > 1) {
-        toast.success(`${made.length} invites created`, { description: "Each person gets their link by email. You can also copy it from the list." });
+        toast.success(`${made.length} invites created`);
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));

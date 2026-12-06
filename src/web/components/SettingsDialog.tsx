@@ -747,7 +747,7 @@ function WorkspaceIconDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             disabled={busy}
             onClick={() => onOpenChange(false)}
           >
@@ -1297,7 +1297,7 @@ function PassphraseRow() {
 
   return (
     <SettingRow
-      label="Master passphrase"
+      label="Vault passphrase"
       hint="Unlocks your vault. Your recovery key keeps working after a change."
       control={
         !open && (
@@ -1360,21 +1360,21 @@ function PassphraseRow() {
               onChange={(e) => setConfirm(e.target.value)}
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={close}
+            >
+              Cancel
+            </Button>
             <Button
               type="submit"
               loading={busy}
               disabled={!current || !next || !confirm}
             >
               {busy ? "Changing..." : "Change passphrase"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={busy}
-              onClick={close}
-            >
-              Cancel
             </Button>
           </div>
         </form>
@@ -1414,7 +1414,7 @@ function RecoveryRow({ email }: { email: string }) {
     <div id="settings-recovery" className="scroll-mt-20">
       <SettingRow
         label="Recovery key"
-        hint="Lost it, or think someone saw it? Make a new one; the old one stops working."
+        hint="Lost it, or think someone saw it? Make a new one."
         control={
           !open &&
           !newKey && (
@@ -1423,18 +1423,13 @@ function RecoveryRow({ email }: { email: string }) {
               size="sm"
               onClick={() => setOpen(true)}
             >
-              Generate new key
+              New recovery key
             </Button>
           )
         }
       >
         {newKey ? (
-          <div className="flex flex-col gap-3">
-            <RecoveryKeyPanel recoveryKey={newKey} email={email} />
-            <p className="text-muted-foreground text-xs">
-              You'll only see it once, so save it before closing settings.
-            </p>
-          </div>
+          <RecoveryKeyPanel recoveryKey={newKey} email={email} />
         ) : open ? (
           // Inline confirm step; settings is already a dialog, so the
           // warning must not stack another one on top.
@@ -1445,14 +1440,13 @@ function RecoveryRow({ email }: { email: string }) {
           >
             <CircleAlert className="mt-0.5 size-4 shrink-0" />
             <span>
-              Your current recovery key stops working the moment the new one
-              is generated. If you lose the new key and forget your
-              passphrase, Klef can't get your vault back.
+              The old key stops working. Save the new one now; it's shown
+              once.
             </span>
           </div>
           <div className="grid gap-2">
             <Label htmlFor="settings-rotate-passphrase">
-              Master passphrase
+              Vault passphrase
             </Label>
             <PasswordInput
               id="settings-rotate-passphrase"
@@ -1462,13 +1456,10 @@ function RecoveryRow({ email }: { email: string }) {
               autoFocus
             />
           </div>
-          <div className="flex gap-2">
-            <Button type="submit" loading={busy} disabled={!passphrase}>
-              {busy ? "Generating..." : "Generate new recovery key"}
-            </Button>
+          <div className="flex justify-end gap-2">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               disabled={busy}
               onClick={() => {
                 setOpen(false);
@@ -1476,6 +1467,9 @@ function RecoveryRow({ email }: { email: string }) {
               }}
             >
               Cancel
+            </Button>
+            <Button type="submit" loading={busy} disabled={!passphrase}>
+              {busy ? "Generating..." : "New recovery key"}
             </Button>
           </div>
         </form>

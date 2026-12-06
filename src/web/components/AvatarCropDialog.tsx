@@ -68,7 +68,7 @@ export function AvatarCropDialog({
           className="accent-primary w-full"
         />
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
           <Button type="button" onClick={apply} loading={busy} disabled={!area}>

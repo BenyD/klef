@@ -2248,6 +2248,13 @@ function MoveProjectDialog({
             get its environments as their access says.
           </p>
         ) : null}
+        {/* Picking a workspace moves it, so there is no primary: just a
+            way out that isn't the corner X. */}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
