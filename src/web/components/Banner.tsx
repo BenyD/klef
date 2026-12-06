@@ -135,7 +135,7 @@ export function Banner({
         type="button"
         aria-label="Dismiss"
         onClick={dismiss}
-        className="text-muted-foreground hover:text-foreground focus-ring absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-1 transition-colors"
+        className="text-muted-foreground hover:text-foreground focus-ring absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm transition-colors"
       >
         <XIcon className="size-3.5" />
       </button>

@@ -327,9 +327,9 @@ function WorkbenchBackdrop() {
       <div className="flex h-14 items-center gap-2 border-b px-4">
         <div className="bg-primary/80 size-6 rounded-md" />
         <div className="bg-muted h-6 w-24 rounded-md" />
-        <div className="text-muted-foreground/40">/</div>
+        <div className="text-muted-foreground">/</div>
         <div className="bg-muted h-6 w-20 rounded-md" />
-        <div className="text-muted-foreground/40">/</div>
+        <div className="text-muted-foreground">/</div>
         <div className="bg-muted h-6 w-16 rounded-md" />
         <div className="ml-auto flex gap-2">
           <div className="bg-muted size-6 rounded-md" />

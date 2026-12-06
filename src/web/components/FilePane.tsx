@@ -643,7 +643,7 @@ export function FilePane({
                     <div className="flex h-9 items-center gap-2.5 rounded-md px-2 text-sm">
                       <span className="bg-primary size-2 shrink-0 rounded-full" aria-hidden="true" />
                       {when}
-                      <span className="text-primary ml-auto shrink-0 text-xs font-medium">
+                      <span className="text-brand ml-auto shrink-0 text-xs font-medium">
                         Current
                       </span>
                     </div>
@@ -884,7 +884,7 @@ export function FilePane({
                   disabled={loading || draft === ""}
                 >
                   <Send />
-                  Send as a link
+                  Send as link
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={copyAgentPrompt} disabled={loading}>

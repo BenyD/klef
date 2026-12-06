@@ -397,7 +397,7 @@ function SentList() {
     return (
       <li key={s.id} className="flex min-h-11 items-center gap-3 px-3 py-1.5">
         <Icon
-          className={cn("size-4 shrink-0", s.state === "waiting" ? "text-primary" : "text-muted-foreground")}
+          className={cn("size-4 shrink-0", s.state === "waiting" ? "text-brand" : "text-muted-foreground")}
           aria-label={s.state[0]!.toUpperCase() + s.state.slice(1)}
         />
         <span className="flex min-w-0 flex-1 items-center gap-1.5">

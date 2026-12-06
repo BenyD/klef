@@ -182,7 +182,7 @@ function SidebarSkeleton({ hint }: { hint: LayoutHint }) {
 function CrumbSeparator() {
   return (
     <ChevronRight
-      className="text-muted-foreground/60 size-3.5 shrink-0 max-sm:hidden"
+      className="text-muted-foreground size-3.5 shrink-0 max-sm:hidden"
       aria-hidden="true"
     />
   );
@@ -348,7 +348,7 @@ export function EditorSkeleton({ className }: { className?: string }) {
           ) : (
             <>
               <SkeletonText className={line.key} />
-              <span className="text-muted-foreground/50 px-1" aria-hidden="true">
+              <span className="text-muted-foreground px-1" aria-hidden="true">
                 =
               </span>
               <SkeletonText className={cn(line.value, "opacity-60")} />

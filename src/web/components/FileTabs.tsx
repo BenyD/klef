@@ -172,10 +172,7 @@ export function FileTabs({
             aria-label={dirty ? `Close ${f.name} (unsaved)` : `Close ${f.name}`}
             title="Close"
             onClick={() => onClose([f.id])}
-            className={cn(
-              "hover:bg-muted hover:text-foreground mr-1 flex size-5 shrink-0 items-center justify-center rounded outline-none transition-interactive focus-visible:text-foreground",
-              active ? "text-muted-foreground" : "text-muted-foreground/60",
-            )}
+            className="text-muted-foreground hover:bg-muted hover:text-foreground mr-0.5 flex size-6 shrink-0 items-center justify-center rounded outline-none transition-interactive focus-visible:text-foreground"
           >
             <X className="size-3.5" />
           </button>

@@ -567,7 +567,7 @@ function FileRow({
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="truncate font-mono text-xs">{file.name}</span>
         {file.access !== "none" && file.access !== "read" && file.currentVersionId === null && (
-          <span className="text-muted-foreground/70 shrink-0 text-xs">empty</span>
+          <span className="text-muted-foreground shrink-0 text-xs">empty</span>
         )}
       </span>
       {/* Meta only where it says something: the project outside project
