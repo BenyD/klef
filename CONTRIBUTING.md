@@ -1,53 +1,126 @@
 # Contributing to Klef
 
-Thanks for your interest in Klef. It's a small, deliberately scoped project.
-Contributions are welcome: everything lives in one public repository,
-[github.com/BenyD/klef](https://github.com/BenyD/klef), and changes land as
-pull requests there. Please read this first, especially the
-[Licensing](#licensing-of-contributions) and [Sign-off](#sign-off-developer-certificate-of-origin)
-sections, which apply to every contribution.
+Thanks for your interest in Klef. It is a small, deliberately scoped project,
+and contributions from anyone are welcome. Everything lives in one public
+repository, [github.com/BenyD/klef](https://github.com/BenyD/klef), and
+changes land as pull requests there. Please read this first, especially the
+[Licensing](#licensing-of-contributions) and
+[Sign-off](#sign-off-developer-certificate-of-origin) sections, which apply to
+every contribution. Everyone taking part is expected to follow the
+[Code of Conduct](./CODE_OF_CONDUCT.md).
 
 ## Before you start
 
-- For anything non-trivial, **open an issue first** to discuss the change. Klef
-  is intentionally minimal and tightly scoped, so a quick conversation avoids
-  wasted work on something that doesn't fit.
-- Small fixes (typos, docs, obvious bugs) can go straight to a PR.
+- **Questions and ideas** go to
+  [GitHub Discussions](https://github.com/BenyD/klef/discussions): Q&A for
+  help, Ideas for anything you would like Klef to do.
+- **For anything non-trivial, open an issue first** to discuss the change.
+  Klef is intentionally minimal, so a quick conversation avoids wasted work on
+  something that does not fit.
+- Small fixes (typos, docs, obvious bugs) can go straight to a pull request.
 - Fork the repository, push a branch, and open a pull request against `main`.
+
+### Good first issues
+
+Issues labelled
+[`good first issue`](https://github.com/BenyD/klef/labels/good%20first%20issue)
+are small and self-contained, and
+[`help wanted`](https://github.com/BenyD/klef/labels/help%20wanted) marks
+ones where help is especially welcome. The `area:` labels say which part of
+the code an issue is about (`cli`, `server`, `web`, `crypto`, `docs`,
+`self-hosting`, `agents`). Comment on an issue before you start, so two
+people do not do the same work.
 
 ## Development
 
-Setup and scripts live in the [README](./README.md#develop). In short:
+You need Node 22.18 or newer and [pnpm](https://pnpm.io). `pnpm install`
+works on Windows too.
 
 ```bash
+git clone https://github.com/BenyD/klef.git
+cd klef
 pnpm install
-cp .dev.vars.example .dev.vars
-pnpm db:migrate:local
-pnpm dev
+cp .dev.vars.example .dev.vars   # auth secrets for local dev
+pnpm db:migrate:local            # apply migrations to local D1
+pnpm dev                         # SPA + Worker + local D1, one server
 ```
 
-Before opening a PR, please make sure these pass (CI runs them too):
+The docs site is separate: `pnpm docs:dev` serves it at `/docs`. To run the
+CLI from source, use `pnpm cli <command>`. The [README](./README.md#develop)
+lists the other scripts.
+
+### Tests
+
+Before opening a pull request, make sure these pass (CI runs them too):
 
 ```bash
-pnpm test         # Vitest: crypto units + Worker/D1 integration
 pnpm typecheck    # tsc for the app, the Node configs and the docs site
+pnpm test         # Vitest: unit tests + Worker/D1 tests in real workerd
 pnpm build        # typecheck + production build
 ```
 
+New behaviour ships with tests. Crypto and other pure logic goes in small
+headless functions tested in isolation. Worker tests (`src/api/**`) run in
+real `workerd` through `@cloudflare/vitest-pool-workers` and need no
+`.dev.vars`.
+
+On Windows, some unit tests are known to fail only because of file modes,
+path separators or CRLF line endings. CI runs on Linux and is the
+authoritative result: if a test fails only on Windows and passes in CI, you
+can leave it (a fix that makes it pass on both is welcome too). Keep LF line
+endings in the files you change (`git config core.autocrlf false` in your
+clone).
+
+### Docs
+
 If your change alters a feature or a CLI flag, update its page under
-`docs-site/content/docs` in the same PR.
+`docs-site/content/docs` in the same pull request. Document only what the
+code does. No em dashes in anything a user reads: UI copy, CLI output, docs
+and page titles.
 
-## The crypto contract is load-bearing
+## Rules that are not negotiable
 
-Klef's entire value is its zero-knowledge guarantee. The cryptographic format is
-specified in [`src/shared/BLOB_FORMAT.md`](./src/shared/BLOB_FORMAT.md) and the
-threat model in [`SECURITY.md`](./SECURITY.md). Changes that touch encryption,
-key derivation, the blob format, or what the server is allowed to see **must**
-be discussed in an issue first and must keep the contract intact. Never weaken
-the "server only ever stores ciphertext" property.
+### The crypto contract is load-bearing
 
-If you believe you've found a security vulnerability, **do not** open a public
-issue or PR; follow the disclosure process in [`SECURITY.md`](./SECURITY.md).
+Klef's whole value is that the server cannot read your secrets. The
+cryptographic format is specified in
+[`src/shared/BLOB_FORMAT.md`](./src/shared/BLOB_FORMAT.md), its parameters in
+[`src/shared/constants.ts`](./src/shared/constants.ts), and the threat model
+in [`SECURITY.md`](./SECURITY.md).
+
+- The server never sees plaintext secrets, passphrases or unwrapped keys.
+  Encryption and decryption happen only on the client.
+- Blobs store the raw env text byte for byte, never a re-serialised form. An
+  edit feature changes the text surgically (see `src/shared/env-table.ts`).
+- Sign-in and unlock stay two separate gates.
+- The encryption core (`@klefsh/core`) is whatever `src/shared/core.ts`
+  reaches, and it imports no package but `hash-wasm`.
+  `scripts/core-boundary.test.ts` enforces this.
+
+Changes that touch encryption, key derivation, the blob format, or what the
+server is allowed to see **must** be discussed in an issue first and must keep
+the contract intact.
+
+### The CLI never prints a secret value
+
+There is no `klef get` and no `--print`. `pull` writes a file and reports a
+count; `push` reports how many lines changed; `diff` and `sync` name keys,
+never values. This is what makes the CLI safe to hand to a coding agent, so a
+change that prints a value will not be merged. Also:
+
+- The passphrase is read from `/dev/tty`, never from stdin, argv or an
+  environment variable.
+- `src/cli` stays runnable with Node's type stripping: no parameter
+  properties, no enums, nothing that emits runtime code.
+- Commands the CLI suggests go through `src/cli/invocation.ts`, so someone
+  using `npx @klefsh/cli` is not told to run a `klef` binary they do not have.
+
+### Reporting a vulnerability
+
+If you believe you have found a security vulnerability, **do not** open a
+public issue or pull request. Report it privately through
+[GitHub's private vulnerability reporting](https://github.com/BenyD/klef/security/advisories/new);
+see [`SECURITY.md`](./SECURITY.md).
 
 ## Licensing of contributions
 

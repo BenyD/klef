@@ -1,283 +1,183 @@
 # Klef
 
-**Zero-knowledge `.env` sync.** Paste your env files in, sync them across
-machines, share them with your team, pull them back down: all end-to-end
-encrypted. The server only ever stores ciphertext; your keys never leave your
-device.
+**An open-source, end-to-end encrypted vault for `.env` files. Your coding
+agent uses your keys without seeing them.**
 
-**Live at [klef.sh](https://klef.sh)**, free for everyone, with every feature
-and teams included. Klef is fully open source, and this repository holds all
-of it (the server, the web app, the CLI `@klefsh/cli` and the encryption core
-`@klefsh/core`) under AGPL-3.0-or-later. You can also
-[host it yourself](https://klef.sh/docs/guides/self-hosting/) for free.
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](./LICENSE)
+[![npm: @klefsh/cli](https://img.shields.io/npm/v/@klefsh/cli?label=%40klefsh%2Fcli)](https://www.npmjs.com/package/@klefsh/cli)
+[![CI](https://github.com/BenyD/klef/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BenyD/klef/actions/workflows/ci.yml)
+
+Klef keeps your env files in sync across your machines and your team. Files
+are encrypted on your device before upload, so the server stores ciphertext it
+cannot read. It is free, with no paid plans, and all of it (server, web app,
+CLI and encryption core) is in this repository under AGPL-3.0-or-later. Use it
+at [klef.sh](https://klef.sh) or [host it yourself](#self-hosting).
 
 ![Klef: your .env files, encrypted and in sync](./public/og.png)
 
-## What it does
+## Quickstart
 
-- **Paste → diff → save.** Paste an updated env file, review a line-level diff
-  against the stored version (computed client-side, on decrypted text the
-  server never sees), confirm, done.
-- **End-to-end encrypted.** AES-256-GCM in the browser, before upload. The
-  server, and the operator, can't read your values, ever.
-- **Version history + restore.** Every save is a new immutable version.
-- **Sign in ≠ unlock.** Google OAuth or passkeys prove who you are; a separate
-  master passphrase (never sent anywhere) decrypts your data. Lock the vault
-  (manually, by shortcut, or on an inactivity timer) without signing out.
-- **Recovery key.** A one-time `KLEF-XXXXX-…` code is your only fallback if
-  you forget the passphrase. Lose both and the data is unrecoverable by
-  design.
-- **Organize by workspace → project → file**, with environment labels
-  (development/staging/production) and per-framework file-name suggestions.
-- **Teams.** Share a workspace; each person opens only the environments their
-  access covers, enforced by who holds which key. See
-  [Teams](https://klef.sh/docs/guides/teams/).
+1. Sign in at [klef.sh](https://klef.sh), choose a master passphrase, save
+   your recovery key, and paste an env file into a project.
+2. In your repository:
 
-## Who it's for
+   ```bash
+   npx @klefsh/cli setup
+   ```
 
-Klef is deliberately **not** an Infisical/Doppler/Vault competitor. No always-on
-daemon, no file watcher, and no server-side secret access for machines: just a
-dead-simple, truly zero-knowledge vault for the `.env` files you'd otherwise
-sync through AirDrop, Slack DMs, or a gist. If you need machine-to-machine
-secrets injection, use one of those tools; if you're a developer with several
-machines and a pile of env files, or a small team sharing them, Klef is the
-honest, minimal answer.
+`setup` approves this machine in the browser, links the repo to a project
+(written to `.klef.json`, which holds names only), offers to teach Claude Code
+and Cursor the rules, and pulls the files that are not on disk yet. It skips
+whatever is already done. Full walkthrough:
+[Quickstart](https://klef.sh/docs/quickstart/).
 
-There is a CLI, but it changes none of that: it holds an access token that
-reaches ciphertext and plaintext names only, and derives your key locally from
-a passphrase read straight from the terminal. It cannot be run unattended by
-design: `klef unlock` lets one passphrase cover a run of commands, held in
-memory by a short-lived agent that locks after 15 idle minutes (or
-`--for 8h`, up to 7 days).
+## Why Klef
 
-One command gets a repo going, and skips whatever is already done:
+- **The server cannot read your secrets.** Not klef.sh, and not whoever
+  self-hosts it. Encryption and decryption happen only in the browser or the
+  CLI.
+- **Safe to hand to a coding agent.** No CLI command prints a secret value.
+  `klef run` redacts values from output, and `klef ask` gets a missing key
+  from you without it passing through the chat.
+- **Teams, free.** Share a workspace; each person can decrypt only the
+  environments they were given. Production keys go to admins only. For
+  someone with no account, a send link carries one encrypted value or file
+  and is deleted after its last view or at expiry.
+- **Small on purpose.** No always-on daemon, no file watcher, no server-side
+  secret injection for CI or production. Just your env files, versioned and
+  in sync.
+- **Free and copyleft.** No paid plans, no ads, and no closed-source fork:
+  everything is AGPL-3.0-or-later.
 
-```bash
-npx @klefsh/cli setup
-```
+## How it works
 
-It signs you in through the browser, links the repo to a project in your vault
-(every env file in it, in `.klef.json`), unlocks, and pulls the files that are
-not on disk yet. It also offers to write a Claude Code skill
-(`.claude/skills/klef/SKILL.md`) and a Cursor rule (`.cursor/rules/klef.mdc`),
-so every later agent session in the repo already knows how to sync these files
-and that it must never print a value. `setup claude-md agents` adds the same
-block to `CLAUDE.md` and `AGENTS.md`, and `setup claude --global` installs the
-skill for every project. Rerun it to refresh them; it only ever rewrites its
-own marked block.
+- Each file is encrypted with **AES-256-GCM** under a random per-account data
+  key. That key is wrapped by a key derived from your master passphrase with
+  **Argon2id** (19 MiB, t=2, per-account salt), with a PBKDF2-SHA-256 (600k)
+  fallback where WASM is unavailable. The passphrase never leaves your device.
+- **Sign-in and unlock are separate gates.** Google, GitHub or a passkey gets
+  you a session that reaches ciphertext; only the passphrase (or an enrolled
+  passkey) decrypts. A signed-in but locked client sees ciphertext only.
+- **Names are plaintext, values are not.** Workspace, project and file names
+  are stored in the clear so the app can list them; file contents are
+  encrypted.
+- **No server-side recovery.** A one-time recovery key is the fallback for a
+  forgotten passphrase. Lose both and the data is gone, because nobody else
+  has the keys.
+- **Teams** wrap each environment's key to each member's P-256 public key, in
+  the admin's browser. The server stores the wraps and cannot open or forge
+  one.
 
-The individual commands:
+Klef does **not** protect against a compromised device (a keylogger, a
+malicious extension), a weak passphrase brute-forced offline, or plaintext
+that `klef pull` deliberately writes to disk.
 
-```bash
-npx @klefsh/cli login   # approve this machine in the browser
-npx @klefsh/cli list    # see what is in your vault (--json for scripts)
-npx @klefsh/cli link    # connect this directory to a project in your vault
-npx @klefsh/cli pull    # write it to disk (mode 0600), reporting only a count
-npx @klefsh/cli run -- npm run dev  # run with the variables; the output is redacted
-npx @klefsh/cli ask STRIPE_KEY  # an agent asks; you set the value in Klef, not in the chat
-npx @klefsh/cli unlock  # one passphrase for the next pulls and pushes
-npx @klefsh/cli sync    # pull or push each file, whichever side changed
-npx @klefsh/cli diff --all  # which keys differ, never their values
-npx @klefsh/cli push --all  # every file listed in .klef.json, one confirmation
-```
+Read [SECURITY.md](./SECURITY.md) for the full threat model,
+[docs/security](https://klef.sh/docs/security/) for the prose version, and
+[`src/shared/BLOB_FORMAT.md`](./src/shared/BLOB_FORMAT.md) for the exact
+format.
 
-`link` records `.env.local` and `.env.production` when the project has them
-(in the vault or in the directory), so `sync`, `pull --all` and `push --all`
-cover both from then on. `sync` decides per file: a file edited here since it
-last matched is pushed, a file changed in the vault since then is pulled over
-the untouched local copy, and a file changed on both sides, or one this
-machine has never synced, stops the whole run with a key-level diff and the
-two commands that settle it. A file the vault does not have yet is created.
+## Using it with coding agents
 
-`klef audit` lists which key names Vercel, GitHub Actions and Cloudflare
-Workers hold that your local files lack, and the reverse, so you (or an agent)
-can ask "OLD_FLAG is on Vercel Production but not in `.env.production`; still
-needed?". It is read-only and prints names only, through your own `vercel`,
-`gh` and `wrangler` sign-ins; `--json` for agents. Klef never writes to those
-platforms.
+The CLI never prints a secret value. There is no `klef get` and no `--print`:
+`pull` writes a file (mode `0600`) and reports a count, and `diff` and `sync`
+name keys, never values. An agent cannot unlock a device on its own; a person
+approves the sign-in in the browser or types the passphrase at a terminal.
 
 ```bash
-npx @klefsh/cli audit           # every platform set up in this directory
-npx @klefsh/cli audit vercel --json
+npx @klefsh/cli run -- npm run dev           # values in the env, redacted in the output
+npx @klefsh/cli run --from-vault -- npm test # decrypted in memory, no file on disk
+npx @klefsh/cli ask STRIPE_SECRET_KEY --reason "Stripe test checkout"
 ```
 
-### Scripts, CI and coding agents
+- **`klef run -- <command>`** starts the command with the file's variables in
+  its environment and replaces every value it prints with `[klef:redacted]`,
+  including JSON-escaped, URL-encoded, base64 and hex forms. A key your app
+  logs never reaches the terminal or the agent's context. Values under 5
+  characters and settings such as `true` or `production` are left alone.
+- **`klef ask NAME`** opens a page in the Klef web app showing only the keys
+  asked for. You fill them in; they go into the vault and the local file, and
+  the agent learns only that they are set.
+- **`klef setup`** writes a Claude Code skill and a Cursor rule (and, if you
+  ask, blocks in `CLAUDE.md` and `AGENTS.md`) telling agents to use `run` and
+  never to open an env file.
+- **Plugins.** In Claude Code: `/plugin install klef --marketplace BenyD/klef`.
+  The same folder, [`plugins/klef`](./plugins/klef), is a Cursor plugin.
 
-Every command takes `--json` and then prints exactly one object on stdout,
-`{ "schema": 1, "ok": true, "data": ... }` or, on failure,
-`{ "ok": false, "error": { "code", "message", "hint", "next": [...] }, "exit": n }`.
-Hints and progress go to stderr. `klef status --json` is the one call an agent
-needs first: account, link, lock state, each file's sync state, and the next
-commands to run. `klef help <command>` shows each command's `data`, and
-`klef help json` lists the error codes.
+**The honest limit:** redaction keeps values out of transcripts, terminals and
+logs. It does not stop a program that deliberately exfiltrates a value from
+its own environment, and an agent that reads the plaintext file on disk
+directly would see it. See
+[Using Klef with Claude Code and Cursor](https://klef.sh/docs/guides/coding-agents/)
+and [`klef run`](https://klef.sh/docs/cli/run/).
 
-klef never prompts where nobody can answer. Under `--json`, `--no-input`,
-`KLEF_NO_INPUT`, `CI`, or a detected coding agent, a command that needs a yes
-stops with `confirmation_required` (exit 2) and the exact command to rerun
-with `--yes`; one that needs the passphrase stops with `locked` (exit 4) and
-`klef unlock` for a person to run. The rest of the exit codes:
+Every command also takes `--json` for scripts and agents, and never prompts
+where nobody can answer. See the [CLI reference](https://klef.sh/docs/cli/).
 
-| Code | Meaning |
-| --- | --- |
-| 0 | Success, including nothing to do |
-| 1 | Network, server, or unexpected failure |
-| 2 | Usage error, or a confirmation nobody could give |
-| 3 | Not signed in, or the token was rejected |
-| 4 | Locked: the passphrase is needed |
-| 5 | Conflict: both sides changed, nothing written |
-| 6 | Not linked, or no such workspace, project or file |
-| 10 | Differences found (`diff` and `audit`, with `--exit-code`) |
+## Self-hosting
 
-Colour follows the terminal and respects `NO_COLOR`, `FORCE_COLOR` and
-`--no-color`. Shell completion: `klef completion bash|zsh|fish`. No telemetry,
-no update checks.
-
-### A new or reset Mac
-
-Clone your repos (their `.klef.json` is committed), then:
+Klef runs on Cloudflare Workers and D1, both on Cloudflare's free plan. From a
+clone of this repository:
 
 ```bash
-npm install -g @klefsh/cli
-klef login              # approve in the browser
-klef unlock             # the passphrase, once
-klef restore ~/Developer
+pnpm install
+pnpm self-host
 ```
 
-`restore` finds every linked checkout under the directory, lists them for you
-to confirm, and pulls their files. It only ever pulls: a checkout with a local
-file that differs from the vault is left alone and named, for `klef sync` to
-settle there.
+`pnpm self-host` builds the app, creates the D1 database, applies the
+migrations, deploys, and prints the `wrangler secret put` commands for you to
+run (it never reads a secret itself). Run it again to update. A self-hosted
+server has teams and no limits, sends no analytics, and is invite-only: the
+first account is yours, and `KLEF_SIGNUP_DOMAINS` or `KLEF_SIGNUP=open` loosen
+that. Point the CLI at it with `KLEF_API_URL`.
 
-A repo with other env files, or files that live elsewhere, lists them in
-`.klef.json`, each with the path it lives at locally:
-
-```json
-{
-  "workspace": "personal",
-  "project": "lensdrop",
-  "file": ".env.local",
-  "environment": null,
-  "files": [
-    { "file": ".env.local" },
-    { "file": ".env.production" },
-    { "file": "mobile.env.local", "path": "apps/mobile/.env.local" }
-  ]
-}
-```
-
-`pnpm build:cli` produces `@klefsh/cli` in `dist/cli` (one file, no required
-dependencies). Releases are automatic: bump `CLI_VERSION` in
-`src/cli/version.ts` in a pull request. Once it merges to `main`,
-`.github/workflows/release.yml` typechecks, tests, builds and publishes the
-CLI to npm through trusted publishing, with provenance, and tags the commit
-`cli-v<version>`. Never `npm publish` by hand: a local publish has no
-provenance.
-
-**Publish before the site needs it.** The agent prompts on the landing page
-name CLI subcommands, and a visitor runs them through `npx` against whatever
-is on the registry, not against this repo. Ship a prompt that names a new
-subcommand before the package has it and every copied prompt fails on
-`Unknown command` until the package catches up. The prompt tests check that
-each `npx` package is published, but they cannot see which subcommands the
-published version has.
-
-`pull` never prints a value. There is no `--print` and no `klef get`, which is
-what makes it safe to hand to a coding agent. `diff` and `sync` name keys,
-never values. `run` goes one further: `klef run -- <command>` puts the
-variables into the command's environment (`--from-vault` decrypts them in
-memory, so nothing need be on disk) and replaces every secret value the
-command prints with `[klef:redacted]`, so a key an app logs never reaches the
-terminal or the agent that ran it. The agent instructions `setup` writes
-point agents at it. And when an agent needs a value nobody has stored yet,
-`klef ask NAME` opens that file in the Klef editor for you to fill it in: it
-goes into the vault and the local file, and the agent never sees it, so
-nobody pastes a key into a chat. See [`docs/AGENT_ACCESS.md`](./docs/AGENT_ACCESS.md).
-
-## How it works (threat model in brief)
-
-- **Zero-knowledge.** Env contents are encrypted in your browser with
-  AES-256-GCM under a random per-account data-encryption key (DEK). The DEK is
-  wrapped by a key derived from your master passphrase: Argon2id (19 MiB,
-  t=2, per-account salt), with a PBKDF2-SHA-256 (600k) fallback where WASM is
-  unavailable. The server sees only ciphertext, salts, and nonces.
-- **Names plaintext, values encrypted.** Workspace/project/file names are
-  stored in plaintext for navigation; only env *contents* are encrypted.
-- **Auth ≠ unlock.** Logging in (Google/passkey) gets you a session; a
-  separate master passphrase decrypts your data. A logged-in but locked
-  client sees only ciphertext.
-- **No server-side recovery.** Lose both your passphrase and your recovery
-  key and the data is gone, by design. There is no reset Klef could perform,
-  because Klef never has the keys.
-
-The full cryptographic contract lives in
-[`src/shared/BLOB_FORMAT.md`](./src/shared/BLOB_FORMAT.md), the parameters in
-[`src/shared/constants.ts`](./src/shared/constants.ts), and a prose
-walkthrough at [klef.sh/security](https://klef.sh/security).
-
-**Klef does _not_ protect against** a compromised client device (keylogger,
-malicious extension), a weak passphrase brute-forced offline, or loss of both
-passphrase and recovery key.
-
-## Stack
-
-Vite + React SPA (owns all crypto/diffing) · Hono on Cloudflare Workers ·
-Better Auth · Cloudflare D1 · Wrangler + `@cloudflare/vite-plugin`. One
-package, one dev server running the SPA and the Worker against real `workerd`
-with a real D1 binding. No ads and no third-party scripts; klef.sh's anonymous
-analytics (PostHog) is bundled in and never records anything inside the vault.
+Full guide, including OAuth setup and doing it by hand:
+[Self-hosting](https://klef.sh/docs/guides/self-hosting/).
 
 ## Develop
 
-Requires Node 22.18+ and [pnpm](https://pnpm.io).
+Requires Node 22.18+ and [pnpm](https://pnpm.io). `pnpm install` works on
+Windows too.
 
 ```bash
 git clone https://github.com/BenyD/klef.git
 cd klef
 pnpm install
-cp .dev.vars.example .dev.vars        # auth secrets for local dev
-pnpm db:migrate:local                 # apply migrations to local D1
-pnpm dev                              # http://localhost:5173
+cp .dev.vars.example .dev.vars   # auth secrets for local dev
+pnpm db:migrate:local            # apply migrations to local D1
+pnpm dev                         # SPA + Worker + local D1, one server
 ```
 
-Other scripts:
+| Command | Does |
+| --- | --- |
+| `pnpm test` | Vitest: unit tests, plus Worker/D1 tests in real `workerd` |
+| `pnpm typecheck` | `tsc` for the app, the Node configs and the docs site |
+| `pnpm build` | Typecheck, production build, prerendered pages and docs |
+| `pnpm docs:dev` | The docs site alone, at `/docs` |
+| `pnpm cli <command>` | Run the CLI from source |
+| `pnpm build:cli` | Bundle the CLI into `dist/cli` as `@klefsh/cli` |
 
-```bash
-pnpm test          # Vitest: crypto units (node) + Worker/D1 (workerd via Miniflare)
-pnpm typecheck     # tsc for the app, the Node configs and the docs site
-pnpm build         # typecheck + production build + prerendered marketing pages + docs
-pnpm docs:dev      # the docs site alone, at /docs
-pnpm cli <command> # run the CLI from source
-pnpm build:cli     # bundle the CLI into dist/cli as @klefsh/cli
-```
-
-To run your own copy on Cloudflare, see
-[Self-hosting](https://klef.sh/docs/guides/self-hosting/).
-
-## FAQ
-
-**Why not just use Doppler/Infisical?** They're great team products with
-server-side secret access for machines and CI. Klef trades all of that away
-for one property they can't offer in their hosted form: the server
-*mathematically cannot* read your secrets.
-
-**What happens if klef.sh disappears?** Export your files anytime; they also
-live on your machines, the blob format is published in this repository, and
-you can deploy the whole app to your own Cloudflare account.
-
-**Can I trust the client code?** The same question applies to any E2EE web
-app. The crypto is isolated in small pure functions
-([`src/shared/`](./src/shared)) that the CLI and the web app share, and the
-server is open source too: everything that runs klef.sh is in this
-repository.
+The stack: a Vite + React SPA that owns all crypto and diffing, Hono on
+Cloudflare Workers, Better Auth, and Cloudflare D1. The encryption core lives
+in [`src/shared`](./src/shared) and is shared by the web app and the CLI.
 
 ## Contributing
 
-Contributions are welcome, as pull requests on
-[github.com/BenyD/klef](https://github.com/BenyD/klef). Please read
-[`CONTRIBUTING.md`](./CONTRIBUTING.md) first. It covers the dev workflow, the
-rule that the zero-knowledge crypto contract must stay intact, how
-contributions are licensed, and the DCO sign-off (`git commit -s`) that CI
-enforces.
+Pull requests are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) first: it
+covers setup, tests, the crypto contract, and the DCO sign-off
+(`git commit -s`) that CI requires. This project follows the
+[Code of Conduct](./CODE_OF_CONDUCT.md).
+
+Found a vulnerability? Please report it privately through
+[GitHub's private vulnerability reporting](https://github.com/BenyD/klef/security/advisories/new),
+not in a public issue. See [SECURITY.md](./SECURITY.md).
+
+## Community
+
+- [GitHub Discussions](https://github.com/BenyD/klef/discussions) for
+  questions, ideas and show-and-tell.
+- [Issues](https://github.com/BenyD/klef/issues) for bugs and feature
+  requests.
 
 ## Support Klef
 
@@ -285,22 +185,11 @@ Klef is free, with no paid plans and no ads. If it saves you time, you can
 [sponsor it on GitHub](https://github.com/sponsors/BenyD). Sponsorships pay
 for klef.sh's hosting and the time that goes into keeping it running.
 
-## Security
-
-See [`SECURITY.md`](./SECURITY.md) for the threat model and how to report
-vulnerabilities.
-
 ## License
 
-Klef is free and open source software, and all of it (the server, the web app,
-the CLI and the encryption core) is licensed under the GNU Affero General
-Public License v3.0 or later ([`LICENSE`](./LICENSE)).
-
-In practice: you are free to use Klef, self-host it, study it and change it.
-If you distribute a modified version, or run one as a network service for
-other people, you must offer its source under the same licence. The aim is
-something like OBS Studio: free, built in the open with its community, and
-copyleft, so nobody can take it and sell a closed-source version.
-
-CLI versions already published under MIT stay MIT; everything from now on is
-AGPL-3.0-or-later. See [`NOTICE`](./NOTICE) for the licensing history.
+[AGPL-3.0-or-later](./LICENSE), all of it. You are free to use, self-host,
+study and change Klef. If you distribute a modified version, or run one as a
+network service for other people, you must offer its source under the same
+licence. The model is OBS Studio: free, built in the open, and copyleft, so
+nobody can sell a closed-source version. CLI versions already published under
+MIT stay MIT; see [NOTICE](./NOTICE).

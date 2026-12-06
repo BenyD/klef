@@ -46,7 +46,7 @@ only to klef.sh (or your own self-hosted Klef server):
 
 No secret value, passphrase or key ever leaves your machine unencrypted, and
 no CLI command prints a value. The CLI's source and its encryption core are
-MIT-licensed in this repository.
+AGPL-3.0-or-later in this repository.
 
 - Privacy policy: https://klef.sh/privacy
 - Security: https://klef.sh/security
@@ -54,4 +54,4 @@ MIT-licensed in this repository.
 
 ## Licence
 
-MIT, see [LICENSE](../../LICENSE).
+AGPL-3.0-or-later, see [LICENSE](../../LICENSE).

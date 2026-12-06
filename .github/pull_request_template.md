@@ -1,10 +1,11 @@
-<!-- Thanks for contributing. Please sign off every commit (`git commit -s`); CI checks it. -->
-
 ## What and why
 
-## Testing
+<!-- What this changes, and the problem it solves. Link the issue, e.g. "Closes #123". -->
 
-<!--
-Accepted pull requests are applied to the maintainer's main repository with
-you as the author, then exported back here. See CONTRIBUTING.md.
--->
+## Checklist
+
+- [ ] `pnpm typecheck` and `pnpm test` pass (CI on Linux is the one that counts)
+- [ ] New behaviour has tests
+- [ ] Docs updated (`docs-site/content/docs`, README) if a feature or CLI flag changed
+- [ ] No secret value is printed, and the crypto contract is unchanged (or discussed in an issue first)
+- [ ] Every commit is signed off (`git commit -s`); CI checks it
