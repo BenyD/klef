@@ -231,7 +231,7 @@ export function ProjectsOverview({
       <h1 className="sr-only">{workspaceName}</h1>
 
       {/* The view bar: filter on the left, how-to-show on the right. */}
-      <div className="bg-background sticky top-0 z-10 flex h-11 shrink-0 items-center gap-2 border-b px-4 sm:px-6">
+      <div className="bg-background sticky top-0 z-10 flex h-14 shrink-0 items-end gap-2 px-4 pb-1 sm:px-6">
         <InputGroup className="bg-muted/60 hover:bg-muted has-[[data-slot=input-group-control]:focus-visible]:bg-background h-7 max-w-60 border-transparent dark:bg-muted/60">
           <InputGroupAddon>
             <Search className="size-3.5" />
@@ -397,7 +397,7 @@ export function ProjectsOverview({
         <div
           ref={listRef}
           onKeyDown={onListKeyDown}
-          className="flex flex-col gap-3 px-4 pt-4 pb-8 sm:px-6"
+          className="flex flex-col gap-3 px-4 pt-3 pb-8 sm:px-6"
         >
           {groups.map((group) => (
             <Group

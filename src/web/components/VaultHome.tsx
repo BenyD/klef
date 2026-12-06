@@ -1610,7 +1610,7 @@ function UserMenu({
         {/* One 32px axis: the avatar and the lock button next door share
             the height. Just the name here; the email, which only ever
             showed truncated, is inside the menu. */}
-        <Avatar className="size-8 shrink-0">
+        <Avatar className="size-7 shrink-0">
           {image && (
             <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />
           )}
@@ -1619,7 +1619,6 @@ function UserMenu({
         <span className="min-w-0 flex-1 truncate text-sm font-medium">
           {displayName}
         </span>
-        <ChevronsUpDown className="text-muted-foreground ml-auto size-3.5 shrink-0" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="min-w-64">
         {/* Who you are, once: name and email together. */}
@@ -1742,12 +1741,12 @@ function LockButton({ lock }: { lock: () => void }) {
       <TooltipTrigger
         render={
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label="Lock vault"
             onClick={lock}
-            // The account trigger's height, so the footer is one row.
-            className="text-muted-foreground hover:text-foreground size-10 shrink-0"
+            // A quiet icon beside the name, not a second boxed control.
+            className="text-muted-foreground hover:text-foreground size-8 shrink-0"
           >
             <Lock />
           </Button>
