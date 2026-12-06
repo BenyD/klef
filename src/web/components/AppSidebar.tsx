@@ -382,7 +382,7 @@ export function AppSidebar({
                                   onClick={() => act(() => onNewFile(project))}
                                 >
                                   <Plus className="text-muted-foreground! size-3.5!" />
-                                  <span>Add a file</span>
+                                  <span>New file</span>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>
                             )}

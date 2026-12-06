@@ -71,7 +71,7 @@ export function InvitePage({ email, api = teamApi }: { email: string; api?: Pick
             </span>
             <CardTitle className="text-lg">{invite ? `Join ${invite.workspaceName}` : "Team invite"}</CardTitle>
             <CardDescription className="text-pretty">
-              {page.state === "loading" && "Checking your invite…"}
+              {page.state === "loading" && "Checking your invite..."}
               {page.state === "error" && page.message}
               {invite && (
                 <>
@@ -101,7 +101,7 @@ export function InvitePage({ email, api = teamApi }: { email: string; api?: Pick
                     Once you join and unlock Klef, an admin gives you access. No secret travels in this link.
                   </p>
                   <Button className="w-full" disabled={page.state === "accepting"} onClick={() => void accept(invite)}>
-                    {page.state === "accepting" ? "Joining…" : `Join ${invite.workspaceName}`}
+                    {page.state === "accepting" ? "Joining..." : `Join ${invite.workspaceName}`}
                   </Button>
                 </>
               ) : (

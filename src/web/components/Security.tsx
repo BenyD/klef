@@ -22,7 +22,7 @@ const sections: DocSection[] = [
         </p>
         <p>
           The server never sees the contents of your environment files, the
-          key names inside them, your master passphrase, your recovery key,
+          key names inside them, your vault passphrase, your recovery key,
           or any key capable of decrypting your data. A full copy of the
           database contains no secret in plaintext.
         </p>
@@ -46,7 +46,7 @@ const sections: DocSection[] = [
           </li>
           <li>
             A <strong>key encryption key (KEK)</strong> is derived from your
-            master passphrase with Argon2id (19 MiB memory, 2 iterations,
+            vault passphrase with Argon2id (19 MiB memory, 2 iterations,
             per-account random salt), falling back to PBKDF2-SHA-256 with
             600,000 iterations where WASM is unavailable. The KEK is used
             only to wrap the DEK.

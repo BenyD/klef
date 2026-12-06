@@ -149,7 +149,7 @@ export function SendOpenPage({
               </ul>
               <Button disabled={page.state !== "ready"} onClick={() => void reveal()}>
                 <Eye />
-                {page.state === "opening" ? "Opening…" : "Reveal"}
+                {page.state === "opening" ? "Opening..." : "Reveal"}
               </Button>
               <span className="text-muted-foreground -mt-1 text-xs text-pretty">Reveal it when you are ready to copy it.</span>
             </>

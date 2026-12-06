@@ -269,7 +269,7 @@ export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files"> }) 
               <SkeletonText className={pick(NAME_WIDTHS, i)} />
             </div>
             <ul className="divide-y">
-              {/* An empty project still has its "Add the first file" row. */}
+              {/* An empty project still has its "New file" row. */}
               {Array.from({ length: Math.max(1, files) }, (_, j) => (
                 // box-content: the row is 36px plus its divider, like the
                 // real <li> around an h-9 button.

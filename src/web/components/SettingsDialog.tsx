@@ -998,7 +998,7 @@ function PasskeyRow({
         <form onSubmit={enableUnlock} className="flex flex-col gap-3">
           <div className="grid gap-2">
             <Label htmlFor={`passkey-unlock-${passkey.id}`}>
-              Master passphrase
+              Vault passphrase
             </Label>
             <p className="text-muted-foreground text-xs">
               Your unlock passphrase, not your account password.
@@ -1256,7 +1256,7 @@ function AutoLockRow() {
   );
 }
 
-// Change the master passphrase (the unlock gate, not the account password).
+// Change the vault passphrase (the unlock gate, not the account password).
 // Only the DEK wrapping is redone; blobs and the recovery key are untouched.
 function PassphraseRow() {
   const { changePassphrase, lock } = useVault();

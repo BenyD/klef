@@ -451,7 +451,7 @@ function SentList() {
           <ul className="divide-y rounded-lg border">{earlier.map(row)}</ul>
           {next && (
             <Button variant="ghost" size="sm" className="text-muted-foreground self-center" disabled={loadingMore} onClick={() => void more()}>
-              {loadingMore ? "Loading…" : "Show more"}
+              {loadingMore ? "Loading..." : "Show more"}
             </Button>
           )}
         </section>

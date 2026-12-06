@@ -522,7 +522,7 @@ function Group({
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   <Plus className="size-3.5" />
                 </span>
-                {group.rows.length > 0 ? "New file" : "Add the first file"}
+                New file
               </button>
           )}
         </div>

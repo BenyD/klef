@@ -1657,7 +1657,7 @@ function UserMenu({
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onLock}>
             <Lock />
-            Lock now
+            Lock vault
             <span className="ml-auto pl-4">
               <LockShortcutKeys />
             </span>
