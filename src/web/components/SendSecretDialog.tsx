@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Ban, Check, CheckCheck, Clock, Copy, Eye, FileText, History, Hourglass, KeyRound, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import type { SendSummary } from "../../shared/api-types.ts";
@@ -10,7 +10,8 @@ import { Button } from "./ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog.tsx";
 import { Label } from "./ui/label.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs.tsx";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select.tsx";
+import { Tabs, TabsList, TabsTrigger } from "./ui/tabs.tsx";
 import { Textarea } from "./ui/textarea.tsx";
 
 /**
@@ -38,10 +39,7 @@ export function SendSecretDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Send a secret</DialogTitle>
-          <DialogDescription>
-            A link that opens in any browser, with no account, until it expires. It is encrypted here, and the key is only
-            in the link.
-          </DialogDescription>
+          <DialogDescription>A self-destructing link, encrypted in your browser. The key is only in the link.</DialogDescription>
         </DialogHeader>
         {open && <SendBody initial={initial ?? null} onClose={onClose} />}
       </DialogContent>
@@ -63,13 +61,30 @@ function SendBody({ initial, onClose }: { initial: SendInitial | null; onClose: 
           Sent
         </TabsTrigger>
       </TabsList>
-      {/* One height for both tabs, so switching does not resize the dialog. */}
-      <TabsContent value="new" className="flex min-h-[25rem] flex-col">
-        <NewSend initial={initial} onClose={onClose} />
-      </TabsContent>
-      <TabsContent value="sent" className="h-[25rem] overflow-y-auto">
-        {tab === "sent" && <SentList />}
-      </TabsContent>
+      {/* Both panels share one grid cell and stay mounted, the inactive one
+          invisible, so the dialog is as tall as the taller tab and switching
+          never resizes it. Each tab keeps its natural layout: no stretched
+          gaps. */}
+      {/* Rendered here rather than as Tabs panels: a panel that is not shown
+          gets the hidden attribute, which takes it out of layout. */}
+      <div className="grid">
+        <div
+          role="tabpanel"
+          aria-label="New"
+          inert={tab !== "new"}
+          className={cn("col-start-1 row-start-1 flex flex-col", tab !== "new" && "invisible")}
+        >
+          <NewSend initial={initial} onClose={onClose} />
+        </div>
+        <div
+          role="tabpanel"
+          aria-label="Sent"
+          inert={tab !== "sent"}
+          className={cn("col-start-1 row-start-1 max-h-[26rem] overflow-y-auto", tab !== "sent" && "invisible")}
+        >
+          {tab === "sent" && <SentList />}
+        </div>
+      </div>
     </Tabs>
   );
 }
@@ -82,6 +97,7 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
   const [expiresIn, setExpiresIn] = useState<number>(DEFAULT_SEND_EXPIRY);
   const [views, setViews] = useState(1);
   const [passphrase, setPassphrase] = useState("");
+  const [withPassphrase, setWithPassphrase] = useState(false);
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<{ link: string; expiresAt: Date; views: number; passphrase: boolean } | null>(null);
   // The summary line's clock: re-read each time a choice changes.
@@ -113,11 +129,15 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
         onAnother={() => {
           setMade(null);
           setPassphrase("");
+          setWithPassphrase(false);
         }}
         onClose={onClose}
       />
     );
   }
+
+  const ready = !!text && !tooBig;
+  const expiryLabel = SEND_EXPIRY_OPTIONS.find((o) => o.seconds === expiresIn)?.label ?? "";
 
   return (
     <form
@@ -143,7 +163,7 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
           aria-invalid={tooBig || undefined}
         />
         {file && !tooBig && (
-          <span className="text-muted-foreground text-xs">The recipient can copy it or download it as {file}.</span>
+          <span className="text-muted-foreground text-xs">They can copy it or download it as {file}.</span>
         )}
         {tooBig && (
           <span className="text-destructive text-xs" role="alert">
@@ -151,45 +171,104 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
           </span>
         )}
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label id="send-expiry">Expires after</Label>
-        <Choices
-          labelledBy="send-expiry"
-          value={expiresIn}
-          onChange={setExpiresIn}
-          className="grid-cols-3 sm:grid-cols-6"
-          options={SEND_EXPIRY_OPTIONS.map((o) => ({ value: o.seconds, label: o.label.replace(" minutes", " min") }))}
-        />
+      {/* Two compact choices on one row: they have sensible defaults (a day,
+          once) and rarely change, so they don't get two wide rows. */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor="send-expiry">Expires</Label>
+          <Select value={String(expiresIn)} onValueChange={(v) => setExpiresIn(Number(v))}>
+            <SelectTrigger id="send-expiry" className="w-full">
+              <SelectValue>{`In ${expiryLabel}`}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {SEND_EXPIRY_OPTIONS.map((o) => (
+                <SelectItem key={o.seconds} value={String(o.seconds)}>
+                  In {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor="send-views">Opens</Label>
+          <Select value={String(views)} onValueChange={(v) => setViews(Number(v))}>
+            <SelectTrigger id="send-views" className="w-full">
+              <SelectValue>{timesLabel(views)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {SEND_VIEW_OPTIONS.map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {timesLabel(n)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label id="send-views">Can be opened</Label>
-        <Choices
-          labelledBy="send-views"
-          value={views}
-          onChange={setViews}
-          className="grid-cols-5"
-          options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: n === 1 ? "Once" : `${n} times` }))}
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="send-passphrase-new">Passphrase (optional)</Label>
-        <PasswordInput id="send-passphrase-new" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
-        <span className="text-muted-foreground text-xs">Then a stolen link alone is not enough. Share it another way.</span>
-      </div>
-      <div className="mt-auto flex flex-col gap-2">
-        <p className="text-muted-foreground flex items-center gap-1.5 text-xs" aria-live="polite">
-          <Clock className="size-3.5 shrink-0" aria-hidden="true" />
-          {opensLabel(views)}, until {expiryTime(until)}
-          {passphrase && ", with a passphrase"}
-        </p>
-        <Button type="submit" disabled={busy || !text || tooBig}>
+      {/* Optional, so folded away until asked for. */}
+      {withPassphrase ? (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="send-passphrase-new">Passphrase</Label>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground"
+              onClick={() => {
+                setPassphrase("");
+                setWithPassphrase(false);
+              }}
+            >
+              Remove
+            </Button>
+          </div>
+          <PasswordInput
+            id="send-passphrase-new"
+            value={passphrase}
+            onChange={(e) => setPassphrase(e.target.value)}
+            autoFocus
+          />
+          <span className="text-muted-foreground text-xs">Share it another way.</span>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground -ml-2 self-start"
+          onClick={() => setWithPassphrase(true)}
+        >
+          <KeyRound />
+          Add a passphrase
+        </Button>
+      )}
+      <div className="flex flex-col gap-2">
+        {/* Primary only once there is something to send; until then it is
+            plainly not the next step, rather than a dimmed primary. */}
+        <Button
+          type="submit"
+          variant={ready ? "default" : "outline"}
+          disabled={busy || !ready}
+          aria-describedby="send-summary"
+        >
           <Send />
           {busy ? "Encrypting…" : "Create link"}
         </Button>
+        <p id="send-summary" className="text-muted-foreground text-center text-xs" aria-live="polite">
+          {opensLabel(views)}, until {expiryTime(until)}
+          {passphrase && ", with a passphrase"}
+        </p>
       </div>
     </form>
   );
 }
+
+/** How many opens a link may allow. */
+const SEND_VIEW_OPTIONS = [1, 2, 3, 4, 5] as const;
+
+/** "Once", "3 times". */
+const timesLabel = (n: number) => (n === 1 ? "Once" : `${n} times`);
 
 /** The link, once: copy it, and what it will do. */
 function MadeLink({
@@ -247,7 +326,7 @@ function MadeLink({
         )}
       </ul>
       <span className="text-muted-foreground text-xs text-pretty">
-        Klef shows this link only once and never keeps its key. Revoke it any time from Sent.
+        Shown only once. Revoke it any time from Sent.
       </span>
       <DialogFooter className="mt-auto">
         <Button variant="outline" onClick={onAnother}>
@@ -257,69 +336,6 @@ function MadeLink({
           Done
         </Button>
       </DialogFooter>
-    </div>
-  );
-}
-
-/**
- * A row of mutually exclusive choices (a radio group drawn as a segmented
- * control). Arrow keys move the choice, skipping disabled ones.
- */
-function Choices<T extends number>({
-  labelledBy,
-  value,
-  onChange,
-  options,
-  className,
-}: {
-  labelledBy: string;
-  value: T;
-  onChange: (v: T) => void;
-  options: { value: T; label: string; disabled?: boolean }[];
-  className?: string;
-}) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const move = (from: number, step: number) => {
-    for (let i = 1; i <= options.length; i++) {
-      const next = (from + step * i + options.length) % options.length;
-      if (!options[next]!.disabled) {
-        onChange(options[next]!.value);
-        refs.current[next]?.focus();
-        return;
-      }
-    }
-  };
-  return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className={cn("bg-muted grid gap-[3px] rounded-lg p-[3px]", className)}>
-      {options.map((o, i) => {
-        const checked = o.value === value;
-        return (
-          <button
-            key={o.value}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            disabled={o.disabled}
-            tabIndex={checked ? 0 : -1}
-            onClick={() => onChange(o.value)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-                e.preventDefault();
-                move(i, 1);
-              } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-                e.preventDefault();
-                move(i, -1);
-              }
-            }}
-            className="text-muted-foreground hover:text-foreground focus-ring-inset transition-interactive aria-checked:bg-background aria-checked:text-foreground dark:aria-checked:border-input dark:aria-checked:bg-input/30 h-7 rounded-md border border-transparent px-1 text-sm font-medium whitespace-nowrap aria-checked:shadow-sm disabled:pointer-events-none disabled:opacity-40"
-          >
-            {o.label}
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -364,42 +380,42 @@ function SentList() {
   if (!list) return <p className="text-muted-foreground text-sm">Loading...</p>;
   if (list.length === 0) {
     return (
-      <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-1 text-center text-sm">
-        <Send className="mb-1 size-5" />
-        <span className="text-foreground font-medium">Nothing sent yet</span>
-        <span className="text-xs">Links you create show here until they are opened or expire.</span>
-      </div>
+      <p className="text-muted-foreground flex h-full items-center justify-center text-center text-sm">
+        Nothing sent yet. Links you create show here.
+      </p>
     );
   }
   const labels = sendLabels();
   const now = new Date();
   const { waiting, earlier } = splitSent(list);
+  // One line per link: what it was, then what is left of it (its state is
+  // the icon, and the section it sits in), then Revoke while it can open.
   const row = (s: SendSummary) => {
     const Icon = STATE_ICON[s.state];
+    const label = labels[s.id] ?? "A secret";
     return (
-      <li key={s.id} className="flex items-center gap-3 px-3 py-2.5">
+      <li key={s.id} className="flex min-h-11 items-center gap-3 px-3 py-1.5">
         <Icon
           className={cn("size-4 shrink-0", s.state === "waiting" ? "text-primary" : "text-muted-foreground")}
           aria-label={s.state[0]!.toUpperCase() + s.state.slice(1)}
         />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-1.5 text-sm">
-            <span className={labels[s.id] ? "truncate font-mono text-xs font-medium" : "truncate font-medium"}>
-              {labels[s.id] ?? "A secret"}
-            </span>
-            {s.passphrase && <KeyRound className="text-muted-foreground size-3.5 shrink-0" aria-label="With a passphrase" />}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className={labels[s.id] ? "truncate font-mono text-xs font-medium" : "truncate text-sm font-medium"}>
+            {label}
           </span>
-          <span
-            className="text-muted-foreground truncate text-xs"
-            title={s.state === "waiting" ? `Expires ${expiryTime(new Date(s.expiresAt), now)}` : undefined}
-          >
-            {sentDetail(s, now)}
-          </span>
+          {s.passphrase && <KeyRound className="text-muted-foreground size-3.5 shrink-0" aria-label="With a passphrase" />}
+        </span>
+        <span
+          className="text-muted-foreground shrink-0 text-xs tabular-nums"
+          title={s.state === "waiting" ? `Expires ${expiryTime(new Date(s.expiresAt), now)}` : undefined}
+        >
+          {sentDetail(s, now)}
         </span>
         {s.state === "waiting" && (
           <Button
             size="sm"
             variant="outline"
+            aria-label={`Revoke ${label}`}
             onClick={() =>
               void revokeSend(s.id)
                 .then(load)
@@ -416,16 +432,18 @@ function SentList() {
   return (
     <div className="flex flex-col gap-4">
       {waiting.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">
-            Waiting <span className="text-muted-foreground font-normal tabular-nums">{waiting.length}</span>
+        <section className="flex flex-col gap-2" aria-labelledby="sent-waiting">
+          <h3 id="sent-waiting" className="text-muted-foreground text-xs font-medium">
+            Waiting
           </h3>
           <ul className="divide-y rounded-lg border">{waiting.map(row)}</ul>
         </section>
       )}
       {earlier.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">Earlier</h3>
+        <section className="flex flex-col gap-2" aria-labelledby="sent-earlier">
+          <h3 id="sent-earlier" className="text-muted-foreground text-xs font-medium">
+            Earlier
+          </h3>
           <ul className="divide-y rounded-lg border">{earlier.map(row)}</ul>
           {next && (
             <Button variant="ghost" size="sm" className="text-muted-foreground self-center" disabled={loadingMore} onClick={() => void more()}>

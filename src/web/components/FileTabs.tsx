@@ -1,12 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { ProjectNode } from "../../shared/api-types.ts";
 import { isMacPlatform } from "../lib/auto-lock.ts";
 import { othersOf, rightOf, tabGroups } from "../lib/file-tabs.ts";
 import { cn } from "../lib/utils.ts";
 import type { SelectedFile } from "../vault-types.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
-import { Button } from "./ui/button.tsx";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -14,15 +13,6 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "./ui/context-menu.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu.tsx";
 import { Kbd, KbdGroup } from "./ui/kbd.tsx";
 
 function TabShortcut({ keys }: { keys: string[] }) {
@@ -311,63 +301,6 @@ export function FileTabs({
         })}
       </div>
 
-      {/* Every open tab in one list, for when the strip scrolls. */}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="All open files"
-              className="text-muted-foreground mx-1.5"
-            >
-              <ChevronDown />
-            </Button>
-          }
-        />
-        <DropdownMenuContent align="end" className="min-w-64">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="flex items-center">
-              Open files
-              <span className="ml-auto font-normal">
-                {opt} 1-9 to jump, {opt} [ ] to cycle
-              </span>
-            </DropdownMenuLabel>
-            {files.map((f, i) => (
-              <DropdownMenuItem
-                key={f.id}
-                className="font-mono text-xs"
-                onClick={() => onSelect(f)}
-              >
-                <span className="truncate">{f.name}</span>
-                <span className="text-muted-foreground truncate font-sans">
-                  {f.project}
-                </span>
-                {dirtyIds.has(f.id) && (
-                  <span
-                    className="bg-foreground/70 size-1.5 shrink-0 rounded-full"
-                    aria-label="Unsaved"
-                  />
-                )}
-                <span className="ml-auto flex items-center gap-2">
-                  {f.id === activeId && <Check className="size-4" />}
-                  {/* Mirrors tabForDigit: 1-8 by position, 9 is the last tab. */}
-                  {(i < 8 || i === files.length - 1) && (
-                    <TabShortcut
-                      keys={[opt, i === files.length - 1 && i >= 8 ? "9" : String(i + 1)]}
-                    />
-                  )}
-                </span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => onClose(files.map((t) => t.id))}>
-            <X />
-            Close all
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
     </div>
   );
 }

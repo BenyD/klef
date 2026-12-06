@@ -66,7 +66,7 @@ const fileRows = () =>
     .queryAllByRole("button")
     .map((b) => b.textContent ?? "")
     .filter((t) => t.startsWith(".env"));
-const filter = () => screen.getByRole("textbox", { name: "Filter files" });
+const filter = () => screen.getByRole("textbox", { name: "Filter files and projects" });
 
 describe("ProjectsOverview", () => {
   it("gives a team member who is not an admin Compare, the agent prompt, and nothing that changes the project", async () => {
@@ -133,6 +133,25 @@ describe("ProjectsOverview", () => {
 
     fireEvent.keyDown(first, { key: "k" });
     expect(document.activeElement).toBe(apiHeader);
+  });
+
+  it("says what a header's count counts, the same under every grouping", () => {
+    overview();
+    expect(screen.getByRole("button", { name: /^api/ }).textContent).toContain("2 files");
+    expect(screen.getByRole("button", { name: /^web/ }).textContent).toContain("1 file");
+    cleanup();
+    setOverviewOptions({ grouping: "environment" });
+    overview();
+    expect(screen.getByRole("button", { name: /^Production/ }).textContent).toContain("1 file");
+  });
+
+  it("keeps the view bar to the filter, View options and New project", () => {
+    overview();
+    expect(screen.getByRole("button", { name: "View options" })).toBeTruthy();
+    // No resting totals: the groups already show them.
+    expect(screen.queryByText(/2 projects/)).toBeNull();
+    fireEvent.change(filter(), { target: { value: "local" } });
+    expect(screen.getByText("1 of 3 files")).toBeTruthy();
   });
 
   it("drops project headers without grouping and names each file's project", () => {

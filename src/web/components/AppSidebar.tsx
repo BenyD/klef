@@ -23,6 +23,7 @@ import {
 import { envTag, environmentChoices } from "../lib/env-meta.ts";
 import { isMacPlatform } from "../lib/auto-lock.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
+import { FRAMEWORK_LABELS } from "../lib/env-file-names.ts";
 import { ProjectTreeSkeleton } from "./skeletons.tsx";
 import { readLayoutHint, rememberLayout, treeHint } from "../lib/layout-hint.ts";
 import {
@@ -258,20 +259,27 @@ export function AppSidebar({
                         <SidebarMenuButton
                           aria-expanded={open}
                           onClick={() => toggle(project.id)}
-                          className="group/project"
+                          className="group/project pl-1"
                         >
-                          <span className="relative flex size-4 shrink-0 items-center justify-center">
-                            <span className="flex group-hover/project:opacity-0 group-focus-visible/project:opacity-0">
-                              <ProjectIcon project={project} size="sm" />
-                            </span>
-                            <ChevronRight
-                              className={cn(
-                                "text-muted-foreground absolute opacity-0 transition-[rotate] duration-(--duration-fast) group-hover/project:opacity-100 group-focus-visible/project:opacity-100",
-                                open && "rotate-90",
-                              )}
-                            />
+                          {/* Always visible: a tree you can only discover by
+                              hovering reads as broken on touch and jumps. */}
+                          <ChevronRight
+                            className={cn(
+                              "text-muted-foreground size-3.5! shrink-0 transition-[rotate] duration-(--duration-fast)",
+                              open && "rotate-90",
+                            )}
+                          />
+                          <span
+                            className="flex size-4 shrink-0 items-center justify-center"
+                            title={project.framework ? FRAMEWORK_LABELS[project.framework] : undefined}
+                          >
+                            <ProjectIcon project={project} size="sm" />
                           </span>
                           <span className="truncate">{project.name}</span>
+                          {/* The count steps aside for the ⋯ menu on hover. */}
+                          <span className="text-muted-foreground ml-auto -mr-6 w-5 shrink-0 text-center text-xs tabular-nums group-hover/menu-item:opacity-0 group-has-[[data-popup-open]]/menu-item:opacity-0">
+                            {project.files.length}
+                          </span>
                         </SidebarMenuButton>
                         <ProjectMenu
                           project={project}

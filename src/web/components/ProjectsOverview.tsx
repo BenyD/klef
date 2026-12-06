@@ -8,7 +8,6 @@ import {
 import {
   Bot,
   ChevronDown,
-  ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
   Columns3,
@@ -58,6 +57,7 @@ import {
 import { Kbd } from "./ui/kbd.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
 import { Switch } from "./ui/switch.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 
 interface ProjectsOverviewProps {
   workspaceName: string;
@@ -231,7 +231,7 @@ export function ProjectsOverview({
       <h1 className="sr-only">{workspaceName}</h1>
 
       {/* The view bar: filter on the left, how-to-show on the right. */}
-      <div className="bg-background sticky top-0 z-10 flex h-11 shrink-0 items-center gap-2 border-b px-4 sm:px-6">
+      <div className="bg-background sticky top-0 z-10 flex h-14 shrink-0 items-end gap-2 px-4 pb-1 sm:px-6">
         <InputGroup className="bg-muted/60 hover:bg-muted has-[[data-slot=input-group-control]:focus-visible]:bg-background h-7 max-w-60 border-transparent dark:bg-muted/60">
           <InputGroupAddon>
             <Search className="size-3.5" />
@@ -249,8 +249,8 @@ export function ProjectsOverview({
                 focusRow(0);
               }
             }}
-            placeholder="Filter files"
-            aria-label="Filter files"
+            placeholder="Filter files and projects"
+            aria-label="Filter files and projects"
             className="h-7 text-sm max-sm:text-base"
           />
           <InputGroupAddon align="inline-end">
@@ -271,29 +271,38 @@ export function ProjectsOverview({
           </InputGroupAddon>
         </InputGroup>
 
+        {/* Only while filtering: at rest the group headers already say what
+            is here, and a total repeated them. */}
         <span
           className="text-muted-foreground ml-auto hidden text-xs whitespace-nowrap tabular-nums @2xl:inline"
           aria-live="polite"
         >
-          {filtering
-            ? `${matchCount} of ${fileCount} ${fileCount === 1 ? "file" : "files"}`
-            : `${projects.length} ${projects.length === 1 ? "project" : "projects"}, ${fileCount} ${fileCount === 1 ? "file" : "files"}`}
+          {filtering &&
+            `${matchCount} of ${fileCount} ${fileCount === 1 ? "file" : "files"}`}
         </span>
 
         <div className="flex shrink-0 items-center gap-1.5 @max-2xl:ml-auto">
           <Popover>
-            <PopoverTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground"
-                />
-              }
-            >
-              <SlidersHorizontal />
-              <span className="@max-md:sr-only">Display</span>
-            </PopoverTrigger>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label="View options"
+                        className="text-muted-foreground"
+                      />
+                    }
+                  />
+                }
+              >
+                <SlidersHorizontal />
+                <span className="@max-md:sr-only">View</span>
+              </TooltipTrigger>
+              <TooltipContent>View options</TooltipContent>
+            </Tooltip>
             <PopoverContent className="flex flex-col">
               <div className="flex flex-col gap-3 p-3">
                 <Segmented
@@ -383,7 +392,13 @@ export function ProjectsOverview({
           </Button>
         </div>
       ) : (
-        <div ref={listRef} onKeyDown={onListKeyDown} className="pb-8">
+        // Each group is a card with its files inside, so where one project
+        // ends and the next begins is plain without a band per header.
+        <div
+          ref={listRef}
+          onKeyDown={onListKeyDown}
+          className="flex flex-col gap-3 px-4 pt-3 pb-8 sm:px-6"
+        >
           {groups.map((group) => (
             <Group
               key={group.key}
@@ -427,10 +442,16 @@ function Group({
     <section
       id={project ? `project-${project.id}` : undefined}
       aria-label={group.label}
+      className="bg-card overflow-hidden rounded-lg border"
     >
       {grouping !== "none" && (
-        <header className="bg-muted/50 group/header flex h-11 items-center gap-1 border-b pr-4 pl-2 sm:h-9 sm:pr-6 sm:pl-4">
-          <h2 className="flex min-w-0">
+        <header
+          className={cn(
+            "group/header flex h-11 items-center gap-1 pr-2 pl-1.5",
+            !collapsed && "border-b",
+          )}
+        >
+          <h2 className="flex min-w-0 flex-1">
           <button
             type="button"
             data-nav-row
@@ -439,7 +460,7 @@ function Group({
             aria-expanded={!collapsed}
             aria-controls={bodyId}
             onClick={onToggle}
-            className="hover:bg-muted focus-ring flex h-9 min-w-0 items-center gap-2 rounded-md px-2 sm:h-7 text-left transition-interactive"
+            className="hover:bg-muted focus-ring flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left transition-interactive"
           >
             <ChevronDown
               className={cn(
@@ -448,25 +469,25 @@ function Group({
               )}
             />
             {project ? (
-              <span className="flex size-5 shrink-0 items-center justify-center">
+              // The stack is the icon's tooltip, not more row text.
+              <span
+                className="flex size-5 shrink-0 items-center justify-center"
+                title={
+                  project.framework
+                    ? FRAMEWORK_LABELS[project.framework]
+                    : undefined
+                }
+              >
                 <ProjectIcon project={project} size="sm" />
               </span>
             ) : (
               <Layers className="text-muted-foreground size-3.5 shrink-0" />
             )}
             <span className="truncate text-sm font-medium">{group.label}</span>
-            {project && (
-              <span className="text-muted-foreground hidden truncate text-xs @md:inline">
-                {project.framework
-                  ? FRAMEWORK_LABELS[project.framework]
-                  : "No stack"}
-              </span>
-            )}
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {group.rows.length}
-              <span className="sr-only">
-                {group.rows.length === 1 ? " file" : " files"}
-              </span>
+            {/* Every header, project or environment, says what it counts,
+                in the same right-hand column. */}
+            <span className="text-muted-foreground ml-auto shrink-0 pl-2 text-xs whitespace-nowrap tabular-nums">
+              {fileCountLabel(group.rows.length)}
             </span>
           </button>
           </h2>
@@ -477,9 +498,9 @@ function Group({
       {!collapsed && (
         <div id={bodyId}>
           {group.rows.length > 0 ? (
-            <ul>
+            <ul className="divide-y">
               {group.rows.map(({ project: owner, file }) => (
-                <li key={file.id} className="border-b">
+                <li key={file.id}>
                   <FileRow
                     file={file}
                     project={owner}
@@ -498,7 +519,7 @@ function Group({
                 data-nav-row
                 data-group-key={group.key}
                 onClick={() => actions.onNewFile(project)}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-11 w-full items-center gap-2 border-b pr-4 pl-[2.375rem] sm:h-9 text-left text-xs transition-interactive sm:pr-6 sm:pl-[2.875rem]"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-10 w-full items-center gap-2 pr-4 pl-[2.375rem] text-left text-xs transition-interactive"
               >
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   <Plus className="size-3.5" />
@@ -538,9 +559,9 @@ function FileRow({
       data-group-key={groupKey}
       onClick={onSelect}
       className={cn(
-        "hover:bg-muted focus-visible:bg-muted focus-ring-inset group/row flex h-11 w-full items-center gap-2 pr-4 sm:h-9 text-left transition-interactive sm:pr-6",
+        "hover:bg-muted focus-visible:bg-muted focus-ring-inset flex h-10 w-full items-center gap-2 pr-4 text-left transition-interactive",
         // Under a header the file icon sits in the project icon's column.
-        groupKey ? "pl-[2.375rem] sm:pl-[2.875rem]" : "pl-4 sm:pl-6",
+        groupKey ? "pl-[2.375rem]" : "pl-4",
       )}
     >
       <span className="flex size-5 shrink-0 items-center justify-center">
@@ -583,13 +604,17 @@ function FileRow({
       <time
         dateTime={file.createdAt}
         title={`Created ${created.toLocaleDateString(undefined, { dateStyle: "medium" })}`}
-        className="text-muted-foreground hidden w-16 shrink-0 text-right text-xs whitespace-nowrap @lg:inline"
+        className="text-muted-foreground hidden w-16 shrink-0 text-right text-xs whitespace-nowrap tabular-nums @lg:inline"
       >
         {shortDate(created)}
       </time>
-      <ChevronRight className="text-muted-foreground size-3.5 shrink-0 opacity-0 transition-[opacity] group-hover/row:opacity-100 group-focus-visible/row:opacity-100" />
     </button>
   );
+}
+
+/** "1 file", "4 files": a header count says what it counts. */
+function fileCountLabel(n: number): string {
+  return `${n} ${n === 1 ? "file" : "files"}`;
 }
 
 /** "Oct 12" this year, "Dec 2025" before it. */
@@ -619,30 +644,47 @@ function ProjectMenu({
     onCopyAgentPrompt,
   } = actions;
   return (
-    <div className="ml-auto flex items-center gap-0.5">
-      {canManage && <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={`New file in ${project.name}`}
-        title="New file"
-        className="text-muted-foreground max-sm:size-8"
-        onClick={() => onNewFile(project)}
-      >
-        <Plus />
-      </Button>}
+    // Two different actions, so they don't sit flush like twins: "+" does
+    // something and answers hover at full contrast; "..." stays quiet.
+    <div className="ml-1 flex shrink-0 items-center gap-1.5">
+      {canManage && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`New file in ${project.name}`}
+                className="text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent max-sm:size-8"
+                onClick={() => onNewFile(project)}
+              >
+                <Plus />
+              </Button>
+            }
+          />
+          <TooltipContent>New file</TooltipContent>
+        </Tooltip>
+      )}
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Actions for ${project.name}`}
-              className="text-muted-foreground max-sm:size-8"
-            >
-              <MoreHorizontal />
-            </Button>
-          }
-        />
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Actions for ${project.name}`}
+                    className="text-muted-foreground max-sm:size-8"
+                  >
+                    <MoreHorizontal />
+                  </Button>
+                }
+              />
+            }
+          />
+          <TooltipContent>More</TooltipContent>
+        </Tooltip>
         <DropdownMenuContent align="end" className="min-w-52 whitespace-nowrap">
           {canManage && <DropdownMenuItem onClick={() => onNewFile(project)}>
             <FilePlus2 />
@@ -682,7 +724,7 @@ function ProjectMenu({
 
 /**
  * A labelled row of mutually exclusive choices, all visible at once (the
- * Display panel's grouping and ordering). Pressed is the active step, as in
+ * View options panel's grouping and ordering). Pressed is the active step, as in
  * every other toggle.
  */
 function Segmented<T extends string>({
