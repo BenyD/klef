@@ -233,3 +233,82 @@ describe("auth", () => {
     });
   });
 });
+
+// Deleting a passkey through Better Auth also drops its vault unlock wrap (FK
+// cascade), so the plugin's delete is refused when that wrap is the vault's
+// last way to unlock (unlock-methods.ts).
+describe("passkey deletion and the last unlock method", () => {
+  async function seedPasskey(id: string, userId: string) {
+    await env.DB.prepare(
+      `INSERT INTO passkey (id, name, publicKey, "userId", "credentialID", counter, deviceType, backedUp, createdAt)
+       VALUES (?, 'Key', 'pk', ?, ?, 0, 'singleDevice', 0, ?)`,
+    )
+      .bind(id, userId, `cred-${id}`, new Date().toISOString())
+      .run();
+  }
+  const WRAP = JSON.stringify({ v: 1, alg: "AES-GCM", nonce: "bm9uY2U=", ciphertext: "Y2lwaGVy" });
+
+  async function vaultWith(userId: string, opts: { passphrase: boolean; unlockPasskeys: string[]; otherPasskeys?: string[] }) {
+    await seedUser(userId);
+    await env.DB.prepare(
+      "INSERT INTO vault (user_id, kdf_params, wrapped_dek, wrapped_dek_recovery) VALUES (?, ?, ?, ?)",
+    )
+      .bind(userId, opts.passphrase ? '{"id":"argon2id","salt":"c2FsdA=="}' : null, opts.passphrase ? WRAP : null, WRAP)
+      .run();
+    for (const id of [...opts.unlockPasskeys, ...(opts.otherPasskeys ?? [])]) await seedPasskey(id, userId);
+    for (const id of opts.unlockPasskeys) {
+      await env.DB.prepare(
+        "INSERT INTO vault_passkey (passkey_id, user_id, credential_id, prf_salt, wrapped_dek) VALUES (?, ?, ?, 'salt', ?)",
+      )
+        .bind(id, userId, `cred-${id}`, WRAP)
+        .run();
+    }
+    const ctx = await createAuth(env).$context;
+    const session = await ctx.internalAdapter.createSession(userId);
+    return sessionCookie(session.token);
+  }
+
+  function deletePasskey(cookie: string, id: string) {
+    return SELF.fetch("https://klef.test/api/auth/passkey/delete-passkey", {
+      method: "POST",
+      headers: { cookie, origin: "https://klef.test", "content-type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+  }
+
+  const exists = async (id: string) =>
+    (await env.DB.prepare("SELECT 1 FROM passkey WHERE id = ?").bind(id).first()) !== null;
+
+  it("refuses deleting the only unlock passkey of a vault with no passphrase", async () => {
+    const cookie = await vaultWith("del-last", { passphrase: false, unlockPasskeys: ["del-last-pk"] });
+    const res = await deletePasskey(cookie, "del-last-pk");
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { message?: string };
+    expect(body.message).toContain("Add another passkey or a passphrase first");
+    expect(await exists("del-last-pk")).toBe(true);
+  });
+
+  it("allows deleting a sign-in-only passkey beside it", async () => {
+    const cookie = await vaultWith("del-signin", {
+      passphrase: false,
+      unlockPasskeys: ["del-signin-unlock"],
+      otherPasskeys: ["del-signin-only"],
+    });
+    const res = await deletePasskey(cookie, "del-signin-only");
+    expect(res.status).toBe(200);
+    expect(await exists("del-signin-only")).toBe(false);
+  });
+
+  it("allows deleting an unlock passkey when another one unlocks", async () => {
+    const cookie = await vaultWith("del-two", { passphrase: false, unlockPasskeys: ["del-two-a", "del-two-b"] });
+    expect((await deletePasskey(cookie, "del-two-a")).status).toBe(200);
+    expect(await exists("del-two-a")).toBe(false);
+    expect((await deletePasskey(cookie, "del-two-b")).status).toBe(409);
+  });
+
+  it("allows deleting the only unlock passkey when there is a passphrase", async () => {
+    const cookie = await vaultWith("del-pass", { passphrase: true, unlockPasskeys: ["del-pass-pk"] });
+    expect((await deletePasskey(cookie, "del-pass-pk")).status).toBe(200);
+    expect(await exists("del-pass-pk")).toBe(false);
+  });
+});

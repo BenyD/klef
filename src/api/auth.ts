@@ -1,8 +1,9 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { passkey } from "@better-auth/passkey";
 import { defaultPasskeyName } from "./passkey-name.ts";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { assertCanCreateAccount } from "./self-host-accounts.ts";
+import { lastUnlockMethodRefusal } from "./unlock-methods.ts";
 import { prepareAccountDeletion } from "./team-access.ts";
 import { sendWelcome } from "./account-mail.ts";
 import { trackMilestone } from "./telemetry.ts";
@@ -33,6 +34,12 @@ export interface AuthDeps {
   beforeCreateUser?: (user: { email?: string }) => Promise<void>;
   /** Runs once a new account exists; the runtime sends the welcome email here. */
   afterCreateUser?: (user: { id: string; name: string; email: string }) => Promise<void>;
+  /**
+   * Runs before a passkey is deleted, with its owner and id; a returned
+   * message refuses the deletion. The runtime refuses deleting the vault's
+   * last way to unlock here (unlock-methods.ts).
+   */
+  beforeDeletePasskey?: (userId: string, passkeyId: string) => Promise<string | null>;
 }
 
 /**
@@ -83,6 +90,23 @@ export function buildAuthOptions(deps: AuthDeps): BetterAuthOptions {
         },
       },
     },
+    // Deleting a passkey also deletes its vault unlock wrap (FK cascade), so
+    // the passkey plugin's delete is checked before it runs. The plugin's own
+    // middleware (session, ownership) runs after this, so the session is read
+    // here too; with none, the plugin refuses on its own.
+    hooks: deps.beforeDeletePasskey
+      ? {
+          before: createAuthMiddleware(async (ctx) => {
+            if (ctx.path !== "/passkey/delete-passkey") return;
+            const id = (ctx.body as { id?: unknown } | undefined)?.id;
+            if (typeof id !== "string") return;
+            const session = await getSessionFromCtx(ctx);
+            if (!session) return;
+            const refusal = await deps.beforeDeletePasskey!(session.user.id, id);
+            if (refusal) throw new APIError("CONFLICT", { message: refusal, code: "LAST_UNLOCK_METHOD" });
+          }),
+        }
+      : undefined,
     session: {
       expiresIn: SESSION_EXPIRES_IN_SECONDS,
       updateAge: SESSION_UPDATE_AGE_SECONDS,
@@ -150,6 +174,7 @@ export function createAuth(env: Env) {
       afterCreateUser: async (user) => {
         await Promise.all([sendWelcome(env, user), trackMilestone(env, { event: "account_created" })]);
       },
+      beforeDeletePasskey: (userId, passkeyId) => lastUnlockMethodRefusal(env.DB, userId, passkeyId),
       beforeDeleteUser: async (userId) => {
         const refusal = await prepareAccountDeletion(env.DB, userId);
         if (refusal) throw new APIError("BAD_REQUEST", { message: refusal });
