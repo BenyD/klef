@@ -1,53 +1,19 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
-import { useTheme } from "next-themes";
 import {
   Boxes,
-  Bug,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsUpDown,
   FileText,
   FolderPlus,
-  Image as ImageIcon,
-  Link2,
-  Lock,
-  LogOut,
   Plus,
   Search,
-  Send,
-  Settings,
-  Users,
-  Monitor,
-  Sun,
-  Moon,
-  BookOpen,
-  Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
 import { projectSetupPrompt } from "../lib/agent-prompts.ts";
 import { cn } from "../lib/utils.ts";
-import { signOut } from "../auth.ts";
-import { clearDek } from "../dek-store.ts";
-import {
-  discoverIcon,
-  fileToDataUrl,
-  fileToIconDataUrl,
-  resolveIconUrl,
-  settleIcon,
-  nameFromLink,
-} from "../lib/project-icon.ts";
 import {
   isMacPlatform,
   useAutoLock,
@@ -73,27 +39,16 @@ import {
   normalizeEnvironment,
   type Environment,
   type EnvFileNode,
-  type Framework,
   type ProjectNode,
-  type WorkspaceNode,
 } from "../../shared/api-types.ts";
 import { findWorkspace, workspacePath } from "../lib/workspace-route.ts";
 import { parseAskLink } from "../../shared/ask-link.ts";
-import {
-  FRAMEWORK_LABELS,
-  STACK_GROUPS,
-  suggestedEnvFileNames,
-  type NameSuggestion,
-} from "../lib/env-file-names.ts";
+import { suggestedEnvFileNames } from "../lib/env-file-names.ts";
 import { AppSidebar } from "./AppSidebar.tsx";
-import { Banner } from "./Banner.tsx";
-import { showPasskeyNudge } from "../lib/passkey-nudge.ts";
 import { CommandPalette } from "./CommandPalette.tsx";
-import { FrameworkIcon } from "./FrameworkIcon.tsx";
 import { FileTabs } from "./FileTabs.tsx";
 import { ProjectIcon } from "./ProjectIcon.tsx";
 import { WorkspaceIcon } from "./WorkspaceIcon.tsx";
-import { preloadIcon } from "../lib/icon-cache.ts";
 import { ProjectsOverview } from "./ProjectsOverview.tsx";
 import {
   getCollapsedGroups,
@@ -106,62 +61,35 @@ import { getPending } from "../team-api.ts";
 import { isAdmin } from "../../shared/team-roles.ts";
 import { SendSecretDialog } from "./SendSecretDialog.tsx";
 import { KeySearchDialog } from "./KeySearchDialog.tsx";
-import { LockShortcutKeys } from "./LockShortcutKeys.tsx";
-import { envLabel, envTag } from "../lib/env-meta.ts";
-import { environmentFromName } from "../../shared/env-from-name.ts";
+import { envTag } from "../lib/env-meta.ts";
 import { FilePane } from "./FilePane.tsx";
 import { NoAccessPane } from "./NoAccessPane.tsx";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog.tsx";
+import { NameDialogView, type NameDialog } from "./vault/NameDialog.tsx";
+import { MoveProjectDialog } from "./vault/MoveProjectDialog.tsx";
+import { WorkspaceSwitcher } from "./vault/WorkspaceSwitcher.tsx";
+import { LockButton, UserMenu } from "./vault/UserMenu.tsx";
+import { NextStep, ProjectPreview } from "./vault/NextStep.tsx";
+import { VaultBanner } from "./vault/VaultBanner.tsx";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "./ui/alert-dialog.tsx";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar.tsx";
-import { AvatarCropDialog } from "./AvatarCropDialog.tsx";
+  DeleteDialog,
+  DiscardDialog,
+  type PendingDelete,
+  type PendingDiscard,
+} from "./vault/ConfirmDialogs.tsx";
 import { Button } from "./ui/button.tsx";
 import { IconButton } from "./ui/icon-button.tsx";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "./ui/dialog.tsx";
-import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "./ui/empty.tsx";
-import { Input } from "./ui/input.tsx";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "./ui/input-group.tsx";
 import { Kbd, KbdGroup } from "./ui/kbd.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
-import { Label } from "./ui/label.tsx";
 import { SkeletonText, Skeleton } from "./ui/skeleton.tsx";
 import { LoadingStatus } from "./ui/loading-status.tsx";
-import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
 import {
   ContentSkeleton,
   FileCrumbsSkeleton,
@@ -169,18 +97,6 @@ import {
 } from "./skeletons.tsx";
 import { readLayoutHint, rememberLayout } from "../lib/layout-hint.ts";
 import { workspaceDeleteBlock } from "../lib/workspace-delete.ts";
-import {
-  Combobox,
-  ComboboxCollection,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxGroup,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxLabel,
-  ComboboxList,
-  ComboboxTrigger,
-} from "./ui/combobox.tsx";
 import {
   SidebarInset,
   SidebarProvider,
@@ -203,39 +119,6 @@ function scrollToSettingsSection(id: string) {
   }
 }
 
-type Kind = "workspace" | "project" | "file";
-type FrameworkItem = { value: Framework; label: string };
-type StackGroup = { value: string; items: FrameworkItem[] };
-// Clearing happens via the ✕ in the search field, not a "None" row.
-const STACK_GROUP_ITEMS: StackGroup[] = STACK_GROUPS.map((g) => ({
-  value: g.label,
-  items: g.stacks.map((f) => ({ value: f, label: FRAMEWORK_LABELS[f] })),
-}));
-const ALL_STACK_ITEMS = STACK_GROUP_ITEMS.flatMap((g) => g.items);
-type DialogFields = {
-  name: string;
-  framework: Framework | null;
-  icon: string | null;
-};
-type NameDialog = {
-  title: string;
-  label: string;
-  initial: string;
-  /** When set, the dialog also shows a framework picker (projects only). */
-  withFramework?: { initial: Framework | null };
-  /** When set, the dialog also shows the icon field (projects, workspaces). */
-  withIcon?: { initial: string | null };
-  /** The submit button's label; defaults to one derived from the title. */
-  action?: string;
-  /**
-   * One-click names (files only), already tuned to the project's stack and
-   * without names it has. The first fills the field.
-   */
-  suggestNames?: NameSuggestion[];
-  /** Names already taken: typing one is refused before the round trip. */
-  taken?: string[];
-  submit: (fields: DialogFields) => Promise<void>;
-};
 
 export function VaultHome({
   name,
@@ -289,22 +172,11 @@ export function VaultHome({
   const [comparingProject, setComparingProject] = useState<ProjectNode | null>(
     null,
   );
-  const [pendingDelete, setPendingDelete] = useState<{
-    kind: Kind;
-    id: string;
-    name: string;
-    run: () => Promise<unknown>;
-  } | null>(null);
-  // Workspace deletes are type-to-confirm; the typed name must match exactly.
-  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   // Any teardown that would silently drop dirty drafts (lock, sign out,
   // workspace switch, closing a dirty tab) funnels through one confirmation.
   // Auto-lock deliberately bypasses it: an idle vault must lock regardless.
-  const [pendingDiscard, setPendingDiscard] = useState<{
-    description: string;
-    confirmLabel: string;
-    run: () => void;
-  } | null>(null);
+  const [pendingDiscard, setPendingDiscard] = useState<PendingDiscard | null>(null);
 
   const unsavedNote = () =>
     dirtyIds.size === 1
@@ -970,62 +842,17 @@ export function VaultHome({
       />
 
       <SidebarInset className="min-h-0 overflow-hidden">
-        {/* One banner at a time, most urgent first: people waiting on you,
-            then your recovery key, then the passkey nudge. The recovery
-            banner has no stored dismissal: the real dismiss is saving a key
-            (rotation or the setup checkbox), which clears it across devices. */}
-        {waitingCount > 0 && !membersOpen ? (
-          <Banner
-            variant="info"
-            action={
-              <button type="button" className={BANNER_ACTION} onClick={() => setMembersOpen(true)}>
-                Review
-              </button>
-            }
-          >
-            <span className="font-medium">
-              {waitingCount === 1 ? "1 person is" : `${waitingCount} people are`} waiting for access to {workspace?.name}.
-            </span>
-          </Banner>
-        ) : !recoveryConfirmed ? (
-          <Banner
-            variant="info"
-            action={
-              <button
-                type="button"
-                className={BANNER_ACTION}
-                onClick={() => {
-                  setSettingsTab("security");
-                  scrollToSettingsSection("settings-recovery");
-                }}
-              >
-                Get one now
-              </button>
-            }
-          >
-            <span className="font-medium">Save your recovery key.</span>
-          </Banner>
-        ) : showPasskeyNudge({ recoveryConfirmed, unlockPasskeys: passkeyWraps.length }) && (
-          <Banner
-            variant="info"
-            id="passkey-unlock"
-            action={
-              <button
-                type="button"
-                className={BANNER_ACTION}
-                onClick={() => {
-                  setSettingsTab("security");
-                  scrollToSettingsSection("settings-passkeys");
-                }}
-              >
-                Add a passkey
-              </button>
-            }
-          >
-            <span className="font-medium">Unlock with one touch next time.</span>
-            <span className="text-muted-foreground max-sm:hidden"> A passkey unlocks your vault without the passphrase.</span>
-          </Banner>
-        )}
+        <VaultBanner
+          waitingCount={membersOpen ? 0 : waitingCount}
+          workspaceName={workspace?.name}
+          recoveryConfirmed={recoveryConfirmed}
+          unlockPasskeys={passkeyWraps.length}
+          onReviewMembers={() => setMembersOpen(true)}
+          onOpenSecurity={(section) => {
+            setSettingsTab("security");
+            scrollToSettingsSection(section);
+          }}
+        />
 
         {/* Where you are, not how to get elsewhere: navigation lives in the
             sidebar. The file crumb still switches between the project's
@@ -1348,86 +1175,23 @@ export function VaultHome({
       />
       <SendSecretDialog open={sendOpen} onClose={() => setSendOpen(false)} />
 
-      <AlertDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingDelete(null);
-            setDeleteConfirmText("");
-          }
+      <DeleteDialog
+        pending={pendingDelete}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={(pd) => {
+          setPendingDelete(null);
+          setSelected(null);
+          void run(pd.run());
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{pendingDelete?.name}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingDelete?.kind === "file"
-                ? "This permanently deletes the file and all its saved versions."
-                : `This permanently deletes the ${pendingDelete?.kind} and everything inside it.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {pendingDelete?.kind === "workspace" && (
-            <div className="grid gap-2">
-              <Label htmlFor="delete-confirm-name">
-                Type "{pendingDelete.name}" to confirm
-              </Label>
-              <Input
-                id="delete-confirm-name"
-                autoComplete="off"
-                value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)}
-              />
-            </div>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive-solid"
-              disabled={
-                pendingDelete?.kind === "workspace" &&
-                deleteConfirmText.trim() !== pendingDelete.name
-              }
-              onClick={() => {
-                const pd = pendingDelete;
-                setPendingDelete(null);
-                setDeleteConfirmText("");
-                setSelected(null);
-                if (pd) void run(pd.run());
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* One confirmation for every action that would drop dirty drafts. */}
-      <AlertDialog
-        open={pendingDiscard !== null}
-        onOpenChange={(open) => !open && setPendingDiscard(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard unsaved edits?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingDiscard?.description}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive-solid"
-              onClick={() => {
-                const pd = pendingDiscard;
-                setPendingDiscard(null);
-                pd?.run();
-              }}
-            >
-              {pendingDiscard?.confirmLabel}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      />
+      <DiscardDialog
+        pending={pendingDiscard}
+        onCancel={() => setPendingDiscard(null)}
+        onConfirm={(pd) => {
+          setPendingDiscard(null);
+          pd.run();
+        }}
+      />
     </SidebarProvider>
   );
 }
@@ -1442,368 +1206,12 @@ function SidebarShortcutKeys() {
   );
 }
 
-// A banner's text action: 24px tall so it is a real target, still reads as a link.
-const BANNER_ACTION =
-  "hover:text-foreground focus-ring inline-flex h-6 cursor-pointer items-center rounded-sm underline underline-offset-4";
-
 function Crumb({ className }: { className?: string }) {
   return (
     <ChevronRight
       className={cn("text-muted-foreground size-3.5 shrink-0", className)}
       aria-hidden="true"
     />
-  );
-}
-
-// The workspace's own mark: its uploaded icon, or its initial on a solid
-// tile, so the switcher reads as "this workspace" rather than a generic cube.
-function WorkspaceTile({ workspace }: { workspace: WorkspaceNode | null }) {
-  if (workspace?.icon) {
-    // No frame: uploaded logos usually bring their own shape, and a border
-    // around one reads as a box inside a box.
-    return <WorkspaceIcon workspace={workspace} className="size-7 rounded-md" />;
-  }
-  return (
-    <span
-      className="bg-foreground text-background flex size-7 shrink-0 items-center justify-center rounded-md text-sm font-semibold"
-      aria-hidden="true"
-    >
-      {(workspace?.name.trim().charAt(0) || "W").toUpperCase()}
-    </span>
-  );
-}
-
-// Top of the sidebar: which workspace you are in, and the way to every other
-// one. Workspace settings live here too, next to the thing they configure.
-function WorkspaceSwitcher({
-  workspaces,
-  workspace,
-  onPick,
-  onNew,
-  onNewTeam,
-  onMembers,
-  onOpenSettings,
-}: {
-  workspaces: WorkspaceNode[];
-  workspace: WorkspaceNode | null;
-  onPick: (id: string) => void;
-  onNew: () => void;
-  /** Absent where teams are off (a self-hosted server). */
-  onNewTeam?: () => void;
-  /** Present when the current workspace is a team. */
-  onMembers?: () => void;
-  onOpenSettings: () => void;
-}) {
-  // The menu mounts its rows only when it opens; load every workspace's
-  // icon now, while the sidebar sits idle, so they are decoded and ready
-  // (lib/icon-cache.ts) instead of popping in after the menu appears.
-  const iconKey = workspaces.map((w) => w.icon ?? "").join("\n");
-  useEffect(() => {
-    for (const src of iconKey.split("\n")) void preloadIcon(src);
-  }, [iconKey]);
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            className="hover:bg-sidebar-hover aria-expanded:bg-sidebar-accent focus-ring flex h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-1.5 text-left transition-interactive"
-          />
-        }
-      >
-        <WorkspaceTile workspace={workspace} />
-        <span className="flex min-w-0 flex-col leading-tight">
-          <span className="truncate text-sm font-semibold">
-            {workspace?.name ?? "Workspace"}
-          </span>
-          <span className="text-muted-foreground truncate text-xs tabular-nums">
-            {workspace
-              ? `${workspace.team ? "Team, " : ""}${workspace.projects.length} ${workspace.projects.length === 1 ? "project" : "projects"}`
-              : "Loading..."}
-          </span>
-        </span>
-        <ChevronsUpDown className="text-muted-foreground ml-auto size-3.5 shrink-0" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-(--anchor-width) sm:min-w-60">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
-          {workspaces.map((w) => (
-            <DropdownMenuItem key={w.id} onClick={() => onPick(w.id)}>
-              <WorkspaceIcon workspace={w} />
-              <span className="truncate">{w.name}</span>
-              {w.id === workspace?.id && <Check className="ml-auto size-4" />}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onNew}>
-          <Plus />
-          New workspace
-        </DropdownMenuItem>
-        {onNewTeam && (
-          <DropdownMenuItem onClick={onNewTeam}>
-            <Users />
-            New team
-          </DropdownMenuItem>
-        )}
-        {onMembers && (
-          <DropdownMenuItem onClick={onMembers}>
-            <Users />
-            Members
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem onClick={onOpenSettings}>
-          <Settings />
-          Workspace settings
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-// The sidebar's account menu: who you are, then everything about this
-// session in one place (settings, theme, locking, signing out), each with
-// its shortcut. Replaces a row of unlabelled icon buttons.
-function UserMenu({
-  name,
-  email,
-  image,
-  onOpenSettings,
-  onLock,
-  onSendSecret,
-  beforeSignOut,
-}: {
-  name: string;
-  email: string;
-  image?: string | null;
-  onOpenSettings: (tab: SettingsTab) => void;
-  onLock: () => void;
-  onSendSecret: () => void;
-  /** Owner-provided gate (e.g. the dirty-draft guard) around signing out. */
-  beforeSignOut: (proceed: () => void) => void;
-}) {
-  const navigate = useNavigate();
-  const { theme, setTheme } = useTheme();
-  const displayName = name.trim() || email;
-  const initial = displayName.charAt(0).toUpperCase();
-  async function onSignOut() {
-    await clearDek();
-    await signOut();
-    navigate("/");
-  }
-
-  function requestSignOut() {
-    beforeSignOut(() => void onSignOut());
-  }
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            aria-label="Account menu"
-            className="hover:bg-sidebar-hover aria-expanded:bg-sidebar-accent focus-ring flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left transition-interactive"
-          />
-        }
-      >
-        {/* One 32px axis: the avatar and the lock button next door share
-            the height. Just the name here; the email, which only ever
-            showed truncated, is inside the menu. */}
-        <Avatar className="size-7 shrink-0">
-          {image && (
-            <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />
-          )}
-          <AvatarFallback className="text-xs">{initial}</AvatarFallback>
-        </Avatar>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-          {displayName}
-        </span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="min-w-64">
-        {/* Who you are, once: name and email together. */}
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center gap-2.5 py-2 font-normal">
-            <Avatar className="size-8 shrink-0">
-              {image && (
-                <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />
-              )}
-              <AvatarFallback className="text-xs">{initial}</AvatarFallback>
-            </Avatar>
-            <span className="flex min-w-0 flex-col">
-              <span className="text-foreground truncate text-sm font-medium">
-                {displayName}
-              </span>
-              {displayName !== email && (
-                <span className="text-muted-foreground truncate text-xs">
-                  {email}
-                </span>
-              )}
-            </span>
-          </DropdownMenuLabel>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          {/* Security, auto-lock and the rest live in Settings; the menu
-              keeps only what is done often. */}
-          <DropdownMenuItem onClick={() => onOpenSettings("profile")}>
-            <Settings />
-            Settings
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={onSendSecret}>
-            <Send />
-            Send a secret
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={onLock}>
-            <Lock />
-            Lock vault
-            <span className="ml-auto pl-4">
-              <LockShortcutKeys />
-            </span>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        {/* Theme in place: three choices are faster as one row than as a
-            submenu. */}
-        <div className="flex items-center justify-between gap-3 px-2 py-1.5">
-          <span className="text-sm">Theme</span>
-          <Segmented
-            aria-label="Theme"
-            size="sm"
-            value={theme ?? "system"}
-            onValueChange={setTheme}
-          >
-            <SegmentedItem value="system" label="System">
-              <Monitor />
-            </SegmentedItem>
-            <SegmentedItem value="light" label="Light">
-              <Sun />
-            </SegmentedItem>
-            <SegmentedItem value="dark" label="Dark">
-              <Moon />
-            </SegmentedItem>
-          </Segmented>
-        </div>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuItem
-            render={<a href="/docs/" target="_blank" rel="noreferrer" />}
-          >
-            <BookOpen />
-            Docs
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            render={
-              <a
-                href="https://github.com/BenyD/klef/issues/new/choose"
-                target="_blank"
-                rel="noreferrer"
-              />
-            }
-          >
-            <Bug />
-            Report a bug
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={requestSignOut}>
-          <LogOut />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-// Locking is the one session action worth a permanent button: outlined so
-// it reads as a control, with its shortcut a hover away.
-function LockButton({ lock }: { lock: () => void }) {
-  return (
-    // A quiet icon beside the name, not a second boxed control.
-    <IconButton
-      size="icon"
-      label="Lock vault"
-      shortcut={<LockShortcutKeys />}
-      onClick={lock}
-      className="text-muted-foreground hover:text-foreground shrink-0"
-    >
-      <Lock />
-    </IconButton>
-  );
-}
-
-// Guided empty state: names the single next action so a fresh vault is never
-// a dead end.
-function NextStep({
-  icon,
-  title,
-  description,
-  actionLabel,
-  onAction,
-  preview,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  /** Absent when there is nothing for this person to do yet. */
-  actionLabel?: string;
-  onAction?: () => void;
-  /** A ghost of what the action makes, shown above the copy. */
-  preview?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-1 items-center justify-center p-4 sm:p-8">
-      <Empty className="max-w-lg flex-none gap-6 border px-6 py-10 sm:px-10">
-        {preview ?? (
-          <EmptyMedia variant="icon" className="mb-0">
-            {icon}
-          </EmptyMedia>
-        )}
-        <EmptyHeader>
-          <EmptyTitle className="text-lg">{title}</EmptyTitle>
-          <EmptyDescription>{description}</EmptyDescription>
-        </EmptyHeader>
-        {actionLabel && onAction && (
-          <EmptyContent>
-          <Button onClick={onAction}>
-            <Plus />
-            {actionLabel}
-          </Button>
-        </EmptyContent>
-        )}
-      </Empty>
-    </div>
-  );
-}
-
-/** The first project as the overview will show it, drawn in placeholder. */
-function ProjectPreview() {
-  return (
-    <div
-      aria-hidden="true"
-      className="bg-background shadow-raised w-full max-w-64 overflow-hidden rounded-lg border text-left select-none"
-    >
-      <div className="bg-muted-subtle flex h-8 items-center gap-2 border-b px-3">
-        <ChevronDown className="text-muted-foreground size-3" />
-        <FolderPlus className="text-muted-foreground size-3.5" />
-        <span className="text-muted-foreground text-xs font-medium">
-          your-app
-        </span>
-      </div>
-      {[".env.local", ".env.production"].map((name) => (
-        <div
-          key={name}
-          className="flex h-8 items-center gap-2 border-b pr-3 pl-8 last:border-b-0"
-        >
-          <FileText className="text-muted-foreground size-3" />
-          <span className="text-muted-foreground font-mono text-xs">
-            {name}
-          </span>
-          <span className="bg-muted ml-auto h-1.5 w-8 rounded-full" />
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -1824,444 +1232,5 @@ function writeStored(key: string, value: string) {
   } catch {
     // Private mode or blocked storage: tabs just won't survive a reload.
   }
-}
-
-// The grouped stack picker, shared by the project dialogs and the new-file
-// dialog's inline stack hint.
-function StackCombobox({
-  value,
-  onChange,
-}: {
-  value: Framework | null;
-  onChange: (framework: Framework | null) => void;
-}) {
-  return (
-    <Combobox
-      items={STACK_GROUP_ITEMS}
-      value={value ? (ALL_STACK_ITEMS.find((i) => i.value === value) ?? null) : null}
-      onValueChange={(item: FrameworkItem | null) =>
-        onChange(item?.value ?? null)
-      }
-      itemToStringLabel={(item: FrameworkItem) => item.label}
-    >
-      <ComboboxTrigger
-        render={
-          <Button
-            variant="outline"
-            className="w-full justify-between font-normal"
-          />
-        }
-      >
-        <span className="flex items-center gap-2">
-          {value && (
-            <FrameworkIcon framework={value} className="text-muted-foreground" />
-          )}
-          {value ? (
-            FRAMEWORK_LABELS[value]
-          ) : (
-            <span className="text-muted-foreground">Select a stack</span>
-          )}
-        </span>
-      </ComboboxTrigger>
-      <ComboboxContent>
-        <ComboboxInput
-          placeholder="Search stacks..."
-          showTrigger={false}
-          showClear
-        />
-        <ComboboxEmpty>No matches.</ComboboxEmpty>
-        {/* Capped height so the popup fits below the trigger instead of
-            flipping above the dialog; pt-0 keeps scrolled rows clipping flush
-            under the search divider instead of peeking through the top
-            padding. */}
-        <ComboboxList className="max-h-56 pt-0">
-          {(group: StackGroup) => (
-            <ComboboxGroup key={group.value} items={group.items}>
-              <ComboboxLabel>{group.value}</ComboboxLabel>
-              <ComboboxCollection>
-                {(item: FrameworkItem) => (
-                  <ComboboxItem key={item.value} value={item}>
-                    <FrameworkIcon
-                      framework={item.value}
-                      className="text-muted-foreground"
-                    />
-                    {item.label}
-                  </ComboboxItem>
-                )}
-              </ComboboxCollection>
-            </ComboboxGroup>
-          )}
-        </ComboboxList>
-      </ComboboxContent>
-    </Combobox>
-  );
-}
-
-// "New file" creates a file, so its button says so; edits and renames save.
-function submitLabel(title: string | undefined): string {
-  return title?.startsWith("New ")
-    ? `Create ${title.slice(4).toLowerCase()}`
-    : "Save";
-}
-
-function NameDialogView({
-  dialog,
-  onClose,
-}: {
-  dialog: NameDialog | null;
-  onClose: () => void;
-}): ReactNode {
-  const [value, setValue] = useState("");
-  // A name read from the link fills the field until the user types one.
-  const [nameDirty, setNameDirty] = useState(false);
-  const [framework, setFramework] = useState<Framework | null>(null);
-  // Icon: either a pasted URL (resolved to a favicon/avatar) or an upload.
-  const [iconInput, setIconInput] = useState("");
-  const [iconUpload, setIconUpload] = useState<string | null>(null);
-  const [iconDiscovered, setIconDiscovered] = useState<string | null>(null);
-  // A freshly picked raster image awaiting its crop.
-  const [cropSrc, setCropSrc] = useState<string | null>(null);
-  const iconFileRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-
-  const iconGuess = iconUpload ?? (iconInput ? resolveIconUrl(iconInput) : null);
-  const icon = iconDiscovered ?? iconGuess;
-
-  // A /favicon.ico guess is just a convention; many sites only declare icons
-  // in their HTML head. Ask the Worker to look once the input settles.
-  useEffect(() => {
-    setIconDiscovered(null);
-    if (!iconGuess?.endsWith("/favicon.ico")) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      void discoverIcon(iconGuess.slice(0, -"favicon.ico".length)).then(
-        (found) => {
-          if (!cancelled && found) setIconDiscovered(found);
-        },
-      );
-    }, 500);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [iconGuess]);
-
-  useEffect(() => {
-    setFramework(dialog?.withFramework?.initial ?? null);
-    setValue(dialog?.initial || (dialog?.suggestNames?.[0]?.name ?? ""));
-    setNameDirty(Boolean(dialog?.initial));
-    const initialIcon = dialog?.withIcon?.initial ?? null;
-    if (initialIcon?.startsWith("data:")) {
-      setIconUpload(initialIcon);
-      setIconInput("");
-    } else {
-      setIconUpload(null);
-      setIconInput(initialIcon ?? "");
-    }
-    setCropSrc(null);
-  }, [dialog]);
-
-  const trimmed = value.trim();
-  const duplicate = Boolean(dialog?.taken?.includes(trimmed));
-  // Files only: the environment the typed name implies, so picking a name
-  // also says what it is for.
-  const impliedEnv = dialog?.suggestNames ? environmentFromName(trimmed) : null;
-
-  // Uploads go through the same square-crop dialog as the profile picture;
-  // small SVGs skip it (cropping would rasterize them for nothing).
-  async function onPickIconFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    try {
-      if (file.type === "image/svg+xml") {
-        setIconUpload(await fileToIconDataUrl(file));
-        setIconInput("");
-      } else {
-        setCropSrc(await fileToDataUrl(file));
-      }
-    } catch {
-      toast.error("Couldn't read that image.");
-    }
-  }
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const name = value.trim();
-    if (!name || !dialog || duplicate) return;
-    setBusy(true);
-    try {
-      // A fast type-and-save can beat the debounced discovery; settle first
-      // so the committed icon matches what the preview would have shown.
-      await dialog.submit({
-        name,
-        framework,
-        icon: await settleIcon(iconGuess, iconDiscovered),
-      });
-      onClose();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Dialog open={dialog !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{dialog?.title}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          {/* Projects and workspaces start from a link: the icon and, until
-              the user types one, the name are read from it. */}
-          {dialog?.withIcon && (
-            <div className="grid gap-2">
-              <Label htmlFor="project-link">Link</Label>
-              <InputGroup>
-                <InputGroupAddon>
-                  <Link2 className="size-4" />
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="project-link"
-                  autoFocus={!dialog.initial}
-                  placeholder="Site or GitHub repo"
-                  inputMode="url"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  value={iconInput}
-                  onChange={(e) => {
-                    const link = e.target.value;
-                    setIconInput(link);
-                    setIconUpload(null);
-                    const guess = nameFromLink(link);
-                    if (!nameDirty && guess) setValue(guess);
-                  }}
-                />
-              </InputGroup>
-              <p className="text-muted-foreground text-xs">
-                Fills in the name and icon for you.
-              </p>
-            </div>
-          )}
-          <div className="grid gap-2">
-            {/* Marked only beside other fields; alone it goes without saying. */}
-            <Label htmlFor="name-dialog" required={Boolean(dialog?.withIcon)}>
-              {dialog?.label}
-            </Label>
-            <div className="flex items-center gap-2">
-              {dialog?.withIcon && (
-                <>
-                  <input
-                    ref={iconFileRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => void onPickIconFile(e)}
-                  />
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          aria-label="Change icon"
-                          onClick={() => iconFileRef.current?.click()}
-                          className="group/icon focus-ring relative shrink-0 rounded-md"
-                        />
-                      }
-                    >
-                      <DialogIconPreview icon={icon} />
-                      {/* Always visible, so the tile reads as editable even
-                          while it is still the placeholder. */}
-                      <span className="bg-background text-muted-foreground group-hover/icon:text-foreground absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border shadow-raised transition-[color]">
-                        <Pencil className="size-2.5" />
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent>Upload your own icon</TooltipContent>
-                  </Tooltip>
-                </>
-              )}
-              <Input
-                id="name-dialog"
-                autoFocus={!dialog?.withIcon || Boolean(dialog?.initial)}
-                spellCheck={false}
-                autoComplete="off"
-                aria-required="true"
-                aria-invalid={duplicate || undefined}
-                aria-describedby={
-                  dialog?.suggestNames ? "name-dialog-hint" : undefined
-                }
-                className={cn(dialog?.suggestNames && "font-mono")}
-                value={value}
-                onChange={(e) => {
-                  setValue(e.target.value);
-                  setNameDirty(true);
-                }}
-              />
-            </div>
-            {iconUpload && (
-              <button
-                type="button"
-                className="text-muted-foreground hover:text-foreground self-start text-xs underline underline-offset-2"
-                onClick={() => setIconUpload(null)}
-              >
-                Remove uploaded icon
-              </button>
-            )}
-            {dialog?.suggestNames && (
-              <p
-                id="name-dialog-hint"
-                className={cn(
-                  "min-h-4 text-xs",
-                  duplicate ? "text-destructive" : "text-muted-foreground",
-                )}
-              >
-                {duplicate
-                  ? "This project already has a file with that name."
-                  : impliedEnv
-                    ? `${envLabel(impliedEnv)} environment, from the name.`
-                    : "No environment. Set one later from the file's menu."}
-              </p>
-            )}
-            {dialog?.suggestNames && dialog.suggestNames.length > 0 && (
-              <div className="mt-1 grid gap-1.5">
-                <span className="text-muted-foreground text-xs">
-                  Suggestions
-                </span>
-                <Segmented
-                  aria-label="Suggested names"
-                  variant="outline"
-                  value={
-                    dialog.suggestNames.some((s) => s.name === trimmed)
-                      ? trimmed
-                      : null
-                  }
-                  onValueChange={setValue}
-                >
-                  {dialog.suggestNames.map((s) => (
-                    <SegmentedItem
-                      key={s.name}
-                      value={s.name}
-                      className="font-mono text-xs font-normal"
-                    >
-                      {s.name}
-                    </SegmentedItem>
-                  ))}
-                </Segmented>
-              </div>
-            )}
-          </div>
-          {dialog?.withFramework && (
-            <div className="grid gap-2">
-              <Label>Tech stack</Label>
-              <StackCombobox value={framework} onChange={setFramework} />
-              <p className="text-muted-foreground text-xs">
-                Used to suggest file names, like{" "}
-                <code className="font-mono">.env.local</code> for Next.js.
-              </p>
-            </div>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={busy || !trimmed || duplicate}>
-              {busy ? "Saving..." : (dialog?.action ?? submitLabel(dialog?.title))}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-      {cropSrc && (
-        <AvatarCropDialog
-          key={cropSrc}
-          src={cropSrc}
-          onCancel={() => setCropSrc(null)}
-          onCropped={(dataUrl) => {
-            setIconUpload(dataUrl);
-            setIconInput("");
-            setCropSrc(null);
-          }}
-        />
-      )}
-    </Dialog>
-  );
-}
-
-// Picking a destination moves the project immediately (its files ride along).
-// A short list of workspaces, so buttons beat a Select here.
-function MoveProjectDialog({
-  project,
-  workspaces,
-  currentWorkspaceId,
-  onClose,
-  onMove,
-}: {
-  project: ProjectNode | null;
-  workspaces: WorkspaceNode[];
-  currentWorkspaceId: string | null;
-  onClose: () => void;
-  onMove: (project: ProjectNode, workspaceId: string) => void;
-}) {
-  // Into a team only where you are an admin; and every personal workspace
-  // listed is your own (the tree shows nobody else's).
-  const targets = workspaces.filter((w) => w.id !== currentWorkspaceId && (!w.team || isAdmin(w.team.role)));
-  return (
-    <Dialog open={project !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Move "{project?.name}"</DialogTitle>
-        </DialogHeader>
-        <p className="text-muted-foreground -mt-1 text-sm">
-          Its files move too. Choose a workspace.
-        </p>
-        <div className="flex flex-col gap-1">
-          {targets.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              onClick={() => project && onMove(project, w.id)}
-              className="hover:bg-muted flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors"
-            >
-              <WorkspaceIcon workspace={w} />
-              <span className="truncate font-medium">{w.name}</span>
-              {w.team && <span className="text-muted-foreground ml-auto text-xs">Team</span>}
-            </button>
-          ))}
-        </div>
-        {targets.some((w) => w.team) || workspaces.find((w) => w.id === currentWorkspaceId)?.team ? (
-          <p className="text-muted-foreground text-xs text-pretty">
-            Moving into or out of a team encrypts every version again, in this browser, for where it goes. Team members
-            get its environments as their access says.
-          </p>
-        ) : null}
-        {/* Picking a workspace moves it, so there is no primary: just a
-            way out that isn't the corner X. */}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function DialogIconPreview({ icon }: { icon: string | null }) {
-  const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [icon]);
-  return (
-    <div className="bg-background ring-border flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md ring-1">
-      {icon && !broken ? (
-        // Edge to edge: the tile is the logo, not a frame around it.
-        <img
-          src={icon}
-          alt=""
-          className="size-full object-cover"
-          referrerPolicy="no-referrer"
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <ImageIcon className="text-muted-foreground size-4" aria-hidden="true" />
-      )}
-    </div>
-  );
 }
 
