@@ -133,7 +133,17 @@ has no provenance, which is the point of building in CI.
   motion curves and durations, the three elevation layers, type rules. Reach
   for a token, not a literal - and see them side by side at `/dev/design`
   (dev-only, like `/dev/toasts`). No `transition-all`; use
-  `transition-interactive` or name the properties.
+  `transition-interactive` or name the properties. `pnpm check:ui`
+  (`scripts/check-ui.ts`, in CI) fails on the rules a grep can hold:
+  arbitrary text sizes and radii, opacity on muted, `transition-all`,
+  `tracking-tight`, a raw `<button>` without `focus-ring`. An exception says
+  why on the line above: `// ui-check: allow (reason)`.
+- **One search**: the command palette (Cmd/Ctrl+K). `#` in it is the key
+  finder, across every workspace; don't add a second search entry point,
+  open the palette in the right mode instead.
+- **Shortcuts live in `src/web/lib/shortcuts.ts`**: the `?` dialog lists it
+  and `<ShortcutKeys id>` renders keycaps from it. A new shortcut adds its
+  row there with its handler; never hand-type keycaps.
 - Marketing pages (`/`, `/security`, `/terms`, `/privacy`) are plain-CSS
   (`marketing.css`), prerendered to static HTML at build time by
   `scripts/prerender.tsx` - keep them SSR-safe (no browser APIs at module

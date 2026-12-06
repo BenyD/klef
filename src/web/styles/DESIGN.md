@@ -100,6 +100,11 @@ ember focus ring, and no state is shown by a border colour alone.
   workspace switcher, search, the project tree with its files, settings. The
   content header only says where you are (breadcrumb) and what you can do
   here. Never put the same switcher in two places.
+- **One search.** The sidebar's Search field opens the command palette
+  (`⌘K`), which finds files, projects, commands and key names; `#` in it
+  narrows to key names across every workspace, saying where each is
+  missing. Nothing else is a search entry point: a "find X" action opens
+  the palette in the right mode.
 - **Lists before cards.** Projects and files are rows: 32px tall, one line,
   metadata right-aligned in `muted-foreground`. Cards are for things that are
   read as a unit (a recovery key, an empty state), not for collections.
@@ -135,8 +140,8 @@ nothing in between:
   keeps 2px between rows: `gap-0.5` on a flex list, or the adjacent-row rule
   the menu primitives carry. Without it a hovered row merges with the active
   one above it into a single slab.
-- Rows divided by hairlines (the overview's file lists, the key finder's
-  projects) are the exception: the rule separates them.
+- Rows divided by hairlines (the overview's file lists, the shortcuts
+  list) are the exception: the rule separates them.
 - **The tree indents to the label.** Files sit under their project's name,
   not its icon: the sub-list's rule lines up with the icon's centre and the
   file names with the project name.
@@ -192,9 +197,16 @@ these is a bug.
 Every frequent action has a key, shown next to it (menu item, tooltip or
 `Kbd`). Shortcuts never animate.
 
+`lib/shortcuts.ts` is the one list: the shortcuts dialog (`?`) renders it,
+and keycaps anywhere come from it through `<ShortcutKeys id="..." />` (or
+`shortcutKeys`/`shortcutText`), never typed by hand. A new shortcut adds
+its row there in the same change as its handler.
+
 | Keys          | Action                    |
 | ------------- | ------------------------- |
 | `⌘K`          | Command menu              |
+| `#` (in it)   | Key names only, every workspace |
+| `?`           | Keyboard shortcuts        |
 | `/`           | Filter the overview       |
 | `↑` `↓` / `j` `k` | Move through overview rows |
 | `←` `→`       | Fold / unfold a group     |
@@ -207,6 +219,16 @@ Every frequent action has a key, shown next to it (menu item, tooltip or
 
 Tab keys use Option/Alt because the browser keeps `⌘1`-`9`, `⌘W` and `⌃Tab`
 for its own tabs and never hands them to the page.
+
+## The UI check
+
+`pnpm check:ui` (`scripts/check-ui.ts`, run in CI and as a unit test)
+holds the rules in this file that a grep can: no `text-[...]` sizes or
+`rounded-[...]` radii, no opacity on `text-muted-foreground` or
+`bg-muted`, no `transition-all` or `tracking-tight`, and no raw
+`<button>` without `focus-ring`/`focus-ring-inset`. It skips
+`components/ui/` and the DesignLab. A justified exception says why on the
+line above: `// ui-check: allow (reason)`.
 
 ## Motion
 
