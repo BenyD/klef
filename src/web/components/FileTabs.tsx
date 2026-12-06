@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import type { ProjectNode } from "../../shared/api-types.ts";
-import { isMacPlatform } from "../lib/auto-lock.ts";
+import { shortcutKeys } from "../lib/shortcuts.ts";
 import { othersOf, rightOf, tabGroups } from "../lib/file-tabs.ts";
 import { cn } from "../lib/utils.ts";
 import type { SelectedFile } from "../vault-types.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
+import { ShortcutKeys } from "./ShortcutKeys.tsx";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -14,6 +15,7 @@ import {
   ContextMenuTrigger,
 } from "./ui/context-menu.tsx";
 import { Kbd, KbdGroup } from "./ui/kbd.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 
 function TabShortcut({ keys }: { keys: string[] }) {
   return (
@@ -28,8 +30,9 @@ function TabShortcut({ keys }: { keys: string[] }) {
 // The open-file strip. Tabs are quiet pills on the canvas tint; the active one
 // is raised onto the panel surface. Tabs are grouped by project: with one
 // project open each tab leads with its icon; with several, each run gets a
-// project chip that collapses it. Every tab reserves the same trailing slot
-// (unsaved dot that becomes a close button on hover). Middle-click closes,
+// project chip that collapses it. Every tab has a close button that is always
+// there and never moves: nothing fades in over the name or swaps on hover. An
+// unsaved file gets a dot beside its name instead. Middle-click closes,
 // drag reorders (within a group, or a group to the front), right-click offers
 // bulk closes, and the overflow menu lists everything when the strip scrolls.
 export function FileTabs({
@@ -56,7 +59,6 @@ export function FileTabs({
   const refs = useRef(new Map<string, HTMLDivElement>());
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
-  const opt = isMacPlatform() ? "⌥" : "Alt";
 
   function toggleGroup(projectId: string) {
     setCollapsed((prev) => {
@@ -89,10 +91,6 @@ export function FileTabs({
     const active = f.id === activeId;
     const dirty = dirtyIds.has(f.id);
     const project = !grouped && projectOf(f.id);
-    // A quiet tab keeps even padding, and its close button floats over its
-    // end on hover instead of holding an empty slot that reads as a gap.
-    // Touch has no hover, so there the slot stays.
-    const floating = !active && !dirty;
     return (
       <ContextMenu key={f.id}>
         <ContextMenuTrigger
@@ -130,7 +128,7 @@ export function FileTabs({
                 }
               }}
               className={cn(
-                "group/tab relative flex h-7 max-w-56 shrink-0 items-center rounded-md transition-interactive has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring",
+                "group/tab relative flex h-7 max-w-56 shrink-0 items-center rounded-md transition-interactive",
                 active
                   ? "bg-background text-foreground shadow-raised ring-1 ring-border"
                   : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
@@ -149,10 +147,7 @@ export function FileTabs({
             aria-selected={active}
             title={`${f.project} / ${f.name}`}
             onClick={() => onSelect(f)}
-            className={cn(
-              "flex h-full min-w-0 items-center gap-1.5 rounded-md pl-2.5 font-mono text-xs outline-none",
-              floating ? "pr-2.5 pointer-coarse:pr-1" : "pr-1",
-            )}
+            className="focus-ring-inset flex h-full min-w-0 items-center gap-1.5 rounded-md pr-1 pl-2.5 font-mono text-xs"
           >
             {project && (
               <span
@@ -164,46 +159,38 @@ export function FileTabs({
                 <ProjectIcon project={project} size="sm" />
               </span>
             )}
-            <span
-              className={cn(
-                "truncate",
-                // Fades out under the floating close button, not cut by it.
-                floating &&
-                  "group-hover/tab:mask-[linear-gradient(to_right,black_calc(100%-2rem),transparent_calc(100%-0.75rem))] pointer-coarse:mask-none",
-              )}
-            >
-              {f.name}
-            </span>
-          </button>
-          <button
-            type="button"
-            aria-label={dirty ? `Close ${f.name} (unsaved)` : `Close ${f.name}`}
-            onClick={() => onClose([f.id])}
-            className={cn(
-              "text-muted-foreground hover:text-foreground mr-1 flex size-5 shrink-0 items-center justify-center rounded outline-none transition-interactive",
-              !floating && "hover:bg-muted",
-              // Revealed on hover and focus, over the tab's end.
-              floating &&
-                "absolute top-1/2 right-0.5 -translate-y-1/2 opacity-0 group-hover/tab:opacity-100 focus-visible:opacity-100 pointer-coarse:static pointer-coarse:translate-y-0 pointer-coarse:opacity-100",
+            <span className="truncate">{f.name}</span>
+            {dirty && (
+              <span
+                className="bg-primary size-1.5 shrink-0 rounded-full"
+                title="Unsaved changes"
+                aria-hidden="true"
+              />
             )}
-          >
-            {dirty ? (
-              <>
-                <span
-                  className="bg-foreground/70 size-2 rounded-full group-hover/tab:hidden"
-                  aria-hidden="true"
+          </button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={dirty ? `Close ${f.name} (unsaved)` : `Close ${f.name}`}
+                  onClick={() => onClose([f.id])}
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground focus-ring mr-0.5 flex size-6 shrink-0 items-center justify-center rounded-md transition-interactive"
                 />
-                <X className="hidden size-3.5 group-hover/tab:block" />
-              </>
-            ) : (
+              }
+            >
               <X className="size-3.5" />
-            )}
-          </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              Close
+              <ShortcutKeys id="tab-close" />
+            </TooltipContent>
+          </Tooltip>
         </ContextMenuTrigger>
         <ContextMenuContent className="min-w-56">
           <ContextMenuItem onClick={() => onClose([f.id])}>
             Close
-            <TabShortcut keys={[opt, "W"]} />
+            <TabShortcut keys={shortcutKeys("tab-close")} />
           </ContextMenuItem>
           <ContextMenuItem
             disabled={files.length < 2}
@@ -244,7 +231,7 @@ export function FileTabs({
               key={g.projectId}
               className={cn(
                 "flex shrink-0 items-center gap-0.5",
-                grouped && "bg-muted/60 rounded-lg p-0.5",
+                grouped && "bg-muted-subtle rounded-lg p-0.5",
                 grouped && gi > 0 && "ml-1",
               )}
             >
@@ -255,7 +242,6 @@ export function FileTabs({
                       <button
                         type="button"
                         aria-expanded={!hidden}
-                        title={hidden ? `Show ${g.project}` : `Collapse ${g.project}`}
                         onClick={() => toggleGroup(g.projectId)}
                         className={cn(
                           "hover:bg-muted hover:text-foreground focus-ring flex h-7 max-w-40 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-interactive",

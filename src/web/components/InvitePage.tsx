@@ -69,9 +69,9 @@ export function InvitePage({ email, api = teamApi }: { email: string; api?: Pick
               <Users className="size-3.5" aria-hidden="true" />
               Team invite
             </span>
-            <CardTitle className="text-lg">{invite ? `Join ${invite.workspaceName}` : "Team invite"}</CardTitle>
+            <CardTitle>{invite ? `Join ${invite.workspaceName}` : "Team invite"}</CardTitle>
             <CardDescription className="text-pretty">
-              {page.state === "loading" && "Checking your invite…"}
+              {page.state === "loading" && "Checking your invite..."}
               {page.state === "error" && page.message}
               {invite && (
                 <>
@@ -91,7 +91,7 @@ export function InvitePage({ email, api = teamApi }: { email: string; api?: Pick
           {invite && (
             <CardContent className="flex flex-col gap-4">
               {/* What the role means, in the same words as the role menus. */}
-              <div className="bg-muted/50 flex flex-col gap-0.5 rounded-lg border px-3 py-2.5">
+              <div className="bg-muted-subtle flex flex-col gap-0.5 rounded-lg border px-3 py-2.5">
                 <span className="text-sm font-medium">{role}</span>
                 <span className="text-muted-foreground text-xs">{detail}</span>
               </div>
@@ -101,7 +101,7 @@ export function InvitePage({ email, api = teamApi }: { email: string; api?: Pick
                     Once you join and unlock Klef, an admin gives you access. No secret travels in this link.
                   </p>
                   <Button className="w-full" disabled={page.state === "accepting"} onClick={() => void accept(invite)}>
-                    {page.state === "accepting" ? "Joining…" : `Join ${invite.workspaceName}`}
+                    {page.state === "accepting" ? "Joining..." : `Join ${invite.workspaceName}`}
                   </Button>
                 </>
               ) : (

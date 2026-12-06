@@ -56,7 +56,7 @@ Your job is to prepare everything, then walk me through it step by step.
 4. Then give me a numbered checklist to do in the browser, and wait for me to
    confirm each step before moving on:
    - open https://klef.sh and sign in
-   - set a master passphrase, and save the recovery key somewhere safe
+   - set a vault passphrase, and save the recovery key somewhere safe
      (if I lose both, the data is gone, and Klef cannot reset it)
    - create the project(s) you proposed
    - for each file, tell me which one to paste next and what to name it

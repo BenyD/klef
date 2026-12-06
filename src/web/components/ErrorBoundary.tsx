@@ -3,6 +3,7 @@ import { Check, Copy, RotateCcw, TriangleAlert } from "lucide-react";
 import { KlefMark } from "./KlefMark.tsx";
 import { CanvasField } from "./PixelField.tsx";
 import { Button } from "./ui/button.tsx";
+import { PageTitle } from "./ui/page-title.tsx";
 import { reportError } from "../lib/telemetry.ts";
 
 interface ErrorBoundaryState {
@@ -96,7 +97,7 @@ function ErrorScreen({
           <TriangleAlert className="size-5" aria-hidden="true" />
         </div>
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-xl font-semibold">Something went wrong</h1>
+          <PageTitle>Something went wrong</PageTitle>
           <p className="text-muted-foreground text-sm text-pretty">
             This page crashed. Your vault is safe: nothing was sent or changed.
           </p>

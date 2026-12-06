@@ -176,6 +176,7 @@ export function StepTabs() {
     <div className="m-split">
       <div className="m-steps" role="tablist" aria-label="How it works" aria-orientation="vertical">
         {STEPS.map((s, i) => (
+          // ui-check: allow (marketing.css draws focus: .marketing :focus-visible)
           <button
             key={s.label}
             type="button"

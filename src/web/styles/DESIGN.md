@@ -28,6 +28,7 @@ dark mode. Cards and popovers step up from there.
 | `--background`              | Content panel                                  |
 | `--card` `--popover`        | Raised surfaces, menus and dialogs             |
 | `--muted`                   | Hover and quiet fills                          |
+| `--muted-subtle`            | Half a step: table headers, dialog footers, quiet wells and chips |
 | `--accent`                  | Active and selected rows, pressed toggles      |
 | `--skeleton`                | Loading placeholders (a step past muted, so they read on white) |
 | `--sidebar-hover` `--sidebar-accent` | The same two steps on the canvas      |
@@ -35,6 +36,7 @@ dark mode. Cards and popovers step up from there.
 | `--brand`                   | Ember as text/icon where the fill can't hold contrast |
 | `--muted-foreground`        | Every piece of secondary text                  |
 | `--success` `--warning` `--info` `--destructive` | State, never decoration    |
+| `--destructive-solid`       | The fill under white text on a destructive-solid button |
 | `--diff-add` `--diff-remove`| Diff gutters and rows                          |
 | `--syntax-*`                | Env editor highlighting (keys, quoted values, `export`) |
 
@@ -47,6 +49,20 @@ unsaved changes, nothing else, and red stays for errors.
 
 **One primary per view.** If two buttons on screen are ember, one of them is
 wrong. Everything else is `outline`, `secondary` or `ghost`.
+
+**Ember means act or focus.** `--primary` fills the primary action, and the
+focus ring is ember; nothing else is. Selection and pressed state are
+`bg-accent`, never an ember border or tint. Ember as text or an icon is
+`text-brand` (`text-primary` fails contrast on white).
+
+**Warning means missing or at risk**: a key missing from a file, a token
+about to expire, trailing spaces a parser may keep, a weak passphrase.
+An explanation of why something is off (a disabled Save) is muted text,
+not amber.
+
+**One quiet fill.** `bg-muted` is hover; `bg-muted-subtle` is the half step
+below it. Never `bg-muted/40`, `/50` or `/60`: a new opacity is a new colour
+the contrast table doesn't know about.
 
 `::selection` wears a 32% ember tint and inputs take an ember caret - text
 selection is half of what this app is for.
@@ -84,6 +100,11 @@ ember focus ring, and no state is shown by a border colour alone.
   workspace switcher, search, the project tree with its files, settings. The
   content header only says where you are (breadcrumb) and what you can do
   here. Never put the same switcher in two places.
+- **One search.** The sidebar's Search field opens the command palette
+  (`⌘K`), which finds files, projects, commands and key names; `#` in it
+  narrows to key names across every workspace, saying where each is
+  missing. Nothing else is a search entry point: a "find X" action opens
+  the palette in the right mode.
 - **Lists before cards.** Projects and files are rows: 32px tall, one line,
   metadata right-aligned in `muted-foreground`. Cards are for things that are
   read as a unit (a recovery key, an empty state), not for collections.
@@ -91,7 +112,7 @@ ember focus ring, and no state is shown by a border colour alone.
   sticky) sits under the header: a filter on the left, a match count only
   while filtering, the View options menu (grouping, ordering, empty
   projects) and the one primary on the right. Group headers end in a muted
-  count that names its unit ("4 files"). Group headers run full width on `bg-muted/50` and fold; folds
+  count that names its unit ("4 files"). Group headers run full width on `bg-muted-subtle` and fold; folds
   and view options persist per device (`lib/overview-view.ts`), and a filter
   shows every match, folded or not.
 - **Density.** Rows are `h-8`, toolbar controls `h-7`, the content header
@@ -119,8 +140,8 @@ nothing in between:
   keeps 2px between rows: `gap-0.5` on a flex list, or the adjacent-row rule
   the menu primitives carry. Without it a hovered row merges with the active
   one above it into a single slab.
-- Rows divided by hairlines (the overview's file lists, the key finder's
-  projects) are the exception: the rule separates them.
+- Rows divided by hairlines (the overview's file lists, the shortcuts
+  list) are the exception: the rule separates them.
 - **The tree indents to the label.** Files sit under their project's name,
   not its icon: the sub-list's rule lines up with the icon's centre and the
   file names with the project name.
@@ -145,14 +166,47 @@ Both draw a 2px ember outline only for keyboard focus, so they never fight a
 border or shadow. Text fields keep their highlighted border instead.
 Pressed toggles (filters, segmented controls) use the active step.
 
+## Components
+
+Reach for the primitive in `components/ui/`; a hand-built version of one of
+these is a bug.
+
+- **`Segmented`** for one choice out of a few, all visible: filters, view
+  toggles, the theme, name suggestions. Single-select over Base UI's
+  ToggleGroup, `sm` (h-6) or default (h-7), pressed on `bg-accent`, an
+  optional `count`; `variant="outline"` draws each item as a chip. An
+  icon-only item takes a `label`, which becomes its name and tooltip. A lone
+  on/off control stays a `Button` with `aria-pressed`, pressed on
+  `bg-accent`.
+- **`IconButton`** for every button that is only an icon. `label` is
+  required and is both the accessible name and the tooltip; `shortcut`
+  adds keycaps. No native `title=` on a control: `title` is for truncated
+  text only. An icon nobody can name doesn't ship.
+- **`Callout`** for a notice inside a surface, in the Banner's tones:
+  `warning` (a risk to read first), `destructive` (what can't be undone, or
+  an error), `info`. The tone colours the tint, edge and icon; the text
+  stays foreground. `Banner` is for the app shell, toasts for news.
+- **`Empty`** for every list or view with nothing in it: icon, title, one
+  line of description, then the action. A no-match state names the query in
+  mono and offers to clear it.
+- **`PageTitle`** for a page or full-screen step; dialog, sheet and card
+  titles come from their primitives. Nothing sets a title size by hand.
+
 ## Keyboard
 
 Every frequent action has a key, shown next to it (menu item, tooltip or
 `Kbd`). Shortcuts never animate.
 
+`lib/shortcuts.ts` is the one list: the shortcuts dialog (`?`) renders it,
+and keycaps anywhere come from it through `<ShortcutKeys id="..." />` (or
+`shortcutKeys`/`shortcutText`), never typed by hand. A new shortcut adds
+its row there in the same change as its handler.
+
 | Keys          | Action                    |
 | ------------- | ------------------------- |
 | `⌘K`          | Command menu              |
+| `#` (in it)   | Key names only, every workspace |
+| `?`           | Keyboard shortcuts        |
 | `/`           | Filter the overview       |
 | `↑` `↓` / `j` `k` | Move through overview rows |
 | `←` `→`       | Fold / unfold a group     |
@@ -165,6 +219,16 @@ Every frequent action has a key, shown next to it (menu item, tooltip or
 
 Tab keys use Option/Alt because the browser keeps `⌘1`-`9`, `⌘W` and `⌃Tab`
 for its own tabs and never hands them to the page.
+
+## The UI check
+
+`pnpm check:ui` (`scripts/check-ui.ts`, run in CI and as a unit test)
+holds the rules in this file that a grep can: no `text-[...]` sizes or
+`rounded-[...]` radii, no opacity on `text-muted-foreground` or
+`bg-muted`, no `transition-all` or `tracking-tight`, and no raw
+`<button>` without `focus-ring`/`focus-ring-inset`. It skips
+`components/ui/` and the DesignLab. A justified exception says why on the
+line above: `// ui-check: allow (reason)`.
 
 ## Motion
 
@@ -192,12 +256,16 @@ Rules:
   `global.css`) for a control that answers to hover and press, or name the
   properties.
 - **Nothing past 300ms.** Longer stops reading as feedback and starts reading
-  as waiting.
+  as waiting. Even the theme reveal and the screen hand-off run at `slow`.
 - **Never animate a keyboard action.** The command palette and lock shortcut
   open instantly, on purpose.
 - Durations are used as `duration-(--duration-base)` in classes -
   `--duration-*` is not a Tailwind theme namespace, so `duration-base` would
   silently do nothing.
+- Curves are a Tailwind theme namespace, so they are the named utility:
+  `ease-out`, `ease-quick`, `ease-in-out`, `ease-spring`. Never
+  `ease-(--ease-quick)`. In CSS, `var(--ease-out)` and
+  `var(--duration-slow)`, never a literal.
 - JS-driven motion (WAAPI, inline styles) imports the mirrors in
   `lib/motion.ts`; `lib/motion.test.ts` holds them to the CSS.
 
@@ -242,6 +310,8 @@ two near-black surfaces.
 
 Every floating surface also keeps a 1px edge (`ring-1 ring-foreground/10` or
 `border`). Rows and panels on the page get a border and no shadow at all.
+No `shadow-xs`, `shadow-sm` or bare `shadow`: a pressed tab or a floating
+sidebar is `shadow-raised`.
 
 ## Type
 
@@ -252,8 +322,8 @@ Inter for the interface, JetBrains Mono for anything the user pasted.
 | `text-xs`   | 12 / 16     | Metadata, counts, kbd hints               |
 | `text-sm`   | 13 / 20     | The interface: rows, menus, buttons, body |
 | `text-base` | 16 / 24     | Inputs on phones only (stops iOS zoom)    |
-| `text-lg`   | 17 / 24     | Dialog and section titles                 |
-| `text-xl`   | 20 / 28     | Page titles                               |
+| `text-lg`   | 17 / 24     | Dialog, sheet and card titles (500)       |
+| `text-xl`   | 20 / 28     | Page titles (`PageTitle`, 600)            |
 
 - **Nothing below 12px, nothing in between.** No `text-[11px]`,
   `text-[0.8rem]` or other one-offs: if a size isn't in the table, the design
@@ -288,6 +358,15 @@ Inter for the interface, JetBrains Mono for anything the user pasted.
 `--radius: 0.375rem`, with `sm`/`md`/`lg`/`xl` derived from it. Nested
 surfaces step down: `rounded-xl` dialog, `rounded-lg` panel and control,
 `rounded-md` row.
+
+- **One radius per control.** Every button size is `rounded-lg`, so an h-7
+  button beside an h-8 one matches; inputs and selects too. Buttons come in
+  two heights, `sm` (h-7, toolbars) and default (h-8, forms), plus square
+  `icon-xs`/`icon-sm`/`icon` (24, 28, 32px). Nothing smaller than 24px is
+  a target.
+- **Badges are `rounded-md`**, never pills: the badge, the file count and
+  the keycap all read as the same small shape. Segmented items and chips
+  are `rounded-md` too.
 
 ## Product shots
 

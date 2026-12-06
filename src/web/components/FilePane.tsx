@@ -1,29 +1,12 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
-  ChevronLeft,
   Code,
-  Copy,
-  Download,
-  Eraser,
-  GitCompare,
   History,
-  Import,
   PanelRight,
   RotateCcw,
-  Bot,
-  Ellipsis,
   Save,
-  Send,
   Table2,
-  TriangleAlert,
-  UnfoldVertical,
   X,
 } from "lucide-react";
 import { applyAskValues, askAnswered, type AskLink } from "../../shared/ask-link.ts";
@@ -35,13 +18,10 @@ import { decryptVersion, saveFileText } from "../team-files.ts";
 import { NoEnvironmentKeyError } from "../team-keyring.ts";
 import { TeamApiError } from "../team-api.ts";
 import {
-  collapseUnchanged,
   diffLines,
   diffStats,
   finalNewlineNote,
   isUnchanged,
-  type DiffChunk,
-  type DiffOp,
 } from "../../shared/diff.ts";
 import {
   getCurrentVersion,
@@ -51,7 +31,7 @@ import {
 } from "../structure-api.ts";
 import { cleanEnvWhitespace, lintEnvText } from "../lib/env-lint.ts";
 import { detectFormat, isDotenv } from "../lib/config-format.ts";
-import { absoluteTime, relativeTime } from "../lib/format-time.ts";
+import { relativeTime } from "../lib/format-time.ts";
 import {
   getConfirmLoadVersion,
   getConfirmSaveReview,
@@ -61,35 +41,10 @@ import {
 import { useVault } from "../vault-context.ts";
 import type { SelectedFile } from "../vault-types.ts";
 import { useIsMobile } from "../hooks/use-mobile.ts";
-import { isMacPlatform } from "../lib/auto-lock.ts";
 import { EnvCodeEditor } from "./EnvCodeEditor.tsx";
 import { EnvTable } from "./EnvTable.tsx";
 import { Badge } from "./ui/badge.tsx";
 import { Button } from "./ui/button.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu.tsx";
-import { Checkbox } from "./ui/checkbox.tsx";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "./ui/dialog.tsx";
-import { Kbd, KbdGroup } from "./ui/kbd.tsx";
-import { Label } from "./ui/label.tsx";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "./ui/empty.tsx";
 import {
   ResizableHandle,
   ResizablePanel,
@@ -104,21 +59,29 @@ import {
   SheetHeader,
   SheetTitle,
 } from "./ui/sheet.tsx";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select.tsx";
-import { Skeleton, SkeletonText } from "./ui/skeleton.tsx";
 import { LoadingStatus } from "./ui/loading-status.tsx";
 import { EditorSkeleton } from "./skeletons.tsx";
 import { useDelayedLoading } from "../lib/use-delayed-loading.ts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
+import { Callout } from "./ui/callout.tsx";
 import { SendSecretDialog, type SendInitial } from "./SendSecretDialog.tsx";
 import { isSendFileName } from "../../shared/send.ts";
+import { ShortcutKeys } from "./ShortcutKeys.tsx";
+import { AskBanner, WhitespaceWarning } from "./file-pane/notices.tsx";
+import { DiffList } from "./file-pane/DiffList.tsx";
+import { HistoryList } from "./file-pane/HistoryList.tsx";
+import {
+  CompareAgainstSelect,
+  CompareBack,
+  CompareBody,
+  CompareFooter,
+  CompareHeader,
+  DiffStatsLine,
+} from "./file-pane/CompareView.tsx";
+import { FileMoreMenu } from "./file-pane/FileMoreMenu.tsx";
+import { LoadVersionDialog, SaveReviewDialog } from "./file-pane/ConfirmDialogs.tsx";
 
 /** A 404 for this file: deleted, or this person is no longer in its team. */
 const gone = (e: unknown) => e instanceof TeamApiError && e.status === 404;
@@ -384,12 +347,8 @@ export function FilePane({
   // The toolbar's save goes through the review dialog (when the preference is
   // on); saving from the review panel skips it, the diff is already on screen.
   function requestSave() {
-    if (readOnly || noKey) {
-      toast.info(readOnly ? "You can read this environment but not change it." : "You do not have this environment's key yet.", {
-        description: readOnly ? "A team admin can give you edit access." : "A team admin gives it from Members.",
-      });
-      return;
-    }
+    // The banner above the toolbar already says why; no toast on top.
+    if (readOnly || noKey) return;
     if (!changed || saving) return;
     if (getConfirmSaveReview()) {
       setSkipFutureReviews(false);
@@ -465,7 +424,7 @@ export function FilePane({
         // Nothing is lost either way: the draft stays here, and theirs is in History.
         if (history) void refreshHistory();
         toast.warning("Someone saved a newer version while you were editing", {
-          description: "Your changes are still here. Open History to see theirs, or save yours over it.",
+          description: "Your edits are kept. Check History or save anyway.",
           duration: 20_000,
           // The latest onSave, so a draft edited after this warning is the one saved.
           action: { label: "Save anyway", onClick: () => void onSaveRef.current(true) },
@@ -528,9 +487,7 @@ export function FilePane({
       setView("editor");
       setCompare(null);
       setPanel("review");
-      toast.info(
-        "This version is now your draft. Review the changes, then save to restore it.",
-      );
+      toast.info("Loaded as draft. Save to restore.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
@@ -572,14 +529,7 @@ export function FilePane({
     }
   }
 
-  const diffStatsLine = (
-    <span className="font-mono text-xs">
-      <span className="text-diff-add">
-        +{stats.added}
-      </span>{" "}
-      <span className="text-diff-remove">-{stats.removed}</span>
-    </span>
-  );
+  const diffStatsLine = <DiffStatsLine stats={stats} />;
 
   const reviewActions = (
     <>
@@ -601,161 +551,31 @@ export function FilePane({
     </>
   );
 
-  // A timeline, newest on top: filled dot = current, connecting rail matches
-  // the onboarding stepper language.
-  const historyList = !history ? (
-    <HistorySkeleton />
-  ) : history.length === 0 ? (
-    <Empty>
-      <EmptyHeader>
-        <EmptyTitle>No versions yet</EmptyTitle>
-        <EmptyDescription>Saved versions will appear here.</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  ) : (
-    <ol className="flex flex-col">
-      {history.map((v, i) => {
-        const last = i === history.length - 1;
-        const created = new Date(v.createdAt);
-        return (
-          <li key={v.id} className="flex gap-3">
-            <div className="flex flex-col items-center">
-              <span
-                className={cn(
-                  "mt-1.5 size-2.5 shrink-0 rounded-full border-2",
-                  v.isCurrent
-                    ? "border-primary bg-primary"
-                    : "border-border bg-background",
-                )}
-                aria-hidden="true"
-              />
-              {!last && <span className="bg-border my-1 w-px flex-1" />}
-            </div>
-            <div
-              className={cn(
-                "flex min-w-0 flex-1 items-center gap-3",
-                !last && "pb-4",
-              )}
-            >
-              <div className="flex min-w-0 flex-col">
-                <span className="flex items-center gap-2 text-sm font-medium">
-                  <time dateTime={created.toISOString()}>
-                    {relativeTime(created)}
-                  </time>
-                  {v.isCurrent && (
-                    <Badge variant="outline">Current</Badge>
-                  )}
-                </span>
-                <time
-                  dateTime={created.toISOString()}
-                  className="text-muted-foreground text-xs"
-                >
-                  {absoluteTime(created)}
-                </time>
-              </div>
-              {!v.isCurrent && (
-                <div className="ml-auto flex shrink-0 gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void openCompare(v)}
-                  >
-                    <GitCompare />
-                    Compare
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => requestLoadVersion(v.id)}
-                  >
-                    <Import />
-                    Load
-                  </Button>
-                </div>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+  const historyList = (
+    <HistoryList history={history} onOpen={(v) => void openCompare(v)} />
   );
 
   // Read-only diff of an older version against the current saved version,
   // shown in place of the timeline with a back affordance.
-  const compareStatsLine = compareStats && (
-    <span className="font-mono text-xs">
-      <span className="text-diff-add">
-        +{compareStats.added}
-      </span>{" "}
-      <span className="text-diff-remove">
-        -{compareStats.removed}
-      </span>
-    </span>
-  );
+  const compareStatsLine = compareStats && <DiffStatsLine stats={compareStats} />;
 
   const compareHeader = compare && (
-    <div className="flex items-center gap-1.5 border-b px-2 py-1.5">
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Back to versions"
-        className="text-muted-foreground"
-        onClick={() => setCompare(null)}
-      >
-        <ChevronLeft />
-      </Button>
-      <span className="shrink-0 truncate text-sm">
-        {relativeTime(new Date(compare.createdAt))}
-      </span>
-      <span className="text-muted-foreground shrink-0 text-xs">vs</span>
-      {/* Any version can sit on the other side of the diff, not just current. */}
-      <Select
-        value={againstId ?? "current"}
-        onValueChange={(v) => void chooseAgainst(v === "current" ? null : v)}
-      >
-        <SelectTrigger size="sm" className="h-7 w-auto gap-1">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="current">Current</SelectItem>
-          {(history ?? [])
-            .filter((v) => !v.isCurrent && v.id !== compare.id)
-            .map((v) => (
-              <SelectItem key={v.id} value={v.id}>
-                {relativeTime(new Date(v.createdAt))}
-              </SelectItem>
-            ))}
-        </SelectContent>
-      </Select>
-      <span className="ml-auto shrink-0">{compareStatsLine}</span>
-    </div>
+    <CompareHeader
+      compare={compare}
+      againstId={againstId}
+      history={history}
+      stats={compareStats}
+      onBack={() => setCompare(null)}
+      onChoose={(id) => void chooseAgainst(id)}
+    />
   );
 
-  const compareBody = compareOps && compareStats && (
-    <>
-      {compare && isUnchanged(compare.text, againstText) && (
-        <p className="text-muted-foreground border-b px-3 py-2 text-xs">
-          These two versions have the same content.
-        </p>
-      )}
-      <DiffList
-        ops={compareOps}
-        note={compare ? finalNewlineNote(againstText, compare.text) : null}
-      />
-    </>
+  const compareBody = compare && compareOps && (
+    <CompareBody compare={compare} againstText={againstText} ops={compareOps} />
   );
 
   const compareFooter = compare && (
-    <div className="flex justify-end gap-2 border-t p-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => requestLoadVersion(compare.id)}
-      >
-        <Import />
-        Load into editor
-      </Button>
-    </div>
+    <CompareFooter onLoad={() => requestLoadVersion(compare.id)} />
   );
 
   return (
@@ -773,14 +593,18 @@ export function FilePane({
       {noKey?.distrusted ? (
         // A key was there, but from a sender this account cannot trust: the
         // server may have swapped a key. Say so, never "waiting".
-        <div role="alert" className="border-destructive/30 bg-destructive/10 text-destructive border-b px-4 py-2 text-sm text-pretty">
+        <Callout
+          tone="destructive"
+          role="alert"
+          className="rounded-none border-x-0 border-t-0 px-4 py-2"
+        >
           {noKey.message}
-        </div>
+        </Callout>
       ) : (noKey || readOnly) && (
-        <div role="status" className="bg-muted/50 text-muted-foreground border-b px-4 py-2 text-sm text-pretty">
+        <div role="status" className="bg-muted-subtle text-muted-foreground border-b px-4 py-2 text-sm text-pretty">
           {noKey
-            ? "Waiting for access: a team admin gives you this environment's key from Members. Nothing to do here until then."
-            : "Read only: you can open this environment but not save changes to it."}
+            ? "Waiting for a team admin to give you access."
+            : "Read only."}
         </div>
       )}
       <SendSecretDialog open={sending !== null} initial={sending} onClose={() => setSending(null)} />
@@ -847,52 +671,17 @@ export function FilePane({
             </Button>
           )}
           {/* History is the one action used often enough to keep a label in
-              the bar; the rest live in one menu, each with its name. */}
-          <Button variant="ghost" size="sm" onClick={openHistory} disabled={loading} className="text-muted-foreground">
+              the bar; the rest live in the menu at the end. */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={openHistory}
+            disabled={loading}
+            aria-expanded={activePanel === "history"}
+          >
             <History />
             History
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button variant="ghost" size="icon-sm" aria-label="More actions" className="text-muted-foreground">
-                  <Ellipsis />
-                </Button>
-              }
-            />
-            <DropdownMenuContent align="end" className="min-w-52">
-              <DropdownMenuItem onClick={copyToClipboard} disabled={loading}>
-                <Copy />
-                Copy contents
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={exportFile} disabled={loading}>
-                <Download />
-                Download file
-              </DropdownMenuItem>
-              {isSendFileName(file.name) && (
-                <DropdownMenuItem
-                  onClick={() => setSending({ label: file.name, value: draft, file: file.name })}
-                  disabled={loading || draft === ""}
-                >
-                  <Send />
-                  Send as a link
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={copyAgentPrompt} disabled={loading}>
-                <Bot />
-                Copy agent prompt
-              </DropdownMenuItem>
-              {changed && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => setDraft(stored)}>
-                    <RotateCcw />
-                    Discard changes
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
           <Tooltip>
             <TooltipTrigger
               render={
@@ -909,13 +698,27 @@ export function FilePane({
             />
             <TooltipContent className="flex items-center gap-2">
               Save version
-              <SaveShortcutKeys />
+              <ShortcutKeys id="save" />
             </TooltipContent>
           </Tooltip>
+          {/* Overflow sits at the end of the bar, never between two buttons. */}
+          <FileMoreMenu
+            loading={loading}
+            onCopy={copyToClipboard}
+            onDownload={exportFile}
+            onSend={
+              isSendFileName(file.name)
+                ? () => setSending({ label: file.name, value: draft, file: file.name })
+                : undefined
+            }
+            sendDisabled={draft === ""}
+            onCopyAgentPrompt={copyAgentPrompt}
+            onDiscard={changed ? () => setDraft(stored) : undefined}
+          />
         </div>
       </div>
 
-      {ask && !loading && !showAskPanel && <AskBanner ask={ask} fileName={file.name} />}
+      {ask && !loading && !showAskPanel && <AskBanner ask={ask} />}
 
       {showAskPanel ? (
         <AskPanel
@@ -925,11 +728,11 @@ export function FilePane({
           existing={new Set(heldAsk.names.filter((n) => askAnswered(stored, n)))}
           blocked={
             readOnly
-              ? "You can open this file but not save to it. Someone with write access has to add these."
+              ? "Someone with write access has to add these."
               : noKey
-                ? "You don't hold this environment's key yet, so you can't save to it."
+                ? "You can save once you have access."
                 : changed
-                  ? "This file has unsaved edits. Open it to save or discard them first."
+                  ? "Unsaved edits here. Open the file to save or discard them."
                   : null
           }
           onSave={saveAsk}
@@ -1021,42 +824,19 @@ export function FilePane({
                 >
                   {activePanel === "history" && compare ? (
                     <>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label="Back to versions"
-                        className="text-muted-foreground"
-                        onClick={() => setCompare(null)}
-                      >
-                        <ChevronLeft />
-                      </Button>
+                      <CompareBack onBack={() => setCompare(null)} />
                       <span className="shrink-0 truncate text-sm font-medium">
                         {relativeTime(new Date(compare.createdAt))}
                       </span>
                       <span className="text-muted-foreground shrink-0 text-xs">
                         vs
                       </span>
-                      {/* Diff the base against any version, not just current. */}
-                      <Select
-                        value={againstId ?? "current"}
-                        onValueChange={(v) =>
-                          void chooseAgainst(v === "current" ? null : v)
-                        }
-                      >
-                        <SelectTrigger size="sm" className="h-7 w-auto gap-1">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="current">Current</SelectItem>
-                          {(history ?? [])
-                            .filter((v) => !v.isCurrent && v.id !== compare.id)
-                            .map((v) => (
-                              <SelectItem key={v.id} value={v.id}>
-                                {relativeTime(new Date(v.createdAt))}
-                              </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
+                      <CompareAgainstSelect
+                        compare={compare}
+                        againstId={againstId}
+                        history={history}
+                        onChoose={(id) => void chooseAgainst(id)}
+                      />
                       <span className="ml-auto shrink-0">
                         {compareStatsLine}
                       </span>
@@ -1068,19 +848,20 @@ export function FilePane({
                           ? "Review changes"
                           : "Version history"}
                       </span>
-                      {activePanel === "review" ? (
-                        diffStatsLine
-                      ) : (
-                        <span className="text-muted-foreground truncate font-mono text-xs">
-                          {file.name}
-                        </span>
-                      )}
+                      {activePanel === "review"
+                        ? diffStatsLine
+                        : history &&
+                          history.length > 0 && (
+                            <span className="text-muted-foreground text-xs tabular-nums">
+                              {history.length}{" "}
+                              {history.length === 1 ? "version" : "versions"}
+                            </span>
+                          )}
                     </>
                   )}
-                  <Button
-                    variant="ghost"
+                  <IconButton
                     size="icon-xs"
-                    aria-label="Close panel"
+                    label="Close panel"
                     className={cn(
                       "text-muted-foreground",
                       !(activePanel === "history" && compare) && "ml-auto",
@@ -1091,12 +872,12 @@ export function FilePane({
                     }}
                   >
                     <X />
-                  </Button>
+                  </IconButton>
                 </div>
                 <div
                   className={cn(
                     "min-h-0 flex-1 overflow-y-auto",
-                    activePanel === "history" && !compare && "p-3",
+                    activePanel === "history" && !compare && "p-2",
                   )}
                 >
                   {activePanel === "review" ? (
@@ -1182,270 +963,28 @@ export function FilePane({
         </>
       )}
 
-      {/* Save confirmation: the last look before a version is written. */}
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Review changes</DialogTitle>
-            <DialogDescription className="font-mono text-xs">
-              {file.name} {diffStatsLine}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="max-h-[65vh] min-h-40 overflow-y-auto rounded-md border">
-            <DiffList ops={ops} note={newlineNote} />
-          </div>
-          <DialogFooter className="items-center gap-3 sm:justify-between">
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="skip-save-review"
-                checked={skipFutureReviews}
-                onCheckedChange={(checked) =>
-                  setSkipFutureReviews(checked === true)
-                }
-              />
-              <Label
-                htmlFor="skip-save-review"
-                className="text-muted-foreground text-xs font-normal"
-              >
-                Don't show this again
-              </Label>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setConfirmOpen(false)}>
-                Cancel
-              </Button>
-              <Button onClick={() => void confirmSave()} loading={saving}>
-                <Save />
-                Save version
-              </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SaveReviewDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        fileName={file.name}
+        stats={diffStatsLine}
+        ops={ops}
+        note={newlineNote}
+        skipFuture={skipFutureReviews}
+        onSkipFutureChange={setSkipFutureReviews}
+        saving={saving}
+        onConfirm={() => void confirmSave()}
+      />
 
-      {/* Load warning: only when unsaved edits would be replaced. */}
-      <Dialog
+      <LoadVersionDialog
         open={pendingLoadId !== null}
-        onOpenChange={(open) => !open && setPendingLoadId(null)}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Replace unsaved edits?</DialogTitle>
-            <DialogDescription>
-              This replaces your unsaved edits to{" "}
-              <span className="font-mono text-xs">{file.name}</span>. The
-              saved version stays as it is.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="items-center gap-3 sm:justify-between">
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="skip-load-warning"
-                checked={skipFutureLoadWarnings}
-                onCheckedChange={(checked) =>
-                  setSkipFutureLoadWarnings(checked === true)
-                }
-              />
-              <Label
-                htmlFor="skip-load-warning"
-                className="text-muted-foreground text-xs font-normal"
-              >
-                Don't show this again
-              </Label>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setPendingLoadId(null)}>
-                Cancel
-              </Button>
-              <Button onClick={() => void confirmLoadVersion()}>
-                <Import />
-                Load version
-              </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onCancel={() => setPendingLoadId(null)}
+        fileName={file.name}
+        skipFuture={skipFutureLoadWarnings}
+        onSkipFutureChange={setSkipFutureLoadWarnings}
+        onConfirm={() => void confirmLoadVersion()}
+      />
     </Tabs>
   );
 }
 
-// Diff lines are file content, so they render at the editor's size; the two
-// often sit side by side and a size mismatch reads as sloppy.
-/**
- * What `klef ask` asked for, above the editor: the key, the agent's reason
- * (its own words, shown as text), and what saving does.
- */
-function AskBanner({ ask, fileName }: { ask: AskLink; fileName: string }) {
-  return (
-    <div
-      role="status"
-      className="bg-muted/40 flex shrink-0 items-start gap-2.5 border-b px-4 py-2.5 text-sm"
-    >
-      <Bot className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <p className="text-pretty">
-        Your agent asked for{" "}
-        {ask.names.map((n, i) => (
-          <span key={n}>
-            {i > 0 && ", "}
-            <code className="font-mono text-xs">{n}</code>
-          </span>
-        ))}
-        {ask.reason ? <span className="text-muted-foreground"> ({ask.reason})</span> : null}.{" "}
-        <span className="text-muted-foreground">
-          Type {ask.names.length === 1 ? "its value" : "their values"} below, then Save version.{" "}
-          {ask.names.length === 1 ? "It's" : "They're"} saved to this file and to {fileName} on your machine; the agent only learns that {ask.names.length === 1 ? "it's" : "they're"} set.
-        </span>
-      </p>
-    </div>
-  );
-}
-
-function WhitespaceWarning({
-  lint,
-  onClean,
-}: {
-  lint: ReturnType<typeof lintEnvText>;
-  onClean: () => void;
-}) {
-  const n = lint.trailingSpaceLines.length;
-  const message =
-    n === 1
-      ? `Line ${lint.trailingSpaceLines[0]} has a trailing space`
-      : `${n} lines have trailing spaces`;
-
-  return (
-    <div className="border-warning/30 bg-warning/10 text-warning flex items-center gap-2 border-b px-3 py-2 text-xs">
-      <TriangleAlert className="size-3.5 shrink-0" />
-      <span className="flex-1">
-        {message}. Some parsers keep that space as part of the value, so it's
-        safest to remove it.
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-warning hover:text-warning h-6 shrink-0 px-2"
-        onClick={onClean}
-      >
-        <Eraser className="size-3.5" />
-        Clean up
-      </Button>
-    </div>
-  );
-}
-
-/** Shared empty set so a re-render with no folds open keeps state identity. */
-const NO_FOLDS_OPEN: ReadonlySet<string> = new Set<string>();
-
-/**
- * Identify a fold by what it holds rather than where it sits. The diff is
- * recomputed on every keystroke, so a chunk index would point at a different
- * run of lines each time and an expanded fold would snap shut as soon as the
- * user typed again; a content key survives edits that don't touch that run.
- */
-function foldKey(chunk: DiffChunk): string {
-  return `${chunk.ops.length}:${chunk.ops[0]?.text ?? ""}`;
-}
-
-function DiffList({
-  ops,
-  note,
-}: {
-  ops: ReturnType<typeof diffLines>;
-  /** Final-newline note (git's "\ No newline at end of file"), if any. */
-  note?: string | null;
-}) {
-  const chunks = useMemo(() => collapseUnchanged(ops), [ops]);
-  // Keyed by content (see foldKey), so what the user opened stays open as they
-  // keep typing. Keys for folds that no longer exist are simply never matched.
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(NO_FOLDS_OPEN);
-
-  return (
-    <div className="font-mono text-sm leading-relaxed">
-      {chunks.map((chunk, ci) =>
-        chunk.type === "gap" && !expanded.has(foldKey(chunk)) ? (
-          <button
-            key={ci}
-            type="button"
-            data-diff="gap"
-            className="text-muted-foreground hover:bg-accent hover:text-foreground flex w-full items-center gap-2 px-3 py-0.5 text-left"
-            onClick={() =>
-              setExpanded((prev) => new Set(prev).add(foldKey(chunk)))
-            }
-          >
-            <UnfoldVertical className="size-3 shrink-0 opacity-60" />
-            <span className="text-xs">
-              Show {chunk.ops.length} unchanged{" "}
-              {chunk.ops.length === 1 ? "line" : "lines"}
-            </span>
-          </button>
-        ) : (
-          chunk.ops.map((op, i) => <DiffRow key={`${ci}-${i}`} op={op} />)
-        ),
-      )}
-      {note && (
-        <div className="text-muted-foreground flex gap-2 px-3">
-          <span className="w-3 shrink-0 text-center opacity-60 select-none">
-            \
-          </span>
-          <span className="italic">{note}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function DiffRow({ op }: { op: DiffOp }) {
-  return (
-    <div
-      data-diff={op.type}
-      className={cn(
-        "flex gap-2 px-3",
-        op.type === "add"
-          ? "bg-diff-add/10 text-diff-add"
-          : op.type === "remove"
-            ? "bg-diff-remove/10 text-diff-remove"
-            : "text-muted-foreground",
-      )}
-    >
-      <span className="w-3 shrink-0 text-center opacity-60 select-none">
-        {op.type === "add" ? "+" : op.type === "remove" ? "-" : ""}
-      </span>
-      <span className="break-all whitespace-pre-wrap">{op.text || " "}</span>
-    </div>
-  );
-}
-
-function SaveShortcutKeys() {
-  const mac = isMacPlatform();
-  return (
-    <KbdGroup className="max-sm:hidden">
-      <Kbd>{mac ? "⌘" : "Ctrl"}</Kbd>
-      <Kbd>S</Kbd>
-    </KbdGroup>
-  );
-}
-
-/** The history timeline's rows: rail dot, a 20px and a 16px line, pb-4 apart. */
-function HistorySkeleton() {
-  return (
-    <ol className="flex flex-col" aria-busy="true">
-      <LoadingStatus>Loading versions</LoadingStatus>
-      {[0, 1, 2].map((i) => (
-        <li key={i} className="flex gap-3">
-          <div className="flex flex-col items-center">
-            <Skeleton className="mt-1.5 size-2.5 shrink-0 rounded-full" />
-            {i < 2 && <span className="bg-border my-1 w-px flex-1" />}
-          </div>
-          <div className={cn("flex min-w-0 flex-1 flex-col", i < 2 && "pb-4")}>
-            <span className="text-sm">
-              <SkeletonText className="w-24" />
-            </span>
-            <span className="text-xs">
-              <SkeletonText className="w-36" />
-            </span>
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}

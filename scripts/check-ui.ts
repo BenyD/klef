@@ -1,0 +1,164 @@
+// The UI check: the rules in src/web/styles/DESIGN.md that a grep can hold.
+// Runs in CI (`pnpm check:ui`, and as a unit test) over src/web/**/*.tsx,
+// except the primitives in components/ui/ (where the tokens are defined) and
+// the DesignLab (which shows the rules, broken ones included).
+//
+// A line that has to break a rule says why on the line above:
+//   // ui-check: allow (reason)
+// or, inside JSX, {/* ui-check: allow (reason) */}.
+
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export interface Violation {
+  file: string;
+  line: number;
+  rule: string;
+  text: string;
+}
+
+interface Rule {
+  id: string;
+  pattern: RegExp;
+  why: string;
+}
+
+// Class-string rules: each matches a token DESIGN.md forbids.
+const RULES: readonly Rule[] = [
+  {
+    id: "arbitrary-text-size",
+    pattern: /\btext-\[[\d.]/,
+    why: "an arbitrary font size; use the type scale (text-xs to text-xl)",
+  },
+  {
+    id: "arbitrary-radius",
+    pattern: /\brounded(?:-[a-z]+)?-\[/,
+    why: "an arbitrary radius; use rounded-md / -lg / -xl",
+  },
+  {
+    id: "muted-text-opacity",
+    pattern: /\btext-muted-foreground\/\d/,
+    why: "opacity on muted text drops it below 4.5:1; use text-muted-foreground",
+  },
+  {
+    id: "muted-fill-opacity",
+    pattern: /\bbg-muted\/\d/,
+    why: "an opacity step on muted; use bg-muted-subtle",
+  },
+  {
+    id: "transition-all",
+    pattern: /\btransition-all\b/,
+    why: "use transition-interactive or name the properties",
+  },
+  {
+    id: "tracking-tight",
+    pattern: /\btracking-tight(?:er)?\b/,
+    why: "headings get their tracking from the base layer",
+  },
+];
+
+const ALLOW = "ui-check: allow";
+
+/** Blanks comments (keeping line breaks) so a rule named in prose doesn't count. */
+function stripComments(source: string): string {
+  const blank = (m: string) => m.replace(/[^\n]/g, " ");
+  return source
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, blank)
+    .replace(/\/\*[\s\S]*?\*\//g, blank)
+    .replace(/(^|[\s;{}()])\/\/[^\n]*/g, (m, lead: string) => lead + blank(m.slice(lead.length)));
+}
+
+/** The opening tag starting at `start` (a `<`), up to its closing `>`. */
+function openingTag(source: string, start: number): string {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = start + 1; i < source.length; i++) {
+    const c = source[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") quote = c;
+    else if (c === "{") depth++;
+    else if (c === "}") depth--;
+    else if (c === ">" && depth === 0) return source.slice(start, i + 1);
+  }
+  return source.slice(start);
+}
+
+/** Checks one file's source. `file` is only used in the report. */
+export function checkUiSource(file: string, source: string): Violation[] {
+  const raw = source.split("\n");
+  const code = stripComments(source);
+  const lines = code.split("\n");
+  const allowed = (i: number) =>
+    raw[i]?.includes(ALLOW) || (i > 0 && raw[i - 1]?.includes(ALLOW));
+  const out: Violation[] = [];
+
+  lines.forEach((line, i) => {
+    if (allowed(i)) return;
+    for (const rule of RULES) {
+      if (rule.pattern.test(line)) {
+        out.push({ file, line: i + 1, rule: rule.id, text: `${raw[i]!.trim()}  (${rule.why})` });
+      }
+    }
+  });
+
+  // A raw <button> brings no focus style of its own: it needs focus-ring
+  // (or focus-ring-inset), directly or through a class constant in the file.
+  const ringConsts = new Set<string>();
+  for (const m of code.matchAll(/const ([A-Za-z_$][\w$]*)\s*=\s*[^;]*?focus-ring/g)) {
+    ringConsts.add(m[1]!);
+  }
+  for (const m of code.matchAll(/<button(?=[\s>/])/g)) {
+    const tag = openingTag(code, m.index);
+    if (/\bfocus-ring\b/.test(tag)) continue;
+    // A bare element handed to a primitive (render={<button />}) takes the
+    // primitive's classes, focus included.
+    const bare = /^<button[^{}]*\/>$/.test(tag.replace(/\s+/g, " "));
+    if (bare && /render=\{\s*$/.test(code.slice(0, m.index))) continue;
+    if ([...ringConsts].some((name) => new RegExp(`\\b${name}\\b`).test(tag))) continue;
+    const lineIndex = code.slice(0, m.index).split("\n").length - 1;
+    if (allowed(lineIndex)) continue;
+    out.push({
+      file,
+      line: lineIndex + 1,
+      rule: "button-focus",
+      text: `${raw[lineIndex]!.trim()}  (a raw <button> needs focus-ring or focus-ring-inset; or use Button/IconButton)`,
+    });
+  }
+  return out.sort((a, b) => a.line - b.line);
+}
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const WEB = path.join(ROOT, "src", "web");
+const SKIP = [path.join(WEB, "components", "ui") + path.sep, path.join(WEB, "components", "DesignLab.tsx")];
+
+function tsxFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) return tsxFiles(full);
+    return name.endsWith(".tsx") && !name.endsWith(".test.tsx") ? [full] : [];
+  });
+}
+
+/** Every violation in src/web, paths relative to the repo. */
+export function checkUi(): Violation[] {
+  return tsxFiles(WEB)
+    .filter((f) => !SKIP.some((s) => f === s || f.startsWith(s)))
+    .flatMap((f) =>
+      checkUiSource(path.relative(ROOT, f).split(path.sep).join("/"), readFileSync(f, "utf8")),
+    );
+}
+
+// Run directly (pnpm check:ui), not when a test imports it.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const found = checkUi();
+  for (const v of found) console.error(`${v.file}:${v.line}  ${v.rule}  ${v.text}`);
+  if (found.length > 0) {
+    console.error(`\n${found.length} UI check ${found.length === 1 ? "failure" : "failures"}. See src/web/styles/DESIGN.md.`);
+    process.exit(1);
+  }
+  console.log("UI check passed.");
+}

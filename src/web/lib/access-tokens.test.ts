@@ -69,7 +69,7 @@ describe("describeLastUsed", () => {
 
 describe("displayToken", () => {
   it("renders the namespace plus the stored prefix, and nothing secret", () => {
-    expect(displayToken("aB3xK9_p")).toBe("klef_pat_aB3xK9_p…");
+    expect(displayToken("aB3xK9_p")).toBe("klef_pat_aB3xK9_p...");
   });
 });
 

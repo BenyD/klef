@@ -35,7 +35,7 @@ describe("EnvTable (KV lens over raw env text)", () => {
     expect(screen.queryByLabelText("Select all keys")).toBeNull();
     expect(screen.queryByLabelText("New key")).toBeNull();
     // Sending a value only reads it, so it stays.
-    expect(screen.getByLabelText("Send API_KEY once, as a link")).toBeTruthy();
+    expect(screen.getByLabelText("Send API_KEY as link")).toBeTruthy();
   });
 
   it("hides blank lines instead of rendering separator rows", () => {
@@ -129,7 +129,7 @@ describe("EnvTable inline diff (on by default, toggleable)", () => {
         baseline={"API_KEY=sk_test\n"}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Revert" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revert value" }));
     expect(onChange).toHaveBeenCalledWith("API_KEY=sk_test\n");
   });
 
@@ -143,14 +143,14 @@ describe("EnvTable inline diff (on by default, toggleable)", () => {
       />,
     );
     expect(screen.getByText("GONE_KEY=bye")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore key" }));
     expect(onChange).toHaveBeenCalledWith("A=1\nGONE_KEY=bye\n");
   });
 
   it("shows nothing extra when the draft matches the baseline", () => {
     render(<EnvTable text={TEXT} onChange={() => {}} baseline={TEXT} />);
-    expect(screen.queryByRole("button", { name: "Revert" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Revert value" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restore key" })).toBeNull();
   });
 
   it("stays on and disabled while comparing a version", () => {
@@ -177,7 +177,7 @@ describe("EnvTable bulk selection", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Select DATABASE_URL" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select API_KEY" }));
     expect(screen.getByText("2 selected")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Delete [0-9]+ selected/ }));
     expect(onChange).toHaveBeenCalledWith("# Database\n");
   });
 
@@ -193,8 +193,8 @@ describe("EnvTable bulk selection", () => {
     render(<EnvTable text={TEXT} onChange={() => {}} readOnly onSendLines={onSendLines} />);
     fireEvent.click(screen.getByRole("checkbox", { name: "Select all keys" }));
     // Read-only can send but not delete.
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.queryByRole("button", { name: /^Delete [0-9]+ selected/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Send [0-9]+ selected/ }));
     expect(onSendLines).toHaveBeenCalledOnce();
     const [lines, count] = onSendLines.mock.calls[0]!;
     expect(count).toBe(parseEnvText(TEXT).filter((l) => l.kind === "entry").length);

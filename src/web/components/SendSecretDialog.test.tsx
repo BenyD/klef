@@ -39,7 +39,7 @@ describe("SendSecretDialog", () => {
     dialog();
     expect(createButton().hasAttribute("disabled")).toBe(true);
     expect(createButton().className).not.toContain("bg-primary");
-    fireEvent.change(screen.getByLabelText("Secret"), { target: { value: "s3cret" } });
+    fireEvent.change(screen.getByLabelText(/^Secret/), { target: { value: "s3cret" } });
     expect(createButton().hasAttribute("disabled")).toBe(false);
     expect(createButton().className).toContain("bg-primary");
   });

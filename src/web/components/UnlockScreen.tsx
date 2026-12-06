@@ -116,24 +116,49 @@ export function UnlockScreen() {
     setFieldError(null);
   }
 
+  // A passkey that can unlock leads: it is one touch, and the passphrase
+  // form stays below as the fallback.
+  const passkeyFirst = mode === "passphrase" && passkeyWraps.length > 0;
+
   return (
     <AuthShell>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold">
+          <CardTitle>
             Unlock your vault
           </CardTitle>
           <CardDescription>
-            {mode === "passphrase"
-              ? "Enter your master passphrase to decrypt your vault."
+            {mode === "recovery"
+              ? hasPassphrase
+                ? "Enter your recovery key and choose a new vault passphrase."
+                : "Enter your recovery key and choose a vault passphrase."
               : mode === "passkey"
                 ? "Use your passkey to decrypt your vault."
-                : hasPassphrase
-                  ? "Enter your recovery key and choose a new master passphrase."
-                  : "Enter your recovery key and choose a master passphrase, so you have a way in without the passkey."}
+                : passkeyFirst
+                  ? "Use your passkey or your vault passphrase."
+                  : "Enter your vault passphrase to decrypt your vault."}
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {passkeyFirst && (
+            <>
+              <Button
+                type="button"
+                className="w-full"
+                disabled={busy}
+                loading={passkeyBusy}
+                onClick={() => void onPasskey()}
+              >
+                <Fingerprint />
+                {passkeyBusy ? "Waiting for your passkey..." : "Unlock with passkey"}
+              </Button>
+              <div className="text-muted-foreground my-4 flex items-center gap-3 text-xs">
+                <span className="bg-border h-px flex-1" aria-hidden="true" />
+                or
+                <span className="bg-border h-px flex-1" aria-hidden="true" />
+              </div>
+            </>
+          )}
           {mode === "passkey" ? (
             <div className="flex flex-col gap-4">
               <Button
@@ -156,8 +181,9 @@ export function UnlockScreen() {
             <form onSubmit={onSubmit} noValidate>
               <FieldGroup>
                 <Field>
-                  <FieldLabel htmlFor="unlock">
-                    {mode === "passphrase" ? "Master passphrase" : "Recovery key"}
+                  {/* Recovery adds two fields, so all three get marked. */}
+                  <FieldLabel htmlFor="unlock" required={mode === "recovery"}>
+                    {mode === "passphrase" ? "Vault passphrase" : "Recovery key"}
                   </FieldLabel>
                   {mode === "passphrase" ? (
                     <PasswordInput
@@ -166,7 +192,7 @@ export function UnlockScreen() {
                       aria-invalid={!!error}
                       value={value}
                       onChange={(e) => setValue(e.target.value)}
-                      autoFocus
+                      autoFocus={!passkeyFirst}
                     />
                   ) : (
                     <Input
@@ -186,8 +212,8 @@ export function UnlockScreen() {
                 {mode === "recovery" && (
                   <>
                     <Field>
-                      <FieldLabel htmlFor="new-passphrase">
-                        New master passphrase
+                      <FieldLabel htmlFor="new-passphrase" required>
+                        New vault passphrase
                       </FieldLabel>
                       <PasswordInput
                         id="new-passphrase"
@@ -199,7 +225,7 @@ export function UnlockScreen() {
                       <StrengthMeter value={newPassphrase} />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor="confirm-passphrase">
+                      <FieldLabel htmlFor="confirm-passphrase" required>
                         Confirm passphrase
                       </FieldLabel>
                       <PasswordInput
@@ -216,6 +242,7 @@ export function UnlockScreen() {
                 <RememberDevice remember={remember} onChange={setRemember} />
                 <Button
                   type="submit"
+                  variant={passkeyFirst ? "outline" : "default"}
                   className="w-full"
                   loading={busy}
                   disabled={
@@ -233,19 +260,6 @@ export function UnlockScreen() {
                 </Button>
               </FieldGroup>
             </form>
-          )}
-          {mode === "passphrase" && passkeyWraps.length > 0 && (
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-3 w-full"
-              disabled={busy}
-              loading={passkeyBusy}
-              onClick={() => void onPasskey()}
-            >
-              <Fingerprint />
-              {passkeyBusy ? "Waiting for your passkey..." : "Unlock with a passkey"}
-            </Button>
           )}
           <Button
             variant="link"

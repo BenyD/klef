@@ -58,12 +58,12 @@ function setup() {
 }
 
 const type = (label: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } });
 
 describe("Onboarding", () => {
   it("opens on the passphrase form where there are no passkeys, with who is signed in", () => {
     setup();
-    expect(screen.getByLabelText("Passphrase")).toBeTruthy();
+    expect(screen.getByLabelText("Passphrase", { exact: false })).toBeTruthy();
     expect(screen.getByText("A browser with passkey support can unlock with one touch instead.")).toBeTruthy();
     expect(screen.getByText("1 of 2")).toBeTruthy();
     expect(screen.getByText("me@example.com")).toBeTruthy();
@@ -116,13 +116,13 @@ describe("Onboarding, passkey first", () => {
     const vault = setup();
 
     expect(screen.getByText("Create a passkey to unlock your vault")).toBeTruthy();
-    expect(screen.queryByLabelText("Passphrase")).toBeNull();
+    expect(screen.queryByLabelText("Passphrase", { exact: false })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Create passkey/ }));
 
     await waitFor(() => expect(screen.getByText("2 of 2")).toBeTruthy());
     expect(vault.runPasskeySetup).toHaveBeenCalledWith({ id: "pk-1", credentialId: "cred-1" }, secret);
     expect(vault.runSetup).not.toHaveBeenCalled();
-    expect(screen.getByText(/If you lose your passkey, this is the only way back/)).toBeTruthy();
+    expect(screen.getByText(/only way back in if you lose your passkey/)).toBeTruthy();
     // The secret is zeroed once setup has used it.
     expect(secret.every((b) => b === 0)).toBe(true);
 
@@ -140,7 +140,7 @@ describe("Onboarding, passkey first", () => {
     });
     const vault = setup();
     fireEvent.click(screen.getByRole("button", { name: /Create passkey/ }));
-    await waitFor(() => expect(screen.getByLabelText("Passphrase")).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText("Passphrase", { exact: false })).toBeTruthy());
     expect(screen.getByText("A browser with passkey support can unlock with one touch instead.")).toBeTruthy();
     expect(vault.runPasskeySetup).not.toHaveBeenCalled();
   });
@@ -151,7 +151,7 @@ describe("Onboarding, passkey first", () => {
     const vault = setup();
     vault.runPasskeySetup.mockRejectedValueOnce(new PasskeyPrfError("no-secret", "no PRF"));
     fireEvent.click(screen.getByRole("button", { name: /Create passkey/ }));
-    await waitFor(() => expect(screen.getByLabelText("Passphrase")).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText("Passphrase", { exact: false })).toBeTruthy());
     expect(vault.runPasskeySetup).toHaveBeenCalledWith({ id: "pk-1", credentialId: "cred-1" }, undefined);
   });
 
@@ -159,7 +159,7 @@ describe("Onboarding, passkey first", () => {
     withWebAuthn();
     passkeys.supported = false;
     setup();
-    await waitFor(() => expect(screen.getByLabelText("Passphrase")).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText("Passphrase", { exact: false })).toBeTruthy());
     expect(screen.getByText("A browser with passkey support can unlock with one touch instead.")).toBeTruthy();
   });
 
@@ -175,7 +175,7 @@ describe("Onboarding, passkey first", () => {
     expect(screen.queryByRole("alert")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Use a passphrase instead" }));
-    expect(screen.getByLabelText("Passphrase")).toBeTruthy();
+    expect(screen.getByLabelText("Passphrase", { exact: false })).toBeTruthy();
     // Chosen, not forced: no note, and the way back.
     expect(screen.queryByText("A browser with passkey support can unlock with one touch instead.")).toBeNull();
     expect(screen.getByRole("button", { name: "Use a passkey instead" })).toBeTruthy();
@@ -183,7 +183,7 @@ describe("Onboarding, passkey first", () => {
     type("Type it again", "Correct-Horse-42");
     fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
     await waitFor(() => expect(vault.runSetup).toHaveBeenCalledWith("Correct-Horse-42"));
-    expect(screen.getByText(/If you forget your passphrase, this is the only way back/)).toBeTruthy();
+    expect(screen.getByText(/only way back in if you forget your passphrase/)).toBeTruthy();
   });
 
   it("does not register a second passkey when setup is retried", async () => {

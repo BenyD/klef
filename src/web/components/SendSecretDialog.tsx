@@ -39,7 +39,7 @@ export function SendSecretDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Send a secret</DialogTitle>
-          <DialogDescription>A self-destructing link, encrypted in your browser. The key is only in the link.</DialogDescription>
+          <DialogDescription>Encrypted in your browser. Only the link opens it.</DialogDescription>
         </DialogHeader>
         {open && <SendBody initial={initial ?? null} onClose={onClose} />}
       </DialogContent>
@@ -148,12 +148,13 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="send-text" className="flex items-center gap-1.5">
+        <Label htmlFor="send-text" required className="flex items-center gap-1.5">
           {file && <FileText className="text-muted-foreground size-3.5" aria-hidden="true" />}
           {file ? initial!.label : initial ? `Value of ${initial.label}` : "Secret"}
         </Label>
         <Textarea
           id="send-text"
+          aria-required="true"
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={file ? 6 : 3}
@@ -213,7 +214,7 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
             <Button
               type="button"
               variant="ghost"
-              size="xs"
+              size="sm"
               className="text-muted-foreground"
               onClick={() => {
                 setPassphrase("");
@@ -243,7 +244,14 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
           Add a passphrase
         </Button>
       )}
-      <div className="flex flex-col gap-2">
+      <p id="send-summary" className="text-muted-foreground text-xs" aria-live="polite">
+        {opensLabel(views)}, until {expiryTime(until)}
+        {passphrase && ", with a passphrase"}
+      </p>
+      <DialogFooter className="mt-auto">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
         {/* Primary only once there is something to send; until then it is
             plainly not the next step, rather than a dimmed primary. */}
         <Button
@@ -253,13 +261,9 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
           aria-describedby="send-summary"
         >
           <Send />
-          {busy ? "Encrypting…" : "Create link"}
+          {busy ? "Encrypting..." : "Create link"}
         </Button>
-        <p id="send-summary" className="text-muted-foreground text-center text-xs" aria-live="polite">
-          {opensLabel(views)}, until {expiryTime(until)}
-          {passphrase && ", with a passphrase"}
-        </p>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
@@ -396,7 +400,7 @@ function SentList() {
     return (
       <li key={s.id} className="flex min-h-11 items-center gap-3 px-3 py-1.5">
         <Icon
-          className={cn("size-4 shrink-0", s.state === "waiting" ? "text-primary" : "text-muted-foreground")}
+          className={cn("size-4 shrink-0", s.state === "waiting" ? "text-brand" : "text-muted-foreground")}
           aria-label={s.state[0]!.toUpperCase() + s.state.slice(1)}
         />
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -447,7 +451,7 @@ function SentList() {
           <ul className="divide-y rounded-lg border">{earlier.map(row)}</ul>
           {next && (
             <Button variant="ghost" size="sm" className="text-muted-foreground self-center" disabled={loadingMore} onClick={() => void more()}>
-              {loadingMore ? "Loading…" : "Show more"}
+              {loadingMore ? "Loading..." : "Show more"}
             </Button>
           )}
         </section>

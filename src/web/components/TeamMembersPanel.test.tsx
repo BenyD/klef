@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PendingWraps, TeamMembersResponse, WorkspaceNode } from "../../shared/api-types.ts";
 
@@ -20,7 +20,7 @@ vi.mock("../team-api.ts", () => api);
 vi.mock("../team-files.ts", () => files);
 vi.mock("../vault-context.ts", () => ({ useVault: () => ({ dek: {} as CryptoKey }) }));
 
-const { TeamMembersDialog } = await import("./TeamMembersDialog.tsx");
+const { TeamMembersPanel } = await import("./TeamMembersPanel.tsx");
 
 afterEach(() => {
   cleanup();
@@ -58,10 +58,10 @@ const nothingPending: PendingWraps = { workspaceGen: 1, admins: [], grants: [], 
 function open(role: "owner" | "member", pending: PendingWraps = nothingPending) {
   api.getMembers.mockResolvedValue(roster(role));
   api.getPending.mockResolvedValue(pending);
-  render(<TeamMembersDialog workspace={team} myEmail={role === "owner" ? "ada@acme.dev" : "bob@acme.dev"} onClose={() => {}} onChanged={() => {}} />);
+  render(<TeamMembersPanel workspace={team} myEmail={role === "owner" ? "ada@acme.dev" : "bob@acme.dev"} onLeft={() => {}} onChanged={() => {}} />);
 }
 
-describe("TeamMembersDialog", () => {
+describe("TeamMembersPanel", () => {
   it("shows a fingerprint only to check before giving access, and gives access to the key shown", async () => {
     open("owner");
     expect(await screen.findByText("bob@acme.dev")).toBeTruthy();
@@ -76,7 +76,7 @@ describe("TeamMembersDialog", () => {
     open("owner");
     api.removeMember.mockResolvedValue({ ok: true, rotate: { workspace: false, envKeys: [] } });
     fireEvent.click((await screen.findAllByRole("button", { name: "Remove" }))[0]!);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Remove" }))[0]!);
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(files.exposedKeyNames).toHaveBeenCalled());
     expect((files.exposedKeyNames.mock.calls[0] as unknown[])[2]).toEqual([]);
   });
@@ -105,7 +105,7 @@ describe("TeamMembersDialog", () => {
     api.getPending.mockResolvedValue(nothingPending);
     api.createInvites.mockResolvedValue({ invites: [{ id: "new", email: "dee@acme.dev", token: "fresh" }], skipped: [], expiresAt: "" });
     api.cancelInvite.mockResolvedValue({ ok: true });
-    render(<TeamMembersDialog workspace={team} myEmail="ada@acme.dev" onClose={() => {}} onChanged={() => {}} />);
+    render(<TeamMembersPanel workspace={team} myEmail="ada@acme.dev" onLeft={() => {}} onChanged={() => {}} />);
     expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "New link" }));
     await waitFor(() => expect(api.cancelInvite).toHaveBeenCalledWith("ws", "old"));

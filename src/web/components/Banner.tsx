@@ -9,6 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { EASE_OUT } from "../lib/motion.ts";
 import { KlefMark } from "./KlefMark.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
 
 type BannerVariant = "brand" | "info" | "success" | "warning" | "error";
 
@@ -131,14 +132,14 @@ export function Banner({
       </span>
       <div className="min-w-0 text-left text-pretty">{children}</div>
       {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
-      <button
-        type="button"
-        aria-label="Dismiss"
+      <IconButton
+        size="icon-xs"
+        label="Dismiss"
         onClick={dismiss}
-        className="text-muted-foreground hover:text-foreground focus-ring absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-1 transition-colors"
+        className="text-muted-foreground absolute inset-y-0 right-2 my-auto"
       >
         <XIcon className="size-3.5" />
-      </button>
+      </IconButton>
     </div>
   );
 }

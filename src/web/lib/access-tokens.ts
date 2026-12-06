@@ -140,5 +140,5 @@ export function describeLastUsed(
 
 /** How a token is identified in the list, since the token itself is gone. */
 export function displayToken(prefix: string): string {
-  return `${TOKEN_PREFIX}${prefix}…`;
+  return `${TOKEN_PREFIX}${prefix}...`;
 }

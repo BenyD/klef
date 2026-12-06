@@ -35,7 +35,7 @@ const sections: DocSection[] = [
     body: (
       <p>
         Klef is <Link to="/security">zero-knowledge by design</Link>: your
-        master passphrase and recovery key never reach the server, and we
+        vault passphrase and recovery key never reach the server, and we
         cannot read what you store. If you lose both, your data cannot be
         recovered by anyone, including us. Keep the recovery key somewhere
         safe, and keep your own copy of anything you cannot afford to lose.

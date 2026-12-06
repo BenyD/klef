@@ -135,14 +135,11 @@ describe("ProjectsOverview", () => {
     expect(document.activeElement).toBe(apiHeader);
   });
 
-  it("says what a header's count counts, the same under every grouping", () => {
+  it("keeps headers to the name: the files are listed right below", () => {
     overview();
-    expect(screen.getByRole("button", { name: /^api/ }).textContent).toContain("2 files");
-    expect(screen.getByRole("button", { name: /^web/ }).textContent).toContain("1 file");
-    cleanup();
-    setOverviewOptions({ grouping: "environment" });
-    overview();
-    expect(screen.getByRole("button", { name: /^Production/ }).textContent).toContain("1 file");
+    expect(screen.getByRole("button", { name: /^api/ }).textContent).not.toMatch(/[0-9]+ files?/);
+    // Each project ends with a New file row.
+    expect(screen.getAllByRole("button", { name: "New file" }).length).toBeGreaterThan(0);
   });
 
   it("keeps the view bar to the filter, View options and New project", () => {

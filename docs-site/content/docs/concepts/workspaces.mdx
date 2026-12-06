@@ -48,7 +48,7 @@ Open a file to edit it as text (the code view) or, for dotenv files, as a table 
 - **Save** with the button or <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd>. With "Review changes before saving" on (Settings, Preferences, Editor), you see a line-level diff first. The diff is computed in your browser from decrypted text.
 - **Trailing whitespace** on a value line gets a warning and a "Clean up" button.
 - **Copy** copies the file, and **Export** downloads it under its own name.
-- **Find a key** (in the command palette, <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd>) searches key names across the vault.
+- **Find a key**: in the command palette (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd>), type <kbd>#</kbd> to search key names across every workspace. Each key says which files are missing it, or where it is set; <kbd>Enter</kbd> opens the file that is missing it. Values never appear.
 - **Compare environments** shows which keys each environment of a project has, and which values differ, all decrypted in the browser.
 
 Klef stores the text exactly as you saved it, byte for byte: comments, ordering, blank lines and multiline values included. The table view and the diff are for display only.
@@ -61,10 +61,12 @@ Every save creates a new, immutable version. Open **Version history** to see the
 
 | Keys | Does |
 | --- | --- |
-| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> | Command palette |
+| <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> | Command palette (<kbd>#</kbd> in it for key names) |
+| <kbd>?</kbd> | List every shortcut |
 | <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd> | Save a version |
 | <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Lock the vault |
 | <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>B</kbd> | Show or hide the sidebar |
 | <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>9</kbd> | Jump to an open file tab |
 | <kbd>Alt</kbd>+<kbd>]</kbd> / <kbd>Alt</kbd>+<kbd>[</kbd> | Next or previous tab |
 | <kbd>Alt</kbd>+<kbd>W</kbd> | Close the current tab |
+| <kbd>/</kbd> | Filter the projects overview |

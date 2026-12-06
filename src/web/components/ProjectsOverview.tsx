@@ -57,7 +57,17 @@ import {
 import { Kbd } from "./ui/kbd.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
 import { Switch } from "./ui/switch.tsx";
+import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
+import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./ui/empty.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
+import { isEditable } from "../lib/shortcuts.ts";
 
 interface ProjectsOverviewProps {
   workspaceName: string;
@@ -100,13 +110,6 @@ const ORDERINGS: { value: OverviewOrdering; label: string }[] = [
 
 // Rows the arrow keys walk: group toggles and file rows, in DOM order.
 const NAV_ROW = "[data-nav-row]";
-
-function isEditable(el: EventTarget | null): boolean {
-  return (
-    el instanceof HTMLElement &&
-    (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
-  );
-}
 
 /**
  * The workspace home as one list (Linear-style): a view bar to filter and
@@ -232,7 +235,7 @@ export function ProjectsOverview({
 
       {/* The view bar: filter on the left, how-to-show on the right. */}
       <div className="bg-background sticky top-0 z-10 flex h-14 shrink-0 items-end gap-2 px-4 pb-1 sm:px-6">
-        <InputGroup className="bg-muted/60 hover:bg-muted has-[[data-slot=input-group-control]:focus-visible]:bg-background h-7 max-w-60 border-transparent dark:bg-muted/60">
+        <InputGroup className="bg-muted-subtle hover:bg-muted has-[[data-slot=input-group-control]:focus-visible]:bg-background h-7 max-w-60 border-transparent">
           <InputGroupAddon>
             <Search className="size-3.5" />
           </InputGroupAddon>
@@ -305,13 +308,13 @@ export function ProjectsOverview({
             </Tooltip>
             <PopoverContent className="flex flex-col">
               <div className="flex flex-col gap-3 p-3">
-                <Segmented
+                <SegmentedField
                   label="Grouping"
                   value={options.grouping}
                   options={GROUPINGS}
                   onChange={(grouping) => setOverviewOptions({ grouping })}
                 />
-                <Segmented
+                <SegmentedField
                   label="Ordering"
                   value={options.ordering}
                   options={ORDERINGS}
@@ -339,7 +342,7 @@ export function ProjectsOverview({
                   {groups.length > 1 ? (
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       className="text-muted-foreground"
                       onClick={() =>
                         setCollapsedGroups(
@@ -360,7 +363,7 @@ export function ProjectsOverview({
                   {!isDefault && (
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       className="text-muted-foreground"
                       onClick={() => setOverviewOptions(DEFAULT_OVERVIEW_OPTIONS)}
                     >
@@ -381,16 +384,22 @@ export function ProjectsOverview({
       </div>
 
       {groups.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-center">
-          <Search className="text-muted-foreground size-5" />
-          <p className="text-muted-foreground text-sm text-pretty">
-            No files match{" "}
-            <span className="text-foreground font-mono text-xs">{query}</span>
-          </p>
-          <Button variant="outline" size="sm" onClick={() => setQuery("")}>
-            Clear filter
-          </Button>
-        </div>
+        <Empty className="py-16">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Search />
+            </EmptyMedia>
+            <EmptyTitle>
+              No files match{" "}
+              <span className="font-mono text-xs">{query}</span>
+            </EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant="outline" size="sm" onClick={() => setQuery("")}>
+              Clear filter
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
         // Each group is a card with its files inside, so where one project
         // ends and the next begins is plain without a band per header.
@@ -464,7 +473,7 @@ function Group({
           >
             <ChevronDown
               className={cn(
-                "text-muted-foreground size-3.5 shrink-0 transition-transform duration-(--duration-fast) ease-(--ease-quick)",
+                "text-muted-foreground size-3.5 shrink-0 transition-transform duration-(--duration-fast) ease-quick",
                 collapsed && "-rotate-90",
               )}
             />
@@ -484,11 +493,6 @@ function Group({
               <Layers className="text-muted-foreground size-3.5 shrink-0" />
             )}
             <span className="truncate text-sm font-medium">{group.label}</span>
-            {/* Every header, project or environment, says what it counts,
-                in the same right-hand column. */}
-            <span className="text-muted-foreground ml-auto shrink-0 pl-2 text-xs whitespace-nowrap tabular-nums">
-              {fileCountLabel(group.rows.length)}
-            </span>
           </button>
           </h2>
           {project && <ProjectMenu project={project} actions={actions} canManage={canManage} />}
@@ -497,7 +501,7 @@ function Group({
 
       {!collapsed && (
         <div id={bodyId}>
-          {group.rows.length > 0 ? (
+          {group.rows.length > 0 && (
             <ul className="divide-y">
               {group.rows.map(({ project: owner, file }) => (
                 <li key={file.id}>
@@ -512,21 +516,23 @@ function Group({
                 </li>
               ))}
             </ul>
-          ) : (
-            project && canManage && (
+          )}
+          {project && canManage && grouping === "project" && (
               <button
                 type="button"
                 data-nav-row
                 data-group-key={group.key}
                 onClick={() => actions.onNewFile(project)}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-10 w-full items-center gap-2 pr-4 pl-[2.375rem] text-left text-xs transition-interactive"
+                className={cn(
+                  "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-9 w-full items-center gap-2 pr-4 pl-[2.375rem] text-left text-xs transition-interactive",
+                  group.rows.length > 0 && "border-t",
+                )}
               >
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   <Plus className="size-3.5" />
                 </span>
-                Add the first file
+                New file
               </button>
-            )
           )}
         </div>
       )}
@@ -567,8 +573,11 @@ function FileRow({
       <span className="flex size-5 shrink-0 items-center justify-center">
         <FileText className="text-muted-foreground size-3.5" />
       </span>
-      <span className="min-w-0 flex-1 truncate font-mono text-xs">
-        {file.name}
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
+        <span className="truncate font-mono text-xs">{file.name}</span>
+        {file.access !== "none" && file.access !== "read" && file.currentVersionId === null && (
+          <span className="text-muted-foreground shrink-0 text-xs">empty</span>
+        )}
       </span>
       {/* Meta only where it says something: the project outside project
           grouping, the environment when the name doesn't, an empty file. */}
@@ -596,11 +605,8 @@ function FileRow({
         <span className="text-muted-foreground hidden shrink-0 text-xs @md:inline">
           Read only
         </span>
-      ) : file.currentVersionId === null && (
-        <span className="text-muted-foreground hidden shrink-0 text-xs @md:inline">
-          Empty
-        </span>
-      )}
+      ) : null}
+      {file.currentVersionId !== null && (
       <time
         dateTime={file.createdAt}
         title={`Created ${created.toLocaleDateString(undefined, { dateStyle: "medium" })}`}
@@ -608,13 +614,9 @@ function FileRow({
       >
         {shortDate(created)}
       </time>
+      )}
     </button>
   );
-}
-
-/** "1 file", "4 files": a header count says what it counts. */
-function fileCountLabel(n: number): string {
-  return `${n} ${n === 1 ? "file" : "files"}`;
 }
 
 /** "Oct 12" this year, "Dec 2025" before it. */
@@ -644,47 +646,20 @@ function ProjectMenu({
     onCopyAgentPrompt,
   } = actions;
   return (
-    // Two different actions, so they don't sit flush like twins: "+" does
-    // something and answers hover at full contrast; "..." stays quiet.
-    <div className="ml-1 flex shrink-0 items-center gap-1.5">
-      {canManage && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={`New file in ${project.name}`}
-                className="text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent max-sm:size-8"
-                onClick={() => onNewFile(project)}
-              >
-                <Plus />
-              </Button>
-            }
-          />
-          <TooltipContent>New file</TooltipContent>
-        </Tooltip>
-      )}
+    // Just the menu: New file lives in it and as the card's last row.
+    <div className="ml-1 flex shrink-0 items-center">
       <DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={`Actions for ${project.name}`}
-                    className="text-muted-foreground max-sm:size-8"
-                  >
-                    <MoreHorizontal />
-                  </Button>
-                }
-              />
-            }
-          />
-          <TooltipContent>More</TooltipContent>
-        </Tooltip>
+        <DropdownMenuTrigger
+          render={
+            <IconButton
+              size="icon-xs"
+              label={`Actions for ${project.name}`}
+              className="text-muted-foreground max-sm:size-8"
+            >
+              <MoreHorizontal />
+            </IconButton>
+          }
+        />
         <DropdownMenuContent align="end" className="min-w-52 whitespace-nowrap">
           {canManage && <DropdownMenuItem onClick={() => onNewFile(project)}>
             <FilePlus2 />
@@ -727,7 +702,7 @@ function ProjectMenu({
  * View options panel's grouping and ordering). Pressed is the active step, as in
  * every other toggle.
  */
-function Segmented<T extends string>({
+function SegmentedField<T extends string>({
   label,
   value,
   options,
@@ -741,19 +716,13 @@ function Segmented<T extends string>({
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-muted-foreground text-xs font-medium">{label}</span>
-      <div role="group" aria-label={label} className="bg-muted flex gap-0.5 rounded-md p-0.5">
+      <Segmented aria-label={label} size="sm" value={value} onValueChange={onChange}>
         {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={value === o.value}
-            onClick={() => onChange(o.value)}
-            className="text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-raised focus-ring h-6 flex-1 rounded-[calc(var(--radius)-2px)] px-2 text-xs font-medium transition-interactive"
-          >
+          <SegmentedItem key={o.value} value={o.value} className="flex-1">
             {o.label}
-          </button>
+          </SegmentedItem>
         ))}
-      </div>
+      </Segmented>
     </div>
   );
 }

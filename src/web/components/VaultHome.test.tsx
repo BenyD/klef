@@ -7,7 +7,7 @@ import { VaultHome } from "./VaultHome.tsx";
 
 // VaultHome wires the vault together: tabs, drafts, workspaces. The pieces
 // it hosts are stubbed to what these tests drive: the sidebar opens and
-// deletes files, the editor reports a draft, the key finder picks a file.
+// deletes files, the editor reports a draft, the palette's key rows pick a file.
 
 const holder = vi.hoisted(() => ({
   tree: null as unknown as VaultTree,
@@ -45,7 +45,7 @@ vi.mock("./AppSidebar.tsx", () => ({
     projects: ProjectNode[];
     onSelectFile: (p: ProjectNode, f: EnvFileNode) => void;
     onDeleteFile: (f: EnvFileNode) => void;
-    onSearchKeys: () => void;
+    onOpenPalette: () => void;
   }) => (
     <aside>
       {props.header}
@@ -61,8 +61,8 @@ vi.mock("./AppSidebar.tsx", () => ({
           </span>
         )),
       )}
-      <button type="button" onClick={props.onSearchKeys}>
-        Search keys
+      <button type="button" onClick={props.onOpenPalette}>
+        Open the palette
       </button>
       {props.footer}
     </aside>
@@ -79,15 +79,16 @@ vi.mock("./FilePane.tsx", () => ({
   ),
 }));
 
-vi.mock("./KeySearchDialog.tsx", () => ({
-  KeySearchDialog: (props: {
+// The palette in "#" mode: key rows can open a file in any workspace.
+vi.mock("./CommandPalette.tsx", () => ({
+  CommandPalette: (props: {
     open: boolean;
-    onClose: () => void;
+    onOpenChange: (open: boolean) => void;
     workspaces: WorkspaceNode[];
     onSelectFile: (p: ProjectNode, f: EnvFileNode) => void;
   }) =>
     props.open ? (
-      <div role="dialog" aria-label="Key finder">
+      <div role="dialog" aria-label="Command palette">
         {props.workspaces.flatMap((w) =>
           w.projects.flatMap((p) =>
             p.files.map((f) => (
@@ -95,7 +96,7 @@ vi.mock("./KeySearchDialog.tsx", () => ({
                 key={f.id}
                 type="button"
                 onClick={() => {
-                  props.onClose();
+                  props.onOpenChange(false);
                   props.onSelectFile(p, f);
                 }}
               >
@@ -109,7 +110,6 @@ vi.mock("./KeySearchDialog.tsx", () => ({
 }));
 
 vi.mock("./SettingsDialog.tsx", () => ({ SettingsDialog: () => null }));
-vi.mock("./CommandPalette.tsx", () => ({ CommandPalette: () => null }));
 
 const file = (id: string, name: string): EnvFileNode => ({
   id,
@@ -246,11 +246,11 @@ describe("unsaved drafts", () => {
   });
 });
 
-describe("the key finder", () => {
+describe("the palette's key finder", () => {
   it("opens a file from another workspace there", async () => {
     renderHome();
     await screen.findByRole("button", { name: "Open .env.one" });
-    fireEvent.click(screen.getByRole("button", { name: "Search keys" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open the palette" }));
     fireEvent.click(await screen.findByRole("button", { name: "Found in .env.two" }));
 
     await waitFor(() => expect(location).toBe("/two"));
@@ -260,7 +260,7 @@ describe("the key finder", () => {
   it("asks before leaving drafts behind for another workspace", async () => {
     renderHome();
     await openWithDraft(".env.one");
-    fireEvent.click(screen.getByRole("button", { name: "Search keys" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open the palette" }));
     fireEvent.click(await screen.findByRole("button", { name: "Found in .env.two" }));
 
     expect(await screen.findByText("Discard unsaved edits?")).toBeTruthy();
@@ -274,7 +274,7 @@ describe("the key finder", () => {
 
   it("opens a file in this workspace as before", async () => {
     renderHome();
-    fireEvent.click(await screen.findByRole("button", { name: "Search keys" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open the palette" }));
     fireEvent.click(await screen.findByRole("button", { name: "Found in .env.one" }));
     expect(await screen.findByLabelText("Editor for .env.one")).toBeTruthy();
     expect(location).toBe("/one");

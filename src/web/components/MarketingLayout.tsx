@@ -94,6 +94,7 @@ function SiteHeader() {
             Get started free
             <ArrowRight className="m-arrow" />
           </Link>
+          {/* ui-check: allow (marketing.css draws focus: .marketing :focus-visible) */}
           <button
             type="button"
             className="m-icon-btn m-menu-btn"
@@ -224,6 +225,7 @@ function SiteFooter() {
 function ThemeButton() {
   const toggle = useThemeSwitch();
   return (
+    // ui-check: allow (marketing.css draws focus: .marketing :focus-visible)
     <button type="button" aria-label="Switch theme" onClick={toggle} className="m-icon-btn">
       <ThemeGlyph className="size-4" />
     </button>
