@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Entry point. Dispatch, and the one place errors become exit codes.
 
@@ -37,7 +37,6 @@ import { set } from "./commands/set.ts";
 import { ask } from "./commands/ask.ts";
 import { recover } from "./commands/recover.ts";
 import { scan } from "./commands/scan.ts";
-import { kit, kitUpdateNotice } from "./commands/kit.ts";
 import { cliUpdateNotice } from "./cli-update.ts";
 import { AGENT_COMMAND } from "./agent-spawn.ts";
 import { runAgentProcess } from "./agent.ts";
@@ -71,7 +70,6 @@ const RUN: Record<string, Run> = {
   unlock: (args, env) => unlock(args, env),
   lock: (_args, env) => lock(env),
   scan: (args, env, cwd) => scan(args, env, cwd),
-  kit: (args, env) => kit(args, env),
 };
 
 function resolveCwd(args: ParsedArgs): string {
@@ -182,8 +180,6 @@ if (args.command === AGENT_COMMAND) {
   );
   try {
     process.exitCode = await main(args);
-    // Once a day, on a machine that set up a self-host kit (commands/kit.ts).
-    if (args.command !== "kit") await kitUpdateNotice(process.env);
     // Once a day, when a newer klef itself is out (cli-update.ts).
     await cliUpdateNotice(process.env);
   } catch (err) {

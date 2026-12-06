@@ -1,46 +1,41 @@
 # Contributing to Klef
 
-Thanks for your interest in Klef. It's a small, deliberately-scoped project, so
-contributions are welcome but please read this first, especially the
+Thanks for your interest in Klef. It's a small, deliberately scoped project.
+Contributions are welcome: everything lives in one public repository,
+[github.com/BenyD/klef](https://github.com/BenyD/klef), and changes land as
+pull requests there. Please read this first, especially the
 [Licensing](#licensing-of-contributions) and [Sign-off](#sign-off-developer-certificate-of-origin)
 sections, which apply to every contribution.
 
 ## Before you start
 
 - For anything non-trivial, **open an issue first** to discuss the change. Klef
-  is intentionally minimal and tightly scoped, and a quick conversation avoids
+  is intentionally minimal and tightly scoped, so a quick conversation avoids
   wasted work on something that doesn't fit.
 - Small fixes (typos, docs, obvious bugs) can go straight to a PR.
+- Fork the repository, push a branch, and open a pull request against `main`.
 
 ## Development
 
-This repo holds the Klef CLI and `@klefsh/core`, the encryption and env-text
-editing the CLI and the klef.sh web app share. You need Node 22.18 or later
-and pnpm.
+Setup and scripts live in the [README](./README.md#develop). In short:
 
 ```bash
 pnpm install
-pnpm cli help     # run the CLI from source, no build step
+cp .dev.vars.example .dev.vars
+pnpm db:migrate:local
+pnpm dev
 ```
 
-Before opening a PR, please make sure these pass:
+Before opening a PR, please make sure these pass (CI runs them too):
 
 ```bash
-pnpm typecheck
-pnpm test
-pnpm build:cli    # bundles the CLI into dist/cli
-pnpm build:core   # builds @klefsh/core into dist/core
+pnpm test         # Vitest: crypto units + Worker/D1 integration
+pnpm typecheck    # tsc for the app, the Node configs and the docs site
+pnpm build        # typecheck + production build
 ```
 
-## How a pull request lands
-
-Open issues and pull requests here as usual; CI runs on them here. This repo
-is exported from the maintainer's main repository, which also holds the
-klef.sh server, so `main` here is written only by that export. When a pull
-request is accepted, its commits are applied there with you as the author,
-and the export brings them back here, usually within minutes. The pull
-request is then closed with a link to the commit. Your authorship and
-sign-off carry through unchanged.
+If your change alters a feature or a CLI flag, update its page under
+`docs-site/content/docs` in the same PR.
 
 ## The crypto contract is load-bearing
 
@@ -56,26 +51,16 @@ issue or PR; follow the disclosure process in [`SECURITY.md`](./SECURITY.md).
 
 ## Licensing of contributions
 
-Klef's CLI and open core are licensed under [**MIT**](./LICENSE) (versions up
-to the `monorepo-final` tag stay AGPL-3.0-or-later; see [`NOTICE`](./NOTICE)).
-Two things apply to
-every contribution you submit:
+All of Klef (the server, the web app, the CLI and the encryption core) is
+licensed under the
+[GNU Affero General Public License v3.0 or later](./LICENSE); see
+[`NOTICE`](./NOTICE) for the history.
 
-1. **Inbound = outbound.** Your contributions are provided under the same
-   license as the project, MIT.
-
-2. **Commercial-relicensing grant.** You **retain copyright** to your
-   contribution. In addition to the MIT license above, you grant **Beny Dishon
-   K (the project maintainer, [@BenyD](https://github.com/BenyD))** a perpetual,
-   worldwide, non-exclusive, royalty-free, irrevocable license to use,
-   reproduce, modify, sublicense, and distribute your contribution, including
-   the right to relicense it under **other terms, including proprietary or
-   commercial licenses**, as part of Klef or a derivative of it.
-
-Why this exists: it keeps the door open for a future hosted or commercial
-edition of Klef without having to track down and re-license every past
-contribution. It does not take away your rights: you keep your copyright and
-can use your own contribution however you like.
+**Inbound = outbound.** Your contribution is provided under
+AGPL-3.0-or-later, the same licence as the project. You keep the copyright to
+your contribution. There is no CLA, and you grant the maintainer no right to
+relicense it under other terms: the signed-off commit (below) is all that is
+needed.
 
 ## Sign-off (Developer Certificate of Origin)
 
@@ -97,7 +82,7 @@ Signed-off-by: Your Name <your.email@example.com>
 ```
 
 Use your real name and an email you can be reached at. **Every commit in a pull
-request must be signed off**, and CI enforces this. If you forget, you can
+request must be signed off**; CI enforces this. If you forget, you can
 retroactively sign off the commits on your branch with:
 
 ```bash

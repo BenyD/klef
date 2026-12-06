@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Reading and saving a file's text with the right key. Personal files go
 // through the vault cipher as they always have. A team file's version names

@@ -1,0 +1,239 @@
+/* Placement for the four scenes, each a 600x400 stage shown at 1.8x in a
+   square video. Windows bleed off the right and bottom (corner bleed); the
+   satellite straddles the hero's edge. */
+
+/* Workflow */
+.wf .wf-a { left: 28px; top: 24px; width: 640px; height: 440px; transition: opacity 400ms var(--ease-out); }
+.wf .wf-a[data-receded] { opacity: 0.5; }
+.wf .wf-b { left: 176px; top: 128px; width: 480px; height: 320px; z-index: 1; }
+.wf .m-term { font-size: 13.5px; line-height: 1.8; }
+
+/* Dashboard */
+.db .db-app { left: 28px; top: 24px; width: 700px; height: 470px; }
+.db .db-app .m-shot-body { grid-template-columns: 150px minmax(0, 1fr); }
+.db .db-term { left: 12px; top: 276px; width: 400px; z-index: 1; }
+.db .m-term { font-size: 12.5px; line-height: 1.75; padding: 12px 14px; }
+.klef .m-env li[data-state="new"] {
+  background: var(--m-tint);
+  box-shadow: inset 2px 0 0 var(--m-accent);
+}
+.klef .m-env li[data-state="asked"] {
+  background: var(--m-tint);
+  box-shadow: inset 2px 0 0 var(--m-accent);
+}
+.klef .m-app-save { transition: scale 140ms var(--ease-out); }
+.klef .m-app-save[data-pressed] { scale: 0.96; }
+
+/* Agent */
+.ag .ag-session {
+  position: absolute;
+  left: 28px;
+  top: 24px;
+  width: 640px;
+  height: 440px;
+  border-right: 1px solid var(--m-band-line);
+  border-bottom: 1px solid var(--m-band-line);
+  border-radius: var(--m-r-lg);
+  box-shadow: var(--elevation-modal);
+  transition: opacity 400ms var(--ease-out);
+}
+.ag .ag-session[data-receded] { opacity: 0.55; }
+.ag .m-session { font-size: 13px; line-height: 1.65; padding: 16px 20px; max-width: 530px; }
+.ag .ag-app { left: 150px; top: 96px; width: 560px; height: 400px; z-index: 1; }
+.ag .ag-app .m-shot-body { grid-template-columns: 0 minmax(0, 1fr); }
+.ag .ag-app .m-app-side { visibility: hidden; padding: 0; }
+.ag .ag-app .m-app-panel { margin-left: 8px; }
+.ag .ag-banner {
+  margin: 10px 10px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r);
+  background: var(--m-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--m-fg);
+}
+.ag .ag-banner code { font-family: var(--m-mono); font-size: 11px; }
+.ag .ag-banner span { color: var(--m-muted); }
+.ag .ag-banner { max-width: 380px; }
+.ag .ag-value {
+  display: inline-flex;
+  align-items: center;
+  min-width: 150px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--m-accent);
+  border-radius: 5px;
+  background: var(--m-card);
+  color: var(--m-fg);
+  letter-spacing: 0.12em;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--m-accent) 22%, transparent);
+}
+.ag .ag-value {
+  transition: border-color 260ms var(--ease-out), box-shadow 260ms var(--ease-out), background-color 260ms var(--ease-out), color 260ms var(--ease-out);
+}
+.ag .ag-value[data-saved] {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+  color: var(--m-muted);
+}
+.ag .ag-value .v-caret { width: 1px; margin-left: 2px; opacity: 0; transition: opacity 120ms ease-out; }
+.ag .ag-value .v-caret[data-on] { opacity: 1; }
+.ag .ag-toast { height: 34px; box-sizing: border-box; }
+.ag .ag-toast {
+  position: absolute;
+  right: 160px;
+  bottom: 120px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-lg);
+  background: var(--m-card);
+  box-shadow: var(--elevation-overlay);
+  font-size: 12.5px;
+  color: var(--m-fg);
+}
+
+/* Search */
+.ks .ks-app { left: 28px; top: 24px; width: 700px; height: 470px; }
+.ks .ks-app .m-shot-body { grid-template-columns: 150px minmax(0, 1fr); }
+.ks .ks-dim { transition: opacity 120ms ease-out; }
+.ks .ks-dim[data-dim] { opacity: 0.5; }
+.ks .ks-palette {
+  position: absolute;
+  left: 120px;
+  top: 66px;
+  width: 400px;
+  z-index: 1;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-lg);
+  background: var(--m-card);
+  box-shadow: var(--elevation-modal);
+  font-size: 12.5px;
+  color: var(--m-fg);
+}
+.ks .ks-query {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--m-line);
+  font-family: var(--m-mono);
+  font-size: 13px;
+}
+.ks .ks-query svg { width: 14px; height: 14px; color: var(--m-muted); }
+.ks .ks-placeholder { color: var(--m-muted); }
+.ks .ks-chips { display: flex; gap: 4px; align-items: center; height: 34px; padding: 0 10px; border-bottom: 1px solid var(--m-line); }
+.ks .ks-chip { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; color: var(--m-muted); }
+.ks .ks-chip[data-on] { background: var(--m-fill); color: var(--m-fg); }
+.ks .ks-gaps { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; }
+.ks .ks-warn { color: var(--warning); width: 12px; height: 12px; }
+.ks .ks-res { display: flex; justify-content: space-between; gap: 10px; margin: 4px 6px; padding: 8px 10px; border-radius: var(--m-r); }
+.ks .ks-res[data-on] { background: var(--m-tint); }
+.ks .ks-key { font-family: var(--m-mono); color: var(--syntax-key); }
+.ks .ks-where { color: var(--m-muted); }
+.ks .ks-missing { color: var(--m-fg); display: inline-flex; gap: 6px; align-items: center; }
+.ks .ks-results { padding: 2px 0 6px; }
+
+/* As the landing hero does: a toolbar end the crop would slice is removed. */
+.db .m-app-bar-end,
+.ks .m-app-bar-end { display: none; }
+/* The ask window stays whole across, so Save is in frame for the cursor. */
+.ag .ag-app { width: 420px; height: 380px; border-radius: var(--m-r-lg); }
+.ag .ag-app .m-btn-group { display: none; }
+.ag .ag-toast { right: 16px; top: 58px; bottom: auto; }
+
+/* Leak: the values print in the clear, then turn to exposed. */
+.lk .m-session { font-size: 14px; }
+.lk .lk-hang { padding-left: 5ch; }
+.lk .lk-val {
+  border-radius: 3px;
+  padding: 0 2px;
+  color: var(--m-band-fg);
+  transition: background-color 260ms var(--ease-out), color 260ms var(--ease-out);
+}
+.lk [data-exposed] .lk-val {
+  background: color-mix(in oklab, var(--destructive) 34%, transparent);
+  color: color-mix(in oklab, var(--destructive) 30%, white);
+}
+
+/* Share: a team chat with a pasted .env. */
+.sh .sh-chat { left: 28px; top: 24px; width: 640px; height: 440px; box-shadow: var(--elevation-modal); }
+.sh .sh-feed { padding: 18px 20px; display: grid; gap: 16px; font-size: 14px; color: var(--m-fg); }
+.sh .sh-msg { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.sh .sh-avatar {
+  width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+  font-size: 13px; font-weight: 600; color: #fff; background: #6b7fd7;
+}
+.sh .sh-avatar[data-tone="b"] { background: #3f9b7a; }
+.sh .sh-body { display: grid; gap: 3px; min-width: 0; }
+.sh .sh-who { font-weight: 600; font-size: 13px; }
+.sh .sh-text { display: grid; gap: 6px; line-height: 1.45; }
+.sh .sh-env {
+  margin: 0; padding: 10px 12px; border: 1px solid var(--m-line); border-radius: var(--m-r);
+  background: var(--m-soft); font-family: var(--m-mono); font-size: 12px; line-height: 1.7; white-space: pre;
+}
+.sh .sh-line { display: block; color: var(--syntax-key); }
+.sh .sh-val { color: var(--m-fg); border-radius: 3px; padding: 0 2px; transition: background-color 260ms var(--ease-out), color 260ms var(--ease-out); }
+.sh [data-exposed] .sh-val {
+  background: color-mix(in oklab, var(--destructive) 16%, transparent);
+  color: var(--destructive);
+}
+
+/* Teams: the Members dialog over the vault. */
+.tm .tm-app { left: 28px; top: 24px; width: 700px; height: 470px; }
+.tm .tm-app .m-shot-body { grid-template-columns: 150px minmax(0, 1fr); }
+.tm .m-app-bar-end { display: none; }
+.tm .tm-dim { transition: opacity 200ms ease-out; }
+.tm .tm-dim[data-dim] { opacity: 0.45; }
+.tm .tm-dialog {
+  position: absolute; left: 70px; top: 52px; width: 460px; z-index: 1;
+  padding: 18px 18px 14px; border: 1px solid var(--m-line); border-radius: var(--m-r-lg);
+  background: var(--m-card); box-shadow: var(--elevation-modal); color: var(--m-fg); font-size: 13px;
+}
+.tm .tm-title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.tm .tm-desc { margin-top: 4px; color: var(--m-muted); }
+.tm .tm-form { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
+.tm .tm-field {
+  flex: 1; height: 32px; display: flex; align-items: center; padding: 0 10px;
+  border: 1px solid var(--m-line-strong); border-radius: var(--m-r); font-size: 13px;
+  transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+.tm .tm-field[data-focus] { border-color: var(--m-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--m-accent) 22%, transparent); }
+.tm .tm-ph { color: var(--m-muted); }
+.tm .tm-select { height: 32px; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--m-line-strong); border-radius: var(--m-r); }
+.tm .tm-btn {
+  height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: var(--m-r);
+  background: var(--m-fg); color: var(--m-bg); font-weight: 500; transition: scale 140ms var(--ease-out);
+}
+.tm .tm-btn[data-pressed], .tm .tm-copy[data-pressed] { scale: 0.96; }
+.tm .tm-list { margin-top: 14px; border-top: 1px solid var(--m-line); }
+.tm .tm-row {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 10px; align-items: center;
+  height: 44px; border-bottom: 1px solid var(--m-line);
+}
+.tm .tm-new { height: 0; opacity: 0; overflow: hidden; border-bottom-width: 0; transition: height 420ms var(--ease-out), opacity 260ms var(--ease-out) 260ms; }
+.tm .tm-new[data-open] { height: 44px; opacity: 1; border-bottom-width: 1px; }
+.tm .tm-avatar { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #fff; background: #8a8e97; }
+.tm .tm-avatar[data-tone="b"] { background: #6b7fd7; }
+.tm .tm-role { color: var(--m-muted); }
+.tm .tm-copy {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
+  border: 1px solid var(--m-line); border-radius: var(--m-r); font-size: 12px; transition: scale 140ms var(--ease-out);
+}
+
+/* Rehearsal fixes. */
+.sh .sh-env { justify-self: start; }
+.tm .tm-row { grid-template-columns: 28px minmax(0, 1fr) 84px 96px; }
+.tm .tm-role { text-align: right; }
+.tm .tm-copy { justify-self: end; will-change: transform; }
+.tm .tm-btn { will-change: transform; }
+.tm .tm-field { position: relative; }
+.tm .tm-ph { position: absolute; left: 10px; transition: opacity 120ms ease-out; }
+.tm .tm-field[data-focus] .tm-ph { opacity: 0; }
+.klef .m-session .m-ln { animation: m-rise 300ms var(--ease-out) both; }

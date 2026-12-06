@@ -1,0 +1,65 @@
+---
+title: Teams
+description: Share a workspace with your team, with access per project and environment, end to end encrypted.
+---
+
+A team is a workspace you share. Everyone in it sees the same projects, and each person opens only the environments their access covers. Like everything in Klef, values are encrypted and decrypted in browsers; the server stores keys only in forms it cannot open.
+
+Your personal workspaces stay yours. Joining or making a team adds it to the workspace switcher and changes nothing else. Teams are free on klef.sh; a self-hosted server is for one person and has none.
+
+## Make a team
+
+Open the workspace switcher and choose **New team**. Your browser makes the team's key and stores it wrapped to your own sharing key, which is created the first time you need one.
+
+## Invite people
+
+In the workspace switcher of a team, choose **Members**, enter one or more email addresses and pick their access:
+
+| Access | Can |
+| --- | --- |
+| Developer | Read and edit every environment except production |
+| Read only | Read every environment except production |
+| Admin | Everything, including production, inviting and removing people (only the owner makes admins) |
+
+"Production" is any environment whose label contains `prod`. Each invite shows in **People** with a **Copy link** button (inviting one person copies it for you). Send the link to them yourself: it works once, only for that email address, for 7 days, and holds no keys. Klef keeps only a hash of it, so for an older invite choose **New link**, which replaces it.
+
+## Give access
+
+After someone joins and unlocks their vault once, they are listed as **Waiting for access**, and admins see a banner. Open **Members**, check each person's fingerprint with them (it is on their account page and next to their name), and choose **Give access**. Your browser wraps the keys they are allowed to hold to their sharing key. The server cannot do this step, which is why it waits for an admin.
+
+New environments follow each person's access: a developer gets a new `staging` environment the next time an admin gives access, and never a new production one.
+
+Your browser uses a key only if a current owner or admin gave it, with the same sharing key it saw for that person before. If the key's sender looks different, the file shows a warning instead of opening; ask an admin to compare fingerprints with you.
+
+Members who are not admins can still use **Compare environments** on a project; it shows the environments they can open and says how many are left out.
+
+## Move a project in or out
+
+Use **Move** on a project and pick a workspace. Moving a personal project into a team, from one team to another, or out of a team into your own personal workspace encrypts every version again, history included, in your browser, for where it goes; each one is checked to open to exactly the same text before anything is sent. The project keeps its links, so a repo's `.klef.json` still works. Moving into a team takes admin there; moving out of one takes admin of it, and a project can only leave a team for your own personal workspace. Team members get the project's environments as their access says, after an admin gives access.
+
+## Remove someone
+
+Choose **Remove** next to their name, or **Leave** for yourself. They lose access to the team at once, and your browser rotates exactly the keys they held, so anything saved from then on is unreadable to them. Removing an admin rotates every key in the team.
+
+Rotating keys cannot take back values they already saw. Rotate those at their providers.
+
+## Two people editing at once
+
+If someone saves a file while you are editing it, your save does not replace theirs unseen. In the web app you are told, your changes stay in the editor, History shows their version, and **Save anyway** saves yours over it. In the CLI, `push` says when the vault changed since you last synced, and stops with `conflict` if a save lands while it is writing; `sync` merges both. Either way every version stays in the history.
+
+## What the server sees
+
+Names of the team, its projects and files, who is in it with which access, and when things changed. It never sees a value, a passphrase or an unwrapped key. A member without production access cannot get production's key, even with a copy of the database.
+
+## The CLI and coding agents
+
+A team project works in the CLI like your own: `klef link` lists teams (marked `(team)`), and `pull`, `push`, `sync`, `run` and `ask` read and save with the team's keys. The CLI fetches the team's keys in their wrapped form and opens them next to your vault key, in the CLI or inside the unlock agent; no key is ever printed or sent anywhere.
+
+- Files in environments your access does not cover are listed as `(no access)`. `pull`, `push` and `run` refuse them with the error code `no_access`, and `sync` leaves them alone, so a repo can list `.env.production` while a developer only syncs development.
+- Read-only access refuses a `push` with `no_access`.
+- After someone rotates the team's keys, the next push fetches them again on its own.
+- The first file of a new environment is saved in the web app by an owner or admin, which creates that environment's key.
+
+So a teammate's agent can run the app with `klef run --from-vault -- npm run dev` and never see a value, and never reach an environment its person was not given.
+
+An older CLI does not list teams and refuses their files with a message to update.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cliUpdateLine } from "./cli-update.ts";
+import { cliUpdateLine, updateCheckDue } from "./cli-update.ts";
 
 describe("the newer-klef notice", () => {
   it("says nothing when this klef is current, or the answer isn't a version", () => {
@@ -16,5 +16,17 @@ describe("the newer-klef notice", () => {
     expect(cliUpdateLine("0.11.8", "0.12.0", "npx @klefsh/cli")).toBe(
       "klef 0.12.0 is out (you have 0.11.8); npx @klefsh/cli@latest runs it.",
     );
+  });
+});
+
+describe("updateCheckDue", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const NOW = Date.parse("2026-11-10T12:00:00Z");
+
+  it("is due once a day, and whenever the last check is unknown", () => {
+    expect(updateCheckDue(null, NOW)).toBe(true);
+    expect(updateCheckDue(new Date(NOW - DAY + 1000).toISOString(), NOW)).toBe(false);
+    expect(updateCheckDue(new Date(NOW - DAY).toISOString(), NOW)).toBe(true);
+    expect(updateCheckDue("garbage", NOW)).toBe(true);
   });
 });

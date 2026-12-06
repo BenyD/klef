@@ -1,0 +1,66 @@
+# Klef
+
+> Klef (klef.sh) is an end-to-end encrypted tool for sharing .env files
+> (by default .env.local and .env.production) with teammates and keeping them
+> in sync across your own machines.
+> Files are encrypted with AES-256-GCM on the device, in the browser or the
+> CLI, before upload; the server stores only ciphertext it cannot decrypt.
+> The CLI never prints a secret value, so coding agents such as Claude Code
+> and Cursor can run it. Klef is free, with every feature and teams included,
+> and has no paid plans. It is fully open source: the server, web app, CLI and
+> encryption core are all under AGPL-3.0-or-later.
+
+Key facts:
+
+- Zero-knowledge / end-to-end encrypted: the server never sees file contents,
+  the master passphrase, the recovery key, or any decryption-capable key.
+- Envelope encryption: a random per-account data encryption key (DEK) encrypts
+  files; a key encryption key derived from the passphrase via Argon2id
+  (19 MiB, t=2; PBKDF2-SHA-256 600k fallback) wraps the DEK.
+- A 128-bit recovery key (KLEF-XXXXX-...) is shown exactly once at setup. If
+  both the passphrase and the recovery key are lost, data is unrecoverable by
+  design.
+- Sign-in (Google, GitHub, or passkeys) is separate from unlocking, which
+  happens entirely on the device. Auto-lock and manual lock clear keys from memory.
+- Teams: a team workspace is shared with invited people, each with access
+  per environment (Developer, Read only, Admin). Production keys go only to
+  admins, enforced by encryption rather than by the server. Removing someone
+  rotates the keys they held. Teams are free on klef.sh; a self-hosted server
+  is for one person.
+- Sends: one value, several keys or a whole .env file sent as a link that
+  opens in any browser with no account. Encrypted in the sender's browser
+  under a key that exists only in the link's fragment; expires after 15
+  minutes to 30 days; opens once by default (up to 5 times); optional
+  passphrase; revocable. The server keeps only padded ciphertext.
+- Every save creates a new version, so files have history and restore.
+- CLI (@klefsh/cli): `setup` signs in, links a repo, installs a Claude Code
+  skill and a Cursor rule, and pulls missing files; `sync` pushes or pulls
+  whichever side changed and stops on conflicts; `restore` pulls every linked
+  checkout on a new machine; `audit` compares key names on Vercel, GitHub and
+  Cloudflare with local files, read-only. No command prints a secret value,
+  and the passphrase is read only from the terminal.
+- No ads or third-party scripts. Anonymous analytics and error tracking (PostHog), never inside the vault.
+- Runs on Cloudflare Workers with D1. Self-hosting is free: clone the
+  repository and deploy it to your own Cloudflare account.
+- Built by Beny Dishon K (https://beny.one).
+
+## Pages
+
+- [Home](https://klef.sh/): what Klef is and how it works
+- [Compare](https://klef.sh/compare): Klef against hosted secrets managers and encrypted .env in git, plus common questions
+- [Security](https://klef.sh/security): the zero-knowledge encryption design in detail
+- [Terms](https://klef.sh/terms): terms of service
+- [Privacy](https://klef.sh/privacy): what is stored and what never is
+- [About](https://klef.sh/about): why Klef exists, from the person who built it
+
+## Docs
+
+- [Docs](https://klef.sh/docs/): quickstart, concepts, guides, CLI and security model
+- [Teams](https://klef.sh/docs/guides/teams/): sharing a workspace, access per environment, inviting and removing people
+- [Self-hosting](https://klef.sh/docs/guides/self-hosting/): deploy Klef to your own Cloudflare account, free
+- [Docs index for agents](https://klef.sh/docs/llms.txt): every docs page as Markdown
+- [All docs in one file](https://klef.sh/docs/llms-full.txt): also at https://klef.sh/llms-full.txt
+
+## Source
+
+- [GitHub repository](https://github.com/BenyD/klef): all of Klef (server, web app, CLI and encryption core), under AGPL-3.0-or-later

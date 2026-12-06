@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // AES-256-GCM with additional data, for the small key objects teams add: a
 // user's private key under their DEK, a project key under a team key, one

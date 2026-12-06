@@ -1,0 +1,448 @@
+import { useCallback, useEffect, useState } from "react";
+import { Check, Copy, Link2, RotateCw, TriangleAlert, UserPlus } from "lucide-react";
+import { toast } from "sonner";
+import type { PendingWraps, TeamMembersResponse, WorkspaceNode } from "../../shared/api-types.ts";
+import { canManage, isAdmin, type MemberPreset } from "../../shared/team-roles.ts";
+import { formatFingerprint } from "../../shared/user-key.ts";
+import {
+  ACCESS_CHOICES,
+  accessDetail,
+  accessLabel,
+  choiceToAccess,
+  inviteExpiry,
+  inviteUrl,
+  parseEmails,
+  waitingFor,
+  type AccessChoice,
+} from "../lib/team-labels.ts";
+import * as teamApi from "../team-api.ts";
+import { exposedKeyNames, giveAccess, rotateDueKeys } from "../team-files.ts";
+import { useVault } from "../vault-context.ts";
+import { Button } from "./ui/button.tsx";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog.tsx";
+import { Input } from "./ui/input.tsx";
+import { Label } from "./ui/label.tsx";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select.tsx";
+import { Skeleton } from "./ui/skeleton.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
+
+// Who is in a team and what they can open. Every change here runs in this
+// browser: the server only stores what this client wraps (see team-files.ts),
+// which is why giving access and rotating keys are buttons an admin presses
+// rather than something the server does on its own.
+export function TeamMembersDialog({
+  workspace,
+  myEmail,
+  onClose,
+  onChanged,
+}: {
+  workspace: WorkspaceNode | null;
+  myEmail: string;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const open = !!workspace?.team;
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Members of {workspace?.name}</DialogTitle>
+          <DialogDescription>Each person opens only the environments their access covers.</DialogDescription>
+        </DialogHeader>
+        {workspace && open && (
+          <MembersBody workspace={workspace} myEmail={myEmail} onChanged={onChanged} onLeft={onClose} />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MembersBody({
+  workspace,
+  myEmail,
+  onChanged,
+  onLeft,
+}: {
+  workspace: WorkspaceNode;
+  myEmail: string;
+  onChanged: () => void;
+  onLeft: () => void;
+}) {
+  const { dek } = useVault();
+  const workspaceId = workspace.id;
+  const [roster, setRoster] = useState<TeamMembersResponse | null>(null);
+  const [pending, setPending] = useState<PendingWraps | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  // Invite links made in this dialog, by email (see newLink below).
+  const [links, setLinks] = useState<Map<string, string>>(new Map());
+  const remember = (made: { email: string; url: string }[]) =>
+    setLinks((prev) => new Map([...prev, ...made.map((l) => [l.email, l.url] as const)]));
+
+  const load = useCallback(async () => {
+    const next = await teamApi.getMembers(workspaceId);
+    setRoster(next);
+    setPending(isAdmin(next.role) ? await teamApi.getPending(workspaceId) : null);
+  }, [workspaceId]);
+
+  useEffect(() => {
+    void load().catch((e: unknown) => toast.error(e instanceof Error ? e.message : String(e)));
+  }, [load]);
+
+  async function run(label: string, action: () => Promise<void>) {
+    setBusy(label);
+    try {
+      await action();
+      onChanged();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      // Reload either way, so a failed rotation still shows as due.
+      await load().catch(() => {});
+      setBusy(null);
+    }
+  }
+
+  if (!roster) {
+    return (
+      <div className="flex flex-col gap-2" aria-busy="true">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+    );
+  }
+
+  const admin = isAdmin(roster.role);
+  const due = pending?.rotationDue;
+  const rotationDue = !!due && (due.workspace || due.envKeys.length > 0);
+  const invites = admin ? (roster.invites ?? []) : [];
+  const now = Date.now();
+
+  // A new invite's link exists only here, right after it is made: the
+  // server keeps a hash of the token. Older invites get a fresh one.
+  async function newLink(invite: NonNullable<TeamMembersResponse["invites"]>[number]) {
+    await run(`link:${invite.id}`, async () => {
+      const res = await teamApi.createInvites(workspaceId, {
+        emails: [invite.email],
+        role: invite.role,
+        preset: invite.preset as MemberPreset,
+      });
+      await teamApi.cancelInvite(workspaceId, invite.id);
+      const fresh = res.invites[0];
+      if (fresh) remember([{ email: fresh.email, url: inviteUrl(window.location.origin, fresh.token) }]);
+    });
+  }
+
+  return (
+    <div className="flex max-h-[70vh] flex-col gap-5 overflow-y-auto">
+      {rotationDue && (
+        <Notice
+          icon={<TriangleAlert className="size-4" />}
+          title="Keys need rotating"
+          body="Someone who could open these keys has left. Rotate them so anything saved from now on is unreadable to them."
+          action={
+            <Button size="sm" disabled={!!busy || !dek} onClick={() => run("rotate", async () => void (await rotateDueKeys(dek!, workspaceId)))}>
+              <RotateCw />
+              Rotate keys
+            </Button>
+          }
+        />
+      )}
+
+      {admin && <InviteForm workspaceId={workspaceId} ownerView={roster.role === "owner"} onInvited={async (made) => (remember(made), load())} />}
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium">
+          People <span className="text-muted-foreground font-normal tabular-nums">{roster.members.length + invites.length}</span>
+        </h3>
+        <ul className="divide-y rounded-lg border">
+          {roster.members.map((m) => {
+            const me = m.email.toLowerCase() === myEmail.toLowerCase();
+            const manage = !me && canManage(roster.role, m.role);
+            const wait = admin ? waitingFor(m) : null;
+            return (
+              <li key={m.userId} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+                {/* At least 12rem, so on a phone the controls wrap below it. */}
+                <div className="flex min-w-48 flex-1 flex-col">
+                  <span className="truncate text-sm font-medium">
+                    {m.name}
+                    {me && <span className="text-muted-foreground font-normal"> (you)</span>}
+                  </span>
+                  <span className="text-muted-foreground truncate text-xs">{m.email}</span>
+                  {wait === "sharing-key" && <span className="text-muted-foreground text-xs">Joined, has not unlocked Klef yet</span>}
+                  {/* The fingerprint matters at one moment: checking it with
+                      them before giving access. */}
+                  {/* Under the name, so every row ends the same way: access,
+                      then Remove. */}
+                  {wait === "access" && m.fingerprint && (
+                    <>
+                      <span className="text-muted-foreground mt-0.5 text-xs">
+                        Waiting for access. Check{" "}
+                        <span className="text-foreground font-mono tabular-nums">{formatFingerprint(m.fingerprint)}</span> with them
+                        first.
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mt-2 self-start"
+                        disabled={!!busy || !dek}
+                        onClick={() =>
+                          run(`give:${m.userId}`, async () => {
+                            const stored = await giveAccess(dek!, workspaceId, { userId: m.userId, fingerprint: m.fingerprint! });
+                            toast.success(`Gave ${m.name} access`, { description: stored === 1 ? "1 key" : `${stored} keys` });
+                          })
+                        }
+                      >
+                        <Check />
+                        Give access
+                      </Button>
+                    </>
+                  )}
+                </div>
+                {manage ? (
+                  <Select
+                    value={m.role === "admin" ? "admin" : m.preset === "custom" ? "custom" : m.preset}
+                    onValueChange={(v) =>
+                      v &&
+                      v !== "custom" &&
+                      run(`role:${m.userId}`, async () => {
+                        const { rotate } = await teamApi.updateMember(workspaceId, m.userId, choiceToAccess(v as AccessChoice));
+                        if ((rotate.workspace || rotate.envKeys.length) && dek) await rotateDueKeys(dek, workspaceId);
+                      })
+                    }
+                    disabled={!!busy}
+                  >
+                    <SelectTrigger size="sm" className="w-32">
+                      <SelectValue>{accessLabel(m.role, m.preset)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent className="w-80">
+                      {ACCESS_CHOICES.filter((c) => c.value !== "admin" || roster.role === "owner").map((c) => (
+                        <SelectItem key={c.value} value={c.value}>
+                          <RoleOption label={c.label} detail={c.detail} />
+                        </SelectItem>
+                      ))}
+                      {/* Custom is set elsewhere, but says what it is when it is the one in use. */}
+                      {m.preset === "custom" && m.role !== "admin" && (
+                        <SelectItem value="custom" disabled>
+                          <RoleOption label="Custom" detail={accessDetail(m.role, m.preset)} />
+                        </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={<span className="text-muted-foreground w-32 cursor-default text-right text-sm" />}
+                    >
+                      {accessLabel(m.role, m.preset)}
+                    </TooltipTrigger>
+                    <TooltipContent>{accessDetail(m.role, m.preset)}</TooltipContent>
+                  </Tooltip>
+                )}
+                {(manage || (me && m.role !== "owner")) && (
+                  <RemoveButton
+                    label={me ? "Leave" : "Remove"}
+                    disabled={!!busy}
+                    onConfirm={() =>
+                      run(`remove:${m.userId}`, async () => {
+                        // What they could read, by name, before access goes:
+                        // the values to rotate at their providers.
+                        const exposed =
+                          !me && dek
+                            ? await exposedKeyNames(dek, workspace, isAdmin(m.role) ? "everything" : (m.grants ?? []).filter((g) => g.ready)).catch(() => null)
+                            : null;
+                        const { rotate } = await teamApi.removeMember(workspaceId, m.userId);
+                        if (me) {
+                          onLeft();
+                          return;
+                        }
+                        if ((rotate.workspace || rotate.envKeys.length) && dek) await rotateDueKeys(dek, workspaceId);
+                        toast.success(`${m.name} was removed and their keys rotated`, {
+                          duration: 20_000,
+                          description: exposed?.names.length
+                            ? `They could read ${exposed.names.join(", ")}, in ${exposed.files} ${exposed.files === 1 ? "file" : "files"}. Rotate those at their providers to take them back.`
+                            : "They may still have values they saw. Rotate those at their providers.",
+                        });
+                      })
+                    }
+                  />
+                )}
+              </li>
+            );
+          })}
+          {invites.map((i) => {
+            const url = links.get(i.email);
+            return (
+              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+                <div className="flex min-w-48 flex-1 flex-col">
+                  <span className="truncate text-sm">{i.email}</span>
+                  <span className="text-muted-foreground text-xs">
+                    Invited as {accessLabel(i.role, i.preset as MemberPreset)}, {inviteExpiry(i.expiresAt, now)}
+                  </span>
+                </div>
+                {url ? (
+                  <CopyLinkButton url={url} />
+                ) : (
+                  i.preset !== "custom" && (
+                    <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void newLink(i)}>
+                      <Link2 />
+                      New link
+                    </Button>
+                  )
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!!busy}
+                  onClick={() => run(`cancel:${i.id}`, () => teamApi.cancelInvite(workspaceId, i.id).then(() => undefined))}
+                >
+                  Cancel
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+/** A role in a dropdown: its name, and what it lets someone do under it. */
+function RoleOption({ label, detail }: { label: string; detail: string }) {
+  return (
+    <span className="flex flex-col gap-0.5 py-0.5">
+      <span>{label}</span>
+      <span className="text-muted-foreground text-xs whitespace-normal">{detail}</span>
+    </span>
+  );
+}
+
+/** Copies an invite link, and says once what the link is good for. */
+function CopyLinkButton({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() =>
+        void navigator.clipboard.writeText(url).then(() => {
+          setCopied(true);
+          toast.success("Invite link copied", { description: "It works once, for that address, for 7 days." });
+          window.setTimeout(() => setCopied(false), 1500);
+        })
+      }
+    >
+      {copied ? <Check /> : <Copy />}
+      {copied ? "Copied" : "Copy link"}
+    </Button>
+  );
+}
+
+function Notice({ icon, title, body, action }: { icon: React.ReactNode; title: string; body: string; action: React.ReactNode }) {
+  return (
+    <div role="status" className="bg-muted/50 flex flex-wrap items-start gap-3 rounded-lg border px-3 py-2.5">
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-sm font-medium">{title}</span>
+        <span className="text-muted-foreground text-xs text-pretty">{body}</span>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function RemoveButton({ label, disabled, onConfirm }: { label: string; disabled: boolean; onConfirm: () => void }) {
+  const [armed, setArmed] = useState(false);
+  return armed ? (
+    <span className="flex items-center gap-1">
+      <Button size="sm" variant="destructive" disabled={disabled} onClick={onConfirm}>
+        {label}
+      </Button>
+      <Button size="sm" variant="outline" onClick={() => setArmed(false)}>
+        Keep
+      </Button>
+    </span>
+  ) : (
+    <Button size="sm" variant="outline" disabled={disabled} onClick={() => setArmed(true)}>
+      {label}
+    </Button>
+  );
+}
+
+function InviteForm({
+  workspaceId,
+  ownerView,
+  onInvited,
+}: {
+  workspaceId: string;
+  ownerView: boolean;
+  onInvited: (links: { email: string; url: string }[]) => Promise<void>;
+}) {
+  const [emails, setEmails] = useState("");
+  const [choice, setChoice] = useState<AccessChoice>("developer");
+  const [sending, setSending] = useState(false);
+
+  async function invite() {
+    const list = parseEmails(emails);
+    if (list.length === 0) return;
+    setSending(true);
+    try {
+      const res = await teamApi.createInvites(workspaceId, { emails: list, ...choiceToAccess(choice) });
+      const made = res.invites.map((i) => ({ email: i.email, url: inviteUrl(window.location.origin, i.token) }));
+      if (res.skipped.length) toast.info(`${res.skipped.join(", ")} ${res.skipped.length === 1 ? "is" : "are"} already in the team`);
+      setEmails("");
+      await onInvited(made);
+      // One person: their link goes straight to the clipboard. Several: each
+      // row below has its own Copy link.
+      if (made.length === 1) {
+        const copied = await navigator.clipboard.writeText(made[0]!.url).then(
+          () => true,
+          () => false,
+        );
+        toast.success(copied ? "Invite link copied" : "Invite created", {
+          description: copied ? "Send it to them. It works once, for that address, for 7 days." : "Copy its link from the list and send it to them.",
+        });
+      } else if (made.length > 1) {
+        toast.success(`${made.length} invites created`, { description: "Each person gets their link by email. You can also copy it from the list." });
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-2">
+      <Label htmlFor="team-invite-emails" className="text-sm font-medium">
+        Invite people
+      </Label>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          id="team-invite-emails"
+          className="min-w-48 flex-1"
+          placeholder="name@company.com, another@company.com"
+          value={emails}
+          onChange={(e) => setEmails(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && void invite()}
+        />
+        <Select value={choice} onValueChange={(v) => v && setChoice(v as AccessChoice)}>
+          <SelectTrigger className="w-32">
+            <SelectValue>{ACCESS_CHOICES.find((c) => c.value === choice)?.label}</SelectValue>
+          </SelectTrigger>
+          <SelectContent className="w-80">
+            {ACCESS_CHOICES.filter((c) => c.value !== "admin" || ownerView).map((c) => (
+              <SelectItem key={c.value} value={c.value}>
+                <RoleOption label={c.label} detail={c.detail} />
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button disabled={sending || parseEmails(emails).length === 0} onClick={() => void invite()}>
+          <UserPlus />
+          Invite
+        </Button>
+      </div>
+    </section>
+  );
+}

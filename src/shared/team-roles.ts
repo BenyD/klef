@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Who can do what in a team workspace (docs/SHARING_DESIGN.md, section 7).
 // Pure rules shared by the server, which enforces them, and the clients,

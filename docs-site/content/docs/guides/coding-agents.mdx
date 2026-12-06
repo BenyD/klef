@@ -1,0 +1,150 @@
+---
+title: Using Klef with Claude Code and Cursor
+description: Teach your coding agents to sync env files with klef setup, without a secret ever entering the conversation.
+---
+
+A coding agent can run the Klef CLI for you: pull the env files a repo needs, push one it changed, and settle a sync. It can do all that without seeing a single value, because no Klef command prints one.
+
+## Why this is safe to hand an agent
+
+- **No command prints a secret value.** There is no `klef get` and no `--print`. `pull` writes a file and reports a count. `push` reports how many lines changed. `diff` and `sync` name keys, never values. Errors are redacted on the way out as a backstop.
+- **The app can run without the agent reading the file.** `klef run -- <command>` puts the variables into the command's environment and replaces any secret value the command prints with `[klef:redacted]` before the agent sees it; `--from-vault` decrypts in memory, so the file need not be on disk at all. See [klef run](/docs/cli/run/).
+- **The agent never needs you to paste a secret.** When it needs values the env file lacks, it runs `klef ask NAME...` and waits while you fill them in on a Klef page it opens for you, which shows only those keys. The values go into the vault and the local file; the agent only learns that they are set. See [klef ask](/docs/cli/ask/).
+- **The agent cannot unlock on its own.** Unlocking a device takes you: approving `klef login` in the browser with your passkey or passphrase, or typing the passphrase into `klef unlock` at a terminal. The passphrase is never read from a flag, a pipe or an environment variable, so the process that started the CLI can neither supply it nor see it. When a device is locked, the CLI stops and says so, and the agent runs `klef login` for you to approve.
+- **Files land where `.klef.json` says.** `pull` and `push` refuse absolute paths and `../`, so an agent cannot be talked into writing plaintext somewhere else or uploading an arbitrary file.
+- **A token is not a secret.** The CLI's access token reaches ciphertext and names only.
+
+The agent orchestrates; a person unlocks each device, once.
+
+## Set up a repo
+
+Run setup in the repo, or paste the agent prompt from the app (below) and let the agent run it:
+
+```bash
+npx @klefsh/cli setup
+```
+
+Along with signing in, linking and pulling, setup offers to write instructions for your agents:
+
+| Agent | File | Written |
+| --- | --- | --- |
+| Claude Code | `.claude/skills/klef/SKILL.md` | By default |
+| Cursor | `.cursor/rules/klef.mdc` | By default |
+| Claude Code, always loaded | `CLAUDE.md` | When asked |
+| Other agents | `AGENTS.md` | When asked |
+
+The instructions tell the agent how this repo's env files are synced (status, sync, pull, push, unlock), how to use a value without reading it (`klef run`, whose output is redacted), how to read the CLI's `--json` errors, and that it must never read or print a secret value. Commit them with the repo so every later session starts out knowing.
+
+Choose the files with targets:
+
+```bash
+klef setup claude cursor       # the default pair
+klef setup claude-md agents    # add a block to CLAUDE.md and AGENTS.md
+klef setup all                 # all four
+klef setup claude --global     # the skill for every project, in ~/.claude
+```
+
+`--global` goes with `claude` or `claude-md` only (`~/.claude/skills/klef/SKILL.md` or a block in `~/.claude/CLAUDE.md`); Cursor rules and `AGENTS.md` are read per repository, so `klef setup --global` on its own is refused.
+
+Rerun setup any time to refresh them. In `CLAUDE.md` and `AGENTS.md`, which hold your own instructions too, setup only ever rewrites its own block between `<!-- klef:start ... -->` and `<!-- klef:end -->`. A `SKILL.md` or `klef.mdc` that klef did not write is left alone and reported as skipped.
+
+## Or install the Claude Code plugin
+
+To have the skill in every project without running setup in each, install
+Klef's Claude Code plugin:
+
+```
+/plugin install klef --marketplace BenyD/klef
+```
+
+On Claude Code older than 2.1.275, run `/plugin marketplace add BenyD/klef`
+first, then `/plugin install klef@klef`. The plugin carries the same
+instructions `klef setup claude` writes, always as `npx @klefsh/cli`, and adds
+`/klef:setup`, which signs in, links the repo and pulls its files. Repos still
+need linking once; the plugin only means the agent already knows the rules.
+
+## Or the Cursor plugin
+
+The same folder is a Cursor plugin, with the same two skills. Until it is
+listed in the Cursor marketplace, install it by copying `plugins/klef` from
+[the repository](https://github.com/BenyD/klef) to `~/.cursor/plugins/local/klef`
+and running **Developer: Reload Window**. Klef then appears under Customize,
+Plugins.
+
+## The agent prompt in the app
+
+Every file in the web app has **Copy agent prompt** in its toolbar. It copies a prompt for Claude Code or Cursor that:
+
+- runs `npx @klefsh/cli setup` for that file's workspace and project
+- asks for your approval before writing the skill and rule files
+- has you approve the sign-in in the browser, which also unlocks the CLI on that device
+- checks that the env file is gitignored
+- states the rule that secret values stay out of the transcript
+
+Every project has **Copy agent prompt** too, in its menu in the sidebar and on the projects page, and on the toast that confirms a new project. For a project that already holds files it is the same prompt. For a new, empty project the prompt has the agent:
+
+- list the repo's env files by path, without opening them, and check none is tracked by git
+- run setup for the project, which links those files by name, and `link --add` any deeper in the repo
+- show you `sync --dry-run`, and push them with `sync --yes` only once you say yes
+
+An agent can also make the project itself with `klef setup --create`. The installed instructions tell it to ask you first.
+
+Paste it into a session once per repo. The landing page at [klef.sh](https://klef.sh) has general prompts too.
+
+## A typical session
+
+1. If this device is not unlocked yet, the agent runs `klef login` and you approve it in the browser with **Approve and unlock**. You do this once per device; after it, no session needs you to unlock.
+2. The agent runs `klef status --json`: account, link, lock state and each file's sync state in one call, with the commands to run `next`.
+3. It runs `klef sync`, `klef pull` or `klef push` as the task needs, with `--json`. To start the app or run the tests, it uses `klef run -- <command>`, whose output is redacted.
+4. On a conflict, it reads the key names `sync` returned and asks you which side wins.
+5. To lock this device again, run `klef lock`.
+
+## How the CLI talks to an agent
+
+The CLI never waits on a prompt an agent cannot answer. It detects Claude Code, Cursor and other agents from the variables they set, and treats a run with no terminal the same way. Where it would need a person, it stops with an error code, an exit code and the command to run next:
+
+| Error code | Exit | What the agent does |
+| --- | --- | --- |
+| `locked`, `no_terminal` | 4 | Runs `klef login` and asks you to approve it in the browser (or to run `klef unlock` yourself), and waits |
+| `confirmation_required` | 2 | Says what will change, gets your yes in the chat, then runs the `next` command, which adds `--yes` |
+| `conflict` | 5 | Shows you the key names in `data` and lets you choose; `next` holds the pull and push that keep one side whole, and `klef sync --merge --dry-run` shows what merging by key would give each side. A key whose value differs on both sides is yours to settle, with `klef set NAME`, which prompts you and not the agent |
+| `not_signed_in`, `not_linked` | 3, 6 | Runs `klef setup`, which opens the browser for you to approve |
+| `timed_out` | 7 | `klef ask` waited and some values weren't saved. Those that were are written; the agent asks you how to go on, never for a value in chat |
+| `outdated` | 1 | The repo's `.klef.json` asks for a newer CLI; reruns the command as `npx @klefsh/cli@latest ...` |
+
+Nothing is written when a command stops this way. The full list of codes is in [JSON output and exit codes](/docs/cli/json/).
+
+## When the agent needs a value you haven't stored
+
+An agent that needs, say, a Stripe key the env file lacks should not ask you to paste it into the conversation. The instructions setup writes tell it to run:
+
+```bash
+klef ask STRIPE_SECRET_KEY --reason "Stripe test checkout" --json
+```
+
+A page opens in Klef in your browser with only the keys the agent asked for (several at once if it needs them), its reason, and where to get them if it said. Type the values and press Save; the rest of the file stays hidden and unchanged. The CLI sees the keys arrive in the vault, sets them in the local file too, and exits 0; the agent carries on with `klef run`. It needs the device unlocked, which the agent needs for `klef run --from-vault` anyway. See [klef ask](/docs/cli/ask/).
+
+## Using a value without reading it
+
+When a task needs a value, such as testing an API key or querying the database, the agent should run the command through Klef instead of opening the env file:
+
+```bash
+klef run --only ANTHROPIC_API_KEY -- node scripts/check-key.js
+klef run --only DATABASE_URL -- sh -c 'psql "$DATABASE_URL" -c "select 1"'
+```
+
+The command gets the variables in its environment, and the agent sees only the command's own output, with every value from the file replaced by `[klef:redacted]`. The instructions setup writes still tell the agent to prefer commands that report success or failure over ones that print a variable, and never to pass `--no-redact`. With `--from-vault` the values come straight from the vault, decrypted in memory, so nothing need be on disk. See [klef run](/docs/cli/run/).
+
+## What agents should not do
+
+Even with Klef, an env file on disk is plaintext. An agent that runs `cat .env.local` puts the values in its context, and so does an app that prints its own config when the agent runs it. The instructions setup writes tell it not to read the file and to use `klef run` instead, which masks values in the command's output and, with `--from-vault`, needs no file at all; keep both rules in your own prompts as well. Pull only when a tool reads `.env` itself and cannot take the environment.
+
+### What the safeguards cannot stop
+
+Klef keeps values out of an agent's way. It cannot stop an agent that is trying to get at them, because the agent runs as you:
+
+- **Redaction masks what a program prints by accident.** That covers a value as is, and its JSON-escaped, URL-encoded, base64 and hex forms, line by line for keys that span lines. A value that is reversed, split up, or folded into a larger encoded string still gets out, and so does anything printed with `--no-redact`.
+- **`diff` and `push` compare values.** An agent that writes a guessed value into the file can learn from them whether the guess is right.
+- **A remembered key, or a running `klef unlock`, opens the vault** for any program running as you. The remembered key lasts 30 days, and `klef unlock` locks after 15 minutes without use unless you choose longer.
+
+So treat an agent as you would a person with access to your terminal. Give it a machine or account without a remembered key (`klef login --no-remember`) when you don't trust it.

@@ -1,0 +1,217 @@
+---
+title: Changelog
+description: What has changed in Klef and its CLI, newest first.
+---
+
+Klef's web app deploys continuously from `main`; the CLI is versioned on npm as [`@klefsh/cli`](https://www.npmjs.com/package/@klefsh/cli). The full history is in the [repository](https://github.com/BenyD/klef/commits/main).
+
+## December 6, 2026
+
+- **Klef is free and fully open source.** Everything is now under AGPL-3.0-or-later: the server and web app, and the CLI and the encryption core from the next CLI release on. CLI releases already published under MIT stay MIT. Everything lives in one public repository, [github.com/BenyD/klef](https://github.com/BenyD/klef), where contributions come in as pull requests.
+- **No more payments.** There are no paid plans: every feature, teams included, is free on klef.sh for everyone, with no limit on workspaces or projects. Checkout, billing and paid self-hosting are gone.
+- **Self-hosting is free.** Clone the repository and deploy it to your own Cloudflare account with Wrangler. See [Self-hosting](/docs/guides/self-hosting/).
+
+## Unreleased
+
+- **Send a whole env file, or several keys.** Send file as a link in a file's toolbar, or Send on the rows you tick in its table, makes one link for those lines. The recipient sees the file's name with Copy and Download; the name is inside the encryption. The Sent list loads older links with Show more.
+- **More expiry choices for sends.** A send link can now last 15 minutes, 1 hour, 1 day, 3 days, 7 days or 30 days, picked with one click, and the dialog shows the exact time it stops working. The page a recipient opens says how many opens are left, when it expires and whether it needs a passphrase before they reveal it, tells them straight away if the link is already used, and keeps multi-line values on their lines.
+- **Copy agent prompt on every project.** Each project's menu, in the sidebar and on the projects page, and the toast after New project copy a prompt that has your coding agent set a repo up with that project.
+- **A sent secret survives a failed open.** If opening a send link fails (offline, too many tries, a server error), the link's key now stays in the address bar so it can be tried again, and a link cut short is refused before Reveal spends its one view.
+- **Signing in from the CLI rides out a lost answer.** The approved token can be collected again for two minutes, so a dropped reply no longer leaves `klef login` waiting until the code expires.
+- **Accepting an invite twice is fine.** If the answer to an accept was lost, accepting again says you are in, rather than that the invite was used.
+- **Cursor plugin.** The Claude Code plugin's folder is also a Cursor plugin, with the same skills.
+- **Claude Code plugin.** `/plugin install klef --marketplace BenyD/klef` gives Claude Code the Klef skill in every project, plus `/klef:setup`. See [Using Klef with Claude Code and Cursor](/docs/guides/coding-agents/).
+- **Anonymous analytics and error tracking.** klef.sh now sends PostHog page views and errors, plus clicks, page load speed and session recordings on the public pages only, these docs included. Nothing inside the vault is recorded, app addresses are reduced to `/:app`, send links send nothing, and nothing is stored on your device for it. Events go through klef.sh, which passes on neither your IP address nor your cookies. See the [privacy policy](https://klef.sh/privacy).
+- **Passkey autofill.** The sign-in page offers saved passkeys in its email field, and 1Password or iCloud Keychain can sign you in from their own window instead of waiting for a click.
+- **Stays unlocked for a working day.** The browser's auto-lock now defaults to 8 hours instead of 15 minutes; pick a shorter one in Settings, Security, Vault. The CLI agent keeps its 15 minutes. Without a passkey that unlocks, the app suggests adding one.
+- **One touch to sign in and unlock.** Signing in with a passkey that unlocks your vault now opens the vault in the same touch, and adding a passkey asks right away whether it should unlock too. See [Passphrase, passkeys and recovery key](/docs/concepts/unlocking/).
+- **Teams.** Share a workspace with your team: invite people by link, give them Developer, Read only or Admin access, and each person opens only the environments their access covers, enforced by who holds which key. Removing someone rotates the keys they held. See [Teams](/docs/guides/teams/).
+- **No silent overwrites.** Saving a file someone else saved since you opened it warns you instead of replacing their version unseen: the web app keeps your changes and offers to save anyway. The CLI does the same from 0.10.0.
+- **Send a secret once.** A link that opens one value, once, in any browser and with no account, encrypted in your browser under a key that lives only in the link. Pick an expiry, how many opens, and an optional passphrase; revoke it any time. From the account menu, or the send button on a row of a file. See [Sending a secret once](/docs/guides/sends/).
+- **The CLI and the encryption core are now MIT.** [github.com/BenyD/klef](https://github.com/BenyD/klef) held only the CLI and the core it encrypts with, under MIT, while the server and web app were not published. Everything published before, up to the `monorepo-final` tag and every CLI release before the first MIT one, stays AGPL-3.0. Since December 6, 2026 everything is AGPL-3.0-or-later (see above).
+
+## CLI 0.13.0
+
+Published to npm as `@klefsh/cli@0.13.0`:
+
+- **Find keys that are stale on Vercel.** `klef audit vercel --vault` lists keys whose value changed in the vault after Vercel's copy was last set, such as a rotated API key Vercel still holds the old copy of. It compares dates, not values, so it works for Sensitive variables too, and needs the device unlocked. See [Auditing](/docs/guides/audit/#values-that-changed-in-the-vault).
+- **Git worktrees are linked.** In a git worktree with no `.klef.json` of its own, the CLI uses the main checkout's, so `status`, `run`, `pull` and the rest work there without setup. Env files stay in the worktree; `klef pull` or `sync` brings them in. `status` says where the link came from.
+- **Agents ask for keys on a page of their own.** `klef ask` now opens a page that shows only the keys the agent asked for, with its reason and the project and file they go into, instead of the whole file. Ask for up to 10 keys at once (`klef ask A B C`), add `--from <https link>` for a "Get it from" link, and wait up to an hour with `--timeout`. Leave a key empty to skip it; keys that arrive are written even if time runs out, and the error says which are missing.
+
+## CLI 0.12.0
+
+Published to npm as `@klefsh/cli@0.12.0`:
+
+- **`klef setup --create` makes the project.** It adds an empty project named after the directory (or `--project`), in the one workspace you can add projects to (or `--workspace`), and links it. A project by that name already there is linked instead. Only a name goes to the server.
+- **`klef setup` links an empty project.** A project with no files yet is offered in the menu, marked `(no files yet)`, and links the env files in the directory by name. `klef sync` then creates them in the vault, encrypted on your machine. Setup no longer tries to pull a file the vault does not have.
+- **Agents create projects only with a yes.** The installed Claude Code skill and Cursor rule tell an agent to ask before `--create`, and before the first sync pushes anything.
+
+## CLI 0.11.8
+
+Published to npm as `@klefsh/cli@0.11.8`:
+
+- **Told when a newer klef is out.** At most once a day, after a command, klef checks npm and says when there is a newer version and how to get it, like Homebrew does. Never under `--json`, `--quiet`, an agent or without a terminal; `KLEF_NO_UPDATE_CHECK=1` turns it off.
+- Fixes to the commands for the paid self-hosted server, since removed (see December 6, 2026).
+
+## CLI 0.11.7
+
+Published to npm as `@klefsh/cli@0.11.7`:
+
+- **`klef doctor`.** Prints what a bug report needs (versions, OS, the server and whether it answers, where the token and vault key are kept, the link) and never a value, token or key, so it is safe to paste publicly. It runs even when the repo asks for a newer CLI. See [klef doctor](/docs/cli/commands/#klef-doctor).
+- **Unexpected errors say how to report them**, with `klef doctor` and the bug report form.
+- Fixes to the commands for the paid self-hosted server, since removed (see December 6, 2026).
+
+## CLI 0.11.6
+
+Published to npm as `@klefsh/cli@0.11.6`:
+
+- Fixes to the commands for the paid self-hosted server, since removed (see December 6, 2026).
+
+## CLI 0.11.5
+
+Published to npm as `@klefsh/cli@0.11.5`:
+
+- **The agent instructions say which file `klef run` loads.** It is the linked one (`file` in `.klef.json`) unless `--file` names another, and an agent now checks with the user before a run that uses production values or changes data, such as a migration.
+
+## CLI 0.11.4
+
+Published to npm as `@klefsh/cli@0.11.4`:
+
+- **Exit 2 says it covers a choice too.** `klef help exit-codes` and the agent instructions now say exit 2 is a yes (`confirmation_required`) or a choice (`choice_required`), and to act on `error.code`. The instructions for `not_linked` point to the linking steps instead of repeating them.
+
+## CLI 0.11.3
+
+Published to npm as `@klefsh/cli@0.11.3`:
+
+- **A project choice has its own error code.** When `setup` needs the user to pick a project, it now stops with `choice_required` (exit 2) and the options in `data.choices`, instead of `confirmation_required`, whose `next` adds `--yes`. An agent no longer treats a choice as a yes.
+- **`klef status` says to unlock whenever the device is locked,** even when every file is in sync: pull, push and run need the key either way.
+- **`klef status` stops suggesting `setup` where there is nothing to link.** In a directory with no `.klef.json`, it lists the env files it finds as `localEnvFiles`, and suggests `setup` only when there is at least one.
+- **`.dev.vars` and `.prod.vars` count as env files,** for `scan` and `status`. They are Wrangler's.
+
+## CLI 0.11.2
+
+Published to npm as `@klefsh/cli@0.11.2`:
+
+- **A confirmation says what it would change.** When `setup`, `push`, `sync` or `restore` stop with `confirmation_required` under `--json`, `data` now holds the plan: the files and what happens to each, names and counts only. An agent can show the user exactly what a yes does.
+- **Clearer agent instructions.** A lone `.env.example` is not something to sync, `not_linked` follows the linking steps instead of a bare `setup`, `setup <targets>` is spelled out as writing only instruction files, and a missing project points the user to New project in the web app.
+
+## CLI 0.11.1
+
+Published to npm as `@klefsh/cli@0.11.1`:
+
+- **Agent instructions cover the edges.** The skill and rules `klef setup` writes now say what to do when a repo has no env files at all (nothing to sync, don't create one), how to link the right project (`klef list` first, never guess, ask before a new one), that only existing env files belong in the vault, and to ask one question when "get my env into Klef" is ambiguous.
+- **`klef setup` no longer links an agent's repo to your only project by default.** With one project in the vault, an agent's `setup` links it only when the repo is named after it; otherwise it stops with the choice for the user, as it does with several projects. Run by a person, it still links the one project.
+- **`klef status` puts `login` before `setup` on a locked device.** Setup links a locked device but stops before its pull, so an agent following `next` now unlocks first.
+- **Cursor loads the Klef rule.** The skill and the Cursor rule `klef setup` writes quote their description; unquoted, its `: ` made Cursor skip the file.
+- **Env files written on Windows, and multi-line values.** Files with CRLF line endings now read as their keys everywhere: `klef run` loads them, `klef set` edits in place instead of adding a duplicate, and the table shows their rows. A quoted value over several lines, such as a PEM key, is one value: `sync --merge` compares and carries it whole instead of reverting a rotated key, no line inside it is read or printed as a key, and deleting it removes every line. A leading byte order mark is kept, and a recovery key with extra characters is refused.
+
+## CLI 0.11.0
+
+Published to npm as `@klefsh/cli@0.11.0`:
+
+- **The remembered vault key expires after 30 days.** After that, the next command asks for the passphrase once and remembers a fresh key. A key remembered by an earlier version has no date, so it is asked for once after upgrading. A copy taken from the keychain or the key file stops working on the same day.
+- **`klef run` masks encoded values too.** Besides each value as is, its JSON-escaped, URL-encoded, base64 and hex forms are masked, and a value that spans lines, such as a private key, is masked line by line.
+- **`klef logout` locks a running `klef unlock`,** instead of leaving the vault open in memory.
+- **`klef audit --exit-code` exits 1 when a platform couldn't be checked,** for example when `gh` is signed out. Before, it exited 0, which read as a pass in CI.
+- **Requests time out after 30 seconds** instead of hanging, and `klef login` keeps waiting through a dropped connection rather than failing.
+- **Documented the limits that remain**, in the [coding agents guide](/docs/guides/coding-agents/#what-the-safeguards-cannot-stop) and the [security page](/docs/security/): what redaction can't catch, and what a remembered key or a running unlock lets any of your programs do.
+
+## CLI 0.10.1
+
+Published to npm as `@klefsh/cli@0.10.1`. Fixes from an audit of how the CLI handles env files and credentials:
+
+- **`pull` no longer overwrites local edits.** If a file has edits that aren't in the vault, `pull` writes nothing and exits with `conflict`. `klef sync` merges them, and `pull --force` replaces them.
+- **Env files are written whole or not at all.** Each one goes to a new 0600 file that then replaces the old one, so an interrupted write never leaves half a file, and the plaintext is never readable under the old file's mode.
+- **Symlinks are refused.** `pull`, `sync`, `set`, `ask` and `recover` won't write through a symlinked file, or into a folder that leads outside the directory, so a cloned repo can't redirect secrets into your home directory.
+- **An edit made while `push` asks stays unpushed.** `push` and `sync` record the file as it was read, so an edit saved while "Push?" waits isn't marked as synced, and a later `pull` won't replace it.
+- **Files that aren't UTF-8 are refused** instead of being uploaded with their odd bytes replaced.
+- **`set` no longer starts from an empty file** when reading the existing one fails.
+- **`audit` and `setup` run `wrangler`, `gh` and `vercel` from your PATH only,** never a copy committed in the repository's `node_modules`.
+- **Each server gets its own access token,** so pointing `KLEF_API_URL` at another server never sends your klef.sh token there. `KLEF_API_URL` must use https, except for localhost.
+- **`KLEF_TOKEN` is no longer passed** to the programs `klef run` and `klef audit` start.
+
+## CLI 0.10.0
+
+Published to npm as `@klefsh/cli@0.10.0`:
+
+- **The CLI works with team projects.** `pull`, `push`, `sync`, `run`, `ask` and `recover` read and save team files with the team's keys, opened locally or inside the unlock agent. Environments outside your access say `no_access` (a new error code, exit 3), and `sync` leaves them alone. `klef list` marks teams, read-only files and files you cannot open. `klef link` links only files you can open. See [Teams](/docs/guides/teams/#the-cli-and-coding-agents).
+- **`klef push` and `klef sync` do not overwrite a save they did not see.** `push` warns when the vault changed since this machine last synced the file (`vault_changed` in `--json` warnings), and if someone saves while a push or sync is writing, it stops with `conflict` (exit 5) and writes nothing. See [Teams](/docs/guides/teams/#two-people-editing-at-once).
+
+## CLI 0.9.0
+
+Published to npm as `@klefsh/cli@0.9.0`:
+
+- Commands to set up, update and check a paid self-hosted server, with a once-a-day notice of new versions. Since removed: self-hosting is now free (see December 6, 2026).
+
+## CLI 0.8.0
+
+Published to npm as `@klefsh/cli@0.8.0`:
+
+- **`klef ask NAME`: your agent asks, you answer in Klef.** A coding agent that needs a secret it doesn't have runs `klef ask STRIPE_SECRET_KEY --reason "..."` instead of asking you to paste the key into chat. klef opens that env file in the web app with the key ready to fill in and the reason above it; you type the value and save, and once the vault has it klef sets that key in the local file too. The agent never sees it. If nothing is saved in time it exits 7. The instructions `klef setup` writes now tell agents to use it. See [klef ask](/docs/cli/ask/).
+- **`klef login` only reports a keychain save it can read back.** It used to say "Token stored in your OS keychain" as soon as the write returned; if the token then wasn't there, every later command said "Not signed in". It now reads the token back and, if that fails, keeps it in a private file (0600) and says so.
+- The agent instructions `klef setup` writes, and its `locked` hint, say to approve sign-in with **Approve and unlock**, matching the approval page.
+
+## CLI 0.7.1
+
+Published to npm as `@klefsh/cli@0.7.1`. The same CLI as 0.7.0, republished after the repository's history was rewritten, so its npm provenance points at a commit that exists in [github.com/BenyD/klef](https://github.com/BenyD/klef). Upgrade at your convenience; nothing changes in how it works.
+
+## CLI 0.7.0
+
+Published to npm as `@klefsh/cli@0.7.0`, the first release under MIT, built and published from [github.com/BenyD/klef](https://github.com/BenyD/klef) with npm provenance:
+
+- **Tidier access tokens.** `klef login` names its token after the machine ("macOS on work-laptop") instead of the one-time code, and existing "CLI (XXXX-XXXX)" tokens are renamed the same way. `klef logout` now revokes its token instead of leaving it live. Settings lists tokens by last use with their creation date, lets you rename one, marks those unused for 90 days, and can revoke them all at once.
+- **Sign in once, unlocked.** Approving `klef login` in the browser can also unlock the CLI: the page asks for your passkey or passphrase and sends the vault key sealed to that terminal, end to end. The CLI keeps it in the OS keychain, so pull, push, sync, diff and restore never ask for the passphrase on that device, in your terminal or in a coding agent. `klef unlock` does the same from a terminal; `klef lock` and `klef logout` forget the key; `klef login --no-remember` keeps none. `klef status` says how the vault is unlocked.
+- **`klef run`.** `klef run [--file X] [--all] [--only KEY,KEY] [--from-vault] -- <command>` runs a command with an env file's variables in its environment, so an agent can use a value without opening the file; `--from-vault` decrypts in memory, so nothing need be on disk. The command's output comes back with every value replaced by `[klef:redacted]`, so a key an app logs never reaches the terminal or a coding agent; `--no-redact` passes it through, with a warning. The exit code is the command's own, and `--json` reports it with the redaction count. The instructions `klef setup` writes now point agents at it.
+- `klef sync --merge`: settles a conflict key by key instead of keeping one side whole. First sync on a machine: each side gains the keys only the other has. After that: three-way against the last-synced version, so deleted keys stay deleted. Stops only on keys whose values differ.
+- `klef set NAME`: sets one variable in the local file, the value typed at the terminal with echo off, never on the command line.
+- `klef recover NAME --from <version>` and `klef list --versions`: bring one key back from an earlier vault version.
+- **A sharper `klef audit`.** GitHub secrets are compared with what `.github/workflows` references: referenced but not set, and set but never referenced. Every Worker in the repo is audited against its own secrets. An environment with nothing set is one "unused environment" line. `.klef.json` can map a scope to its file under `audit`. `klef setup` ends with the same check as counts.
+- `klef setup` ends with each file's state and what to run next, instead of "Every file is already here".
+- `minVersion` in `.klef.json`, written by `link` and `setup`: an older CLI refuses with `outdated` and points at `npx @klefsh/cli@latest`. No network call.
+- `sync --dry-run` and `diff` are read-only answers: a conflict exits 0 unless `--exit-code`.
+- `klef scan` lists env files `.klef.json` does not cover; `klef link --add <path>` adds one.
+- `diff` reports commented-out `# KEY=` lines as declared, unset.
+
+## CLI 0.6.0
+
+Published to npm as `@klefsh/cli@0.6.0`:
+
+- `klef setup`: sign in, link, write agent instructions for Claude Code and Cursor, unlock and pull, in one rerunnable command.
+- `klef sync`: push or pull each linked file, whichever side changed, and stop on conflicts.
+- `klef diff`: compare local files with the vault by key name.
+- `klef restore`: pull every linked checkout under a directory on a new machine.
+- `klef audit`: compare key names with Vercel, GitHub Actions and Cloudflare Workers, read-only.
+- `klef unlock` and `klef lock`: one passphrase for a run of commands, held by a background agent; `--for` keeps it for up to 7 days of idle time.
+- `pull --all` and `push --all`: every file listed in `.klef.json`.
+- `link` records `.env.local` and `.env.production` when the project has them.
+- Conventional output and input for every command: `--json` everywhere, as one object with a fixed error code and runnable `next` commands; stable exit codes; per-command help with examples (`klef help <command>`); unknown commands and flags rejected with a suggestion; colour that respects `NO_COLOR`; `-q`, `-y`, `--no-input` and `-C`; shell completion; and no prompt where nobody can answer it. `klef status` reports each file's sync state without the passphrase. The JSON of `status`, `list` and `audit` moved into the envelope's `data`.
+
+## October 2026
+
+- Environments worked out from file names, in the app and the CLI. Labels show only when they add something.
+- A redesigned app: one sidebar for navigation, a new dark theme, a command menu with search, and file tabs.
+- Sign-in lasts 30 days. "Keep unlocked for 7 days" is an opt-in on the unlock screen, with longer auto-lock choices (8 hours, 1 day, 7 days).
+- Agent prompts for Claude Code and Cursor in the app and on the landing page.
+- A rebuilt landing page and security page.
+
+## September 2026
+
+- CLI 0.5.0: `klef list --json`, a read-only listing for agents and scripts.
+- A fix for Google sign-in.
+
+## August 2026
+
+- Access tokens for the CLI, in Settings.
+- CLI 0.3.0: the first published `@klefsh/cli`, with `login`, `link` and `pull`.
+- CLI 0.4.0: `klef push`, and browser sign-in for `klef login`, with the token sealed until the CLI collects it.
+
+## July 2026
+
+- Compare environments, including values that differ.
+- Version history with diffs between any two versions.
+- Any config format, not only dotenv.
+- Move projects between workspaces; workspace and project icons from a website.
+- Unlock with a passkey (WebAuthn PRF), with readable default names for passkeys.
+- Sign-in with Google and GitHub only, plus passkeys.
+- Recovery key management and passphrase reset with the recovery key.
+- The ember rebrand.

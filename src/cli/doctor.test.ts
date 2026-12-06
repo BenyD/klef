@@ -24,13 +24,8 @@ afterEach(async () => {
 const TOKEN = "klef_pat_doctor_must_never_print_this_0123456789";
 
 describe("klef doctor", () => {
-  it("reports versions, setup and links, and never a token or a licence key", async () => {
+  it("reports versions, setup and links, and never a token", async () => {
     const config = path.join(dir, "config");
-    await mkdir(path.join(config, "kit"), { recursive: true });
-    await writeFile(
-      path.join(config, "kit", "acme.json"),
-      JSON.stringify({ workerName: "acme", instanceId: "lki_secretish", databaseId: "db", url: "https://acme.workers.dev", version: "1.0.0" }),
-    );
     await writeFile(path.join(cwd, ".klef.json"), JSON.stringify({ workspace: "Personal", project: "api", file: ".env.local" }));
     const env = { KLEF_CONFIG_DIR: config, KLEF_TOKEN: TOKEN, KLEF_API_URL: "http://127.0.0.1:9", KLEF_NO_KEYCHAIN: "1" };
 
@@ -40,11 +35,9 @@ describe("klef doctor", () => {
       tokenStore: "environment",
       server: { url: "http://127.0.0.1:9", reachable: false },
       project: { workspace: "Personal", project: "api", file: ".env.local" },
-      kits: [{ workerName: "acme", version: "1.0.0", deployed: true }],
     });
     const text = JSON.stringify(report);
     expect(text).not.toContain(TOKEN);
-    expect(text).not.toContain("lki_secretish");
   });
 
   it("says plainly when the server address is not one it will use", async () => {

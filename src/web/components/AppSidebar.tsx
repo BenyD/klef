@@ -1,0 +1,528 @@
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Bot,
+  ChevronRight,
+  Columns3,
+  FilePlus2,
+  FolderInput,
+  KeyRound,
+  Layers,
+  LayoutGrid,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { cn } from "../lib/utils.ts";
+import {
+  type EnvFileNode,
+  type Environment,
+  type ProjectNode,
+} from "../../shared/api-types.ts";
+import { envTag, environmentChoices } from "../lib/env-meta.ts";
+import { isMacPlatform } from "../lib/auto-lock.ts";
+import { ProjectIcon } from "./ProjectIcon.tsx";
+import { ProjectTreeSkeleton } from "./skeletons.tsx";
+import { readLayoutHint, rememberLayout, treeHint } from "../lib/layout-hint.ts";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from "./ui/context-menu.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu.tsx";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupAction,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  useSidebar,
+} from "./ui/sidebar.tsx";
+
+interface AppSidebarProps {
+  /** Tree still loading; skeleton rows in the shape last seen here. */
+  loading?: boolean;
+  /** Workspace switcher, rendered at the top. */
+  header: ReactNode;
+  /** Account, lock and theme controls, pinned to the bottom. */
+  footer: ReactNode;
+  projects: ProjectNode[];
+  selectedFileId: string | null;
+  /** True on the workspace overview (no file open). */
+  overviewActive: boolean;
+  /** Moving is only offered when there is another workspace to move to. */
+  canMoveProjects: boolean;
+  /** The workspace is a team: a file with versions keeps its environment there. */
+  teamFiles?: boolean;
+  /**
+   * False for a team member who is not an admin: they use projects but do
+   * not reshape them, so project and file management is not offered.
+   */
+  canManage?: boolean;
+  onShowOverview: () => void;
+  onOpenPalette: () => void;
+  onSearchKeys: () => void;
+  onSelectFile: (project: ProjectNode, file: EnvFileNode) => void;
+  onNewProject: () => void;
+  onNewFile: (project: ProjectNode) => void;
+  onRenameFile: (file: EnvFileNode) => void;
+  onDeleteFile: (file: EnvFileNode) => void;
+  onSetEnvironment: (file: EnvFileNode, env: Environment | null) => void;
+  /** Opens the dialog for typing a custom environment label. */
+  onCustomEnvironment: (file: EnvFileNode) => void;
+  onEditProject: (project: ProjectNode) => void;
+  onMoveProject: (project: ProjectNode) => void;
+  onCompareEnvironments: (project: ProjectNode) => void;
+  onDeleteProject: (project: ProjectNode) => void;
+  /** Copies a prompt that has a coding agent set a repo up with the project. */
+  onCopyAgentPrompt: (project: ProjectNode) => void;
+}
+
+// Which projects are expanded survives reloads on this device. Storage can be
+// unavailable (private mode, tests); the tree then just starts collapsed.
+const EXPANDED_KEY = "klef-sidebar-expanded";
+
+function readExpanded(): Set<string> {
+  try {
+    const raw = localStorage.getItem(EXPANDED_KEY);
+    const ids: unknown = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(ids) ? ids.filter((x) => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeExpanded(ids: ReadonlySet<string>) {
+  try {
+    localStorage.setItem(EXPANDED_KEY, JSON.stringify([...ids]));
+  } catch {
+    // Still holds for this session via state.
+  }
+}
+
+/**
+ * The one navigation surface (Linear-style): workspace switcher, search, the
+ * overview, and every project as a collapsible row with its files beneath.
+ * The content header only shows where you are; moving around happens here.
+ * On phones the same tree opens as a sheet.
+ */
+export function AppSidebar({
+  loading = false,
+  header,
+  footer,
+  projects,
+  selectedFileId,
+  overviewActive,
+  canMoveProjects,
+  teamFiles = false,
+  canManage = true,
+  onShowOverview,
+  onOpenPalette,
+  onSearchKeys,
+  onSelectFile,
+  onNewProject,
+  onNewFile,
+  onRenameFile,
+  onDeleteFile,
+  onSetEnvironment,
+  onCustomEnvironment,
+  onEditProject,
+  onMoveProject,
+  onCompareEnvironments,
+  onDeleteProject,
+  onCopyAgentPrompt,
+}: AppSidebarProps) {
+  const { setOpenMobile } = useSidebar();
+  const [expanded, setExpanded] = useState<Set<string>>(readExpanded);
+  const [hint] = useState(readLayoutHint);
+
+  // Remember the tree's shape for the next load's skeleton.
+  useEffect(() => {
+    if (!loading) rememberLayout(treeHint(projects, expanded));
+  }, [loading, projects, expanded]);
+
+  // Opening a file from anywhere (palette, tabs, overview) reveals it here.
+  const selectedProjectId = selectedFileId
+    ? (projects.find((p) => p.files.some((f) => f.id === selectedFileId))?.id ??
+      null)
+    : null;
+  useEffect(() => {
+    if (!selectedProjectId) return;
+    setExpanded((prev) => {
+      if (prev.has(selectedProjectId)) return prev;
+      const next = new Set(prev).add(selectedProjectId);
+      writeExpanded(next);
+      return next;
+    });
+  }, [selectedProjectId]);
+
+  function toggle(id: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      writeExpanded(next);
+      return next;
+    });
+  }
+
+  // On mobile the sidebar is a sheet; close it once a choice is made.
+  function act(fn: () => void) {
+    fn();
+    setOpenMobile(false);
+  }
+
+  return (
+    <Sidebar variant="inset" collapsible="offcanvas">
+      <SidebarHeader className="gap-2 pb-1">
+        {header}
+        {/* Styled as a search field, not a nav row: it opens the command
+            menu, which is where searching happens. */}
+        <button
+          type="button"
+          onClick={() => act(onOpenPalette)}
+          className="bg-background text-muted-foreground hover:text-foreground hover:border-foreground/20 focus-ring flex h-8 w-full items-center gap-2 rounded-md border px-2 text-sm shadow-raised transition-interactive"
+        >
+          <Search className="size-3.5 shrink-0" />
+          <span>Search</span>
+          <span className="ml-auto text-xs tracking-wide max-sm:hidden">
+            {isMacPlatform() ? "⌘K" : "Ctrl K"}
+          </span>
+        </button>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              isActive={overviewActive}
+              onClick={() => act(onShowOverview)}
+            >
+              <LayoutGrid />
+              <span>All projects</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={() => act(onSearchKeys)}>
+              <KeyRound />
+              <span>Find a key</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarContent>
+        {/* 12px between the fixed navigation above and the tree: enough to
+            read as a new section without a rule. */}
+        <SidebarGroup className="pt-3">
+          <SidebarGroupLabel>Projects</SidebarGroupLabel>
+          {canManage && (
+            <SidebarGroupAction
+              // Centred on the label, which the group's pt-3 moved down.
+              className="top-4"
+              aria-label="New project"
+              title="New project"
+              onClick={() => act(onNewProject)}
+            >
+              <Plus />
+            </SidebarGroupAction>
+          )}
+          <SidebarGroupContent>
+            <SidebarMenu aria-busy={loading || undefined}>
+              {loading
+                ? <ProjectTreeSkeleton hint={hint} />
+                : projects.map((project) => {
+                    const open = expanded.has(project.id);
+                    return (
+                      <SidebarMenuItem key={project.id}>
+                        <SidebarMenuButton
+                          aria-expanded={open}
+                          onClick={() => toggle(project.id)}
+                          className="group/project"
+                        >
+                          <span className="relative flex size-4 shrink-0 items-center justify-center">
+                            <span className="flex group-hover/project:opacity-0 group-focus-visible/project:opacity-0">
+                              <ProjectIcon project={project} size="sm" />
+                            </span>
+                            <ChevronRight
+                              className={cn(
+                                "text-muted-foreground absolute opacity-0 transition-[rotate] duration-(--duration-fast) group-hover/project:opacity-100 group-focus-visible/project:opacity-100",
+                                open && "rotate-90",
+                              )}
+                            />
+                          </span>
+                          <span className="truncate">{project.name}</span>
+                        </SidebarMenuButton>
+                        <ProjectMenu
+                          project={project}
+                          canManage={canManage}
+                          canMove={canMoveProjects}
+                          onNewFile={() => act(() => onNewFile(project))}
+                          onEdit={() => act(() => onEditProject(project))}
+                          onMove={() => act(() => onMoveProject(project))}
+                          onCompare={() =>
+                            act(() => onCompareEnvironments(project))
+                          }
+                          onDelete={() => act(() => onDeleteProject(project))}
+                          onCopyAgentPrompt={() => act(() => onCopyAgentPrompt(project))}
+                        />
+                        {open && (
+                          <SidebarMenuSub>
+                            {project.files.map((file) => (
+                              <SidebarMenuSubItem key={file.id}>
+                                {/* Right-click manages the file in place;
+                                    the row itself just opens it. */}
+                                <ContextMenu>
+                                  <ContextMenuTrigger
+                                    render={
+                                      <SidebarMenuSubButton
+                                        render={<button type="button" />}
+                                        isActive={file.id === selectedFileId}
+                                        className="w-full font-mono text-xs"
+                                        onClick={() =>
+                                          act(() => onSelectFile(project, file))
+                                        }
+                                      />
+                                    }
+                                  >
+                                    <span className="truncate">
+                                      {file.name}
+                                    </span>
+                                    {/* Only when the name doesn't already say
+                                        it: .env.production needs no tag. */}
+                                    {envTag(file.name, file.environment) && (
+                                      <span className="text-muted-foreground ml-auto shrink-0 font-sans text-xs">
+                                        {envTag(file.name, file.environment)}
+                                      </span>
+                                    )}
+                                  </ContextMenuTrigger>
+                                  {canManage && <ContextMenuContent className="min-w-44">
+                                    <ContextMenuItem
+                                      onClick={() =>
+                                        act(() => onRenameFile(file))
+                                      }
+                                    >
+                                      <Pencil />
+                                      Rename
+                                    </ContextMenuItem>
+                                    <EnvironmentSubmenu
+                                      file={file}
+                                      locked={teamFiles && file.currentVersionId !== null}
+                                      onSet={(env) => onSetEnvironment(file, env)}
+                                      onCustom={() =>
+                                        act(() => onCustomEnvironment(file))
+                                      }
+                                    />
+                                    <ContextMenuSeparator />
+                                    <ContextMenuItem
+                                      variant="destructive"
+                                      onClick={() =>
+                                        act(() => onDeleteFile(file))
+                                      }
+                                    >
+                                      <Trash2 />
+                                      Delete
+                                    </ContextMenuItem>
+                                  </ContextMenuContent>}
+                                </ContextMenu>
+                              </SidebarMenuSubItem>
+                            ))}
+                            {/* Only an empty project gets a row for it: under
+                                every project it was noise, and the project's
+                                ⋯ menu already has New file. */}
+                            {project.files.length === 0 && (
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton
+                                  render={<button type="button" />}
+                                  className="text-muted-foreground w-full text-xs"
+                                  onClick={() => act(() => onNewFile(project))}
+                                >
+                                  <Plus className="text-muted-foreground! size-3.5!" />
+                                  <span>Add a file</span>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            )}
+                          </SidebarMenuSub>
+                        )}
+                      </SidebarMenuItem>
+                    );
+                  })}
+              {!loading && projects.length === 0 && canManage && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="text-muted-foreground"
+                    onClick={() => act(onNewProject)}
+                  >
+                    <Plus />
+                    <span>New project</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="flex-row items-center gap-2">
+        {footer}
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+// The file menu's Environment submenu: the trigger says what the file
+// stands for, and the submenu has one check on it (see environmentChoices).
+// A team file with versions keeps its environment: each one has its own
+// key, and moving a file's history between keys is not built yet.
+function EnvironmentSubmenu({
+  file,
+  locked,
+  onSet,
+  onCustom,
+}: {
+  file: EnvFileNode;
+  locked: boolean;
+  onSet: (env: Environment | null) => void;
+  onCustom: () => void;
+}) {
+  const { current, choices, custom } = environmentChoices(file.name, file.environment);
+  // Radio items keep the check in one column; "from name" sits in its own.
+  const checkedKey = custom ? `custom:${custom}` : (choices.find((c) => c.checked)?.label ?? "");
+  return (
+    <ContextMenuSub>
+      <ContextMenuSubTrigger className="[&>svg:last-child]:ml-0">
+        <Layers />
+        Environment
+        <span className="text-muted-foreground ml-auto pl-4 text-xs">{current ?? "None"}</span>
+      </ContextMenuSubTrigger>
+      <ContextMenuSubContent className="min-w-48">
+        {locked ? (
+          // Said in place: a disabled row would give no reason.
+          <ContextMenuItem disabled className="max-w-60 text-xs text-pretty data-disabled:opacity-100">
+            <span className="text-muted-foreground">A team file keeps its environment once it has versions.</span>
+          </ContextMenuItem>
+        ) : (
+          <>
+            <ContextMenuRadioGroup
+              value={checkedKey}
+              onValueChange={(key) => {
+                const choice = choices.find((c) => c.label === key);
+                if (choice) onSet(choice.value as Environment | null);
+              }}
+            >
+              {choices.map((c) => (
+                <ContextMenuRadioItem key={c.label} value={c.label}>
+                  {c.label}
+                  {c.fromName && <span className="text-muted-foreground ml-auto pl-4 text-xs">from name</span>}
+                </ContextMenuRadioItem>
+              ))}
+              {custom && <ContextMenuRadioItem value={`custom:${custom}`}>{custom}</ContextMenuRadioItem>}
+            </ContextMenuRadioGroup>
+            <ContextMenuSeparator />
+            <ContextMenuItem onClick={onCustom}>Custom…</ContextMenuItem>
+          </>
+        )}
+      </ContextMenuSubContent>
+    </ContextMenuSub>
+  );
+}
+
+// Without canManage (a member who is not an admin) the menu keeps Compare,
+// which reads, and Move when allowed; the rest changes the project.
+function ProjectMenu({
+  project,
+  canManage,
+  canMove,
+  onNewFile,
+  onEdit,
+  onMove,
+  onCompare,
+  onDelete,
+  onCopyAgentPrompt,
+}: {
+  project: ProjectNode;
+  canManage: boolean;
+  canMove: boolean;
+  onNewFile: () => void;
+  onEdit: () => void;
+  onMove: () => void;
+  onCompare: () => void;
+  onDelete: () => void;
+  onCopyAgentPrompt: () => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <SidebarMenuAction
+            showOnHover
+            aria-label={`Actions for ${project.name}`}
+          />
+        }
+      >
+        <MoreHorizontal />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="right"
+        align="start"
+        className="min-w-52 whitespace-nowrap"
+      >
+        {canManage && (
+          <DropdownMenuItem onClick={onNewFile}>
+            <FilePlus2 />
+            New file
+          </DropdownMenuItem>
+        )}
+        {canManage && (
+          <DropdownMenuItem onClick={onEdit}>
+            <Pencil />
+            Edit project
+          </DropdownMenuItem>
+        )}
+        {canMove && (
+          <DropdownMenuItem onClick={onMove}>
+            <FolderInput />
+            Move to workspace
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onClick={onCompare}>
+          <Columns3 />
+          Compare environments
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onCopyAgentPrompt}>
+          <Bot />
+          Copy agent prompt
+        </DropdownMenuItem>
+        {canManage && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={onDelete}>
+              <Trash2 />
+              Delete project
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

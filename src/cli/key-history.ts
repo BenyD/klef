@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // When each key last changed in a vault file, worked out from its saved
 // versions. `klef audit --vault` sets that against when a deploy platform's

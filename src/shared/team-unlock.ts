@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Opening a team's keys from what the server hands one person
 // (GET /api/workspaces/:id/keys), and using them on env blobs. Shared by the
