@@ -5,7 +5,9 @@ description: Run Klef on your own Cloudflare account, for free, from the open so
 
 Klef is open source, so you can run the whole app, server and web app, on your own Cloudflare account. It is free: clone the repository, deploy it with Wrangler, and your data never touches klef.sh. The zero-knowledge guarantee holds the same way: as the operator you can see workspace, project and file names and ciphertext, and nothing else.
 
-A self-hosted server is for one person: it holds one account, yours, with no limits on workspaces, projects or files. Once you have signed in, nobody else can create an account on it, and it has no teams. To share with a team, use [klef.sh](https://klef.sh), where teams are free.
+A self-hosted server works like klef.sh, teams included, with no limits on workspaces, projects or files. It is invite-only: the first account to sign in is yours, and after that someone can create an account only once a team on your server has invited their email address (see [Who can sign up](#who-can-sign-up)).
+
+`pnpm self-host` does steps 2 to 4 for you: it builds the app, creates the database, writes the Worker's config, applies the schema, deploys, and prints the commands for step 5. The steps below are the same thing by hand.
 
 ## What you need
 
@@ -37,7 +39,7 @@ Edit `wrangler.jsonc`:
 - Set `name` to your Worker's name, for example `klef`.
 - Under `d1_databases`, set `database_id` to the id from step 2.
 - Remove the `routes` entry, which serves klef.sh, or point it at a domain in your own Cloudflare account. Without it, the Worker is served at `https://<name>.<your subdomain>.workers.dev`.
-- Under `vars`, add `"KLEF_SELF_HOSTED": "true"`. This is what makes the server hold one account and leave out teams and klef.sh's analytics.
+- Under `vars`, add `"KLEF_SELF_HOSTED": "true"`. This is what makes the server invite-only and leaves out klef.sh's analytics and contact form.
 
 ## 4. Apply the schema and deploy
 
@@ -59,7 +61,29 @@ Run `npx wrangler secret put <NAME>` for each of these and paste the value when 
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From a Google OAuth client with redirect URI `<your address>/api/auth/callback/google` |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From a GitHub OAuth app with callback URL `<your address>/api/auth/callback/github` |
 
-Then open your address and sign in to create your account. `<your address>/api/health` answers once the Worker is up.
+Then open your address and sign in to create your account: the first account on the server is yours. `<your address>/api/health` answers once the Worker is up.
+
+## Who can sign up
+
+After your account, the server is invite-only. Create a team, invite someone by email from **People**, and send them the link: they sign in with that address and their account is created. Invites that were used or have expired let nobody in. To loosen this, set either of these (as secrets, with `npx wrangler secret put <NAME>`):
+
+| Setting | Effect |
+|---|---|
+| `KLEF_SIGNUP_DOMAINS` | Anyone whose email is on one of these domains can sign up without an invite, for example `example.com,example.org` |
+| `KLEF_SIGNUP` | Set to `open` to let anyone who finds the address create an account. Only do this on a server that is not on the open internet. |
+
+Accounts that already exist are never locked out by these settings.
+
+## Email
+
+Without email, everything still works: each invite shows a **Copy link** button, and you send the link yourself. To have Klef email invites and new sign-in notices, add a [Resend](https://resend.com) API key and a sender on a domain you have verified in Resend:
+
+| Secret | Value |
+|---|---|
+| `RESEND_API_KEY` | Your Resend API key |
+| `MAIL_FROM` | The sender, for example `Klef <klef@example.com>` |
+
+A self-hosted server sends nothing until both are set, and it never sends as klef.sh.
 
 ## 6. Point the CLI at it
 

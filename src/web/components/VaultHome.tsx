@@ -338,7 +338,6 @@ export function VaultHome({
   }
 
   const workspaces = tree?.workspaces ?? [];
-  const teamsEnabled = tree?.teamsEnabled !== false;
   // Match by id, or by slug (workspace-route.ts). On /app, an ask's file
   // decides the workspace.
   const workspace =
@@ -926,7 +925,7 @@ export function VaultHome({
               workspace={workspace}
               onPick={pickWorkspace}
               onNew={openNewWorkspace}
-              onNewTeam={teamsEnabled ? openNewTeam : undefined}
+              onNewTeam={openNewTeam}
               onMembers={workspace?.team ? () => setMembersOpen(true) : undefined}
               onOpenSettings={() => setSettingsTab("workspace")}
             />

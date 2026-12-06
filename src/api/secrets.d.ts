@@ -15,6 +15,11 @@ declare global {
     GITHUB_CLIENT_SECRET: string;
     // "true" on a self-hosted server (src/api/self-hosted.ts).
     KLEF_SELF_HOSTED?: string;
+    // Who may sign up on a self-hosted server (src/api/self-host-accounts.ts):
+    // "open" lets anyone in; otherwise it is invite-only, plus any address on
+    // a domain in KLEF_SIGNUP_DOMAINS ("acme.com,acme.io").
+    KLEF_SIGNUP?: string;
+    KLEF_SIGNUP_DOMAINS?: string;
     // The contact form, on klef.sh only (src/api/contact.ts).
     CONTACT_MAIL?: SendEmail;
     CONTACT_TO?: string;

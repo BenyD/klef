@@ -188,21 +188,6 @@ export function isUnchangedGuard(err: unknown): boolean {
 }
 
 /**
- * No teams on a self-hosted server: it is for one person (one account,
- * self-host-accounts.ts), so there is nobody to share with. Mirrors
- * isSelfHosted (self-hosted.ts), which reads the same variable.
- */
-export function teamsEnabled(env: Env): boolean {
-  return (env as { KLEF_SELF_HOSTED?: string }).KLEF_SELF_HOSTED !== "true";
-}
-
-export function teamsDisabled(c: Context<{ Bindings: Env; Variables: AuthVariables }>) {
-  return teamsEnabled(c.env)
-    ? null
-    : c.json({ ok: false, error: "Teams are not available on a self-hosted server", code: "teams_disabled" }, 403);
-}
-
-/**
  * True when this request comes from a client that predates team keys: an
  * access token (the CLI) without the feature header. The browser app ships
  * with the server, so a session is always current. Such a client would try

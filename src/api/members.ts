@@ -18,7 +18,6 @@ import {
   browserOnly,
   isUnchangedGuard,
   logEvent,
-  teamsDisabled,
   unchangedGuard,
   workspaceAccess,
   type WorkspaceAccess,
@@ -349,7 +348,7 @@ members.delete("/workspaces/:id/members/:userId", async (c) => {
 // --- invites -------------------------------------------------------------------
 
 members.post("/workspaces/:id/invites", async (c) => {
-  const blocked = browserOnly(c) ?? teamsDisabled(c);
+  const blocked = browserOnly(c);
   if (blocked) return blocked;
   const ws = await team(c);
   if (!ws) return notFound(c);
@@ -482,7 +481,7 @@ members.get("/invites/:token", async (c) => {
 });
 
 members.post("/invites/:token/accept", async (c) => {
-  const blocked = browserOnly(c) ?? teamsDisabled(c);
+  const blocked = browserOnly(c);
   if (blocked) return blocked;
   const user = c.get("user");
   const invite = await inviteForToken(c.env.DB, c.req.param("token"), user.id);

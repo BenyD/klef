@@ -26,10 +26,11 @@ export interface AuthDeps {
    */
   beforeDeleteUser?: (userId: string) => Promise<void>;
   /**
-   * Runs before a new account is created; throwing refuses it. The runtime
-   * holds a self-hosted server to its one account here (self-host-accounts.ts).
+   * Runs before a new account is created, with the address it is for;
+   * throwing refuses it. The runtime keeps a self-hosted server invite-only
+   * here (self-host-accounts.ts).
    */
-  beforeCreateUser?: () => Promise<void>;
+  beforeCreateUser?: (user: { email?: string }) => Promise<void>;
   /** Runs once a new account exists; the runtime sends the welcome email here. */
   afterCreateUser?: (user: { id: string; name: string; email: string }) => Promise<void>;
 }
@@ -73,8 +74,8 @@ export function buildAuthOptions(deps: AuthDeps): BetterAuthOptions {
     databaseHooks: {
       user: {
         create: {
-          before: async () => {
-            await deps.beforeCreateUser?.();
+          before: async (user) => {
+            await deps.beforeCreateUser?.({ email: user?.email });
           },
           after: async (user) => {
             await deps.afterCreateUser?.(user);
@@ -145,7 +146,7 @@ export function createAuth(env: Env) {
         clientId: env.GITHUB_CLIENT_ID,
         clientSecret: env.GITHUB_CLIENT_SECRET,
       },
-      beforeCreateUser: () => assertCanCreateAccount(env),
+      beforeCreateUser: (user) => assertCanCreateAccount(env, user.email),
       afterCreateUser: async (user) => {
         await Promise.all([sendWelcome(env, user), trackMilestone(env, { event: "account_created" })]);
       },

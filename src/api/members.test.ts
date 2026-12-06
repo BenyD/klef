@@ -370,23 +370,23 @@ describe("what tokens and strangers cannot do", () => {
 });
 
 describe("a self-hosted server", () => {
-  it("has no teams: it is for one person", async () => {
+  it("has teams, and its invites work like klef.sh's", async () => {
     const { owner, teamId } = await setup("sh");
     const selfHosted = { ...env, KLEF_SELF_HOSTED: "true" } as Env;
 
     const id = crypto.randomUUID();
     const ws = await nextWorkspaceKey({ workspaceId: id, sender: owner.keypair, admins: [owner.member] });
     const create = await owner.app.request("/workspaces", json("POST", { name: "Shared", team: { id, wrappedKey: ws.wraps[0]!.wrap } }), selfHosted);
-    expect(create.status).toBe(403);
-    expect(((await create.json()) as { code: string }).code).toBe("teams_disabled");
+    expect(create.status).toBe(201);
 
-    const inviteRes = await owner.app.request(`/workspaces/${teamId}/invites`, json("POST", { emails: ["sh-x@test.dev"], role: "member", preset: "read" }), selfHosted);
-    expect(inviteRes.status).toBe(403);
+    const inviteRes = await owner.app.request(`/workspaces/${teamId}/invites`, json("POST", { emails: ["sh-bob@test.dev"], role: "member", preset: "read" }), selfHosted);
+    expect(inviteRes.status).toBe(201);
+    // The link comes back for the inviter to copy, whether or not email goes out.
+    const token = (await body<{ invites: { token: string }[] }>(inviteRes)).invites[0]!.token;
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
-    const token = await invite(owner, teamId, "sh-bob", "member", "read");
     const bob = await person("sh-bob");
-    expect((await bob.app.request(`/invites/${token}/accept`, { method: "POST" }, selfHosted)).status).toBe(403);
-    // Personal workspaces are untouched.
+    expect((await bob.app.request(`/invites/${token}/accept`, { method: "POST" }, selfHosted)).status).toBe(200);
     expect((await owner.app.request("/workspaces", json("POST", { name: "Mine" }), selfHosted)).status).toBe(201);
   });
 });
