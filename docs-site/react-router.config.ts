@@ -11,7 +11,8 @@ export default {
   async prerender({ getStaticPaths }) {
     const paths = [...getStaticPaths()];
     for await (const entry of glob("**/*.mdx", { cwd: join(import.meta.dirname, "content", "docs") })) {
-      const slugs = getSlugs(entry);
+      // glob answers with the platform's separator; slugs want "/" (Windows).
+      const slugs = getSlugs(entry.replaceAll("\\", "/"));
       paths.push(pageUrl(slugs), `/llms.mdx/${[...slugs, "content.md"].join("/")}`);
     }
     return paths;
