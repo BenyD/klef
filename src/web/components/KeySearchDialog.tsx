@@ -3,7 +3,6 @@ import {
   Check,
   ChevronDown,
   CircleCheck,
-  Copy,
   KeyRound,
   TriangleAlert,
 } from "lucide-react";
@@ -13,7 +12,6 @@ import { Spinner } from "./ui/spinner.tsx";
 import { LoadingStatus } from "./ui/loading-status.tsx";
 import { cn } from "../lib/utils.ts";
 import { isMacPlatform } from "../lib/auto-lock.ts";
-import { envLabel, envTag } from "../lib/env-meta.ts";
 import { effectiveEnvironment } from "../../shared/env-from-name.ts";
 import {
   filterKeyGroups,
@@ -24,7 +22,6 @@ import {
 import { highlightRuns } from "../lib/palette-search.ts";
 import { useKeyNames } from "../lib/use-key-names.ts";
 import {
-  ENVIRONMENTS,
   type EnvFileNode,
   type ProjectNode,
   type WorkspaceNode,
@@ -69,7 +66,6 @@ export function KeySearchDialog({
   const { names, loading } = useKeyNames(workspaces, open);
   const [query, setQuery] = useState("");
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
-  const [environment, setEnvironment] = useState<string | null>(null);
   const [gapsOnly, setGapsOnly] = useState(false);
   const [selected, setSelected] = useState("");
 
@@ -104,26 +100,16 @@ export function KeySearchDialog({
 
   const groups = useMemo(() => groupKeys(keyed), [keyed]);
   const results = useMemo(
-    () => filterKeyGroups(groups, { query, workspaceId, environment, gapsOnly }),
-    [groups, query, workspaceId, environment, gapsOnly],
+    () => filterKeyGroups(groups, { query, workspaceId, environment: null, gapsOnly }),
+    [groups, query, workspaceId, gapsOnly],
   );
   const gapCount = useMemo(
     () =>
-      filterKeyGroups(groups, { workspaceId, environment, gapsOnly: true })
+      filterKeyGroups(groups, { workspaceId, environment: null, gapsOnly: true })
         .length,
-    [groups, workspaceId, environment],
+    [groups, workspaceId],
   );
 
-  // Presets first in their usual order, then any custom labels in use.
-  const environments = useMemo(() => {
-    const used = new Set(
-      keyed.map((f) => f.environment).filter((e): e is string => e !== null),
-    );
-    return [
-      ...ENVIRONMENTS.filter((e) => used.has(e)),
-      ...[...used].filter((e) => !(ENVIRONMENTS as readonly string[]).includes(e)).sort(),
-    ];
-  }, [keyed]);
 
   // The workspace filter only earns its space when keys span more than one.
   const multiWorkspace = new Set(keyed.map((f) => f.workspaceId)).size > 1;
@@ -229,40 +215,28 @@ export function KeySearchDialog({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            {environments.length > 0 && (
-              <div role="group" aria-label="Environment" className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-pressed={environment === null}
-                  onClick={() => setEnvironment(null)}
-                  className={chip}
-                >
-                  All
-                </button>
-                {environments.map((env) => (
-                  <button
-                    key={env}
-                    type="button"
-                    aria-pressed={environment === env}
-                    onClick={() => setEnvironment(environment === env ? null : env)}
-                    className={chip}
-                  >
-                    {envLabel(env)}
-                  </button>
-                ))}
-              </div>
-            )}
-            <button
-              type="button"
-              aria-pressed={gapsOnly}
-              onClick={() => setGapsOnly((v) => !v)}
-              className={cn(chip, "ml-auto shrink-0")}
-              title="Keys set in some of a project's files but not all"
-            >
-              <TriangleAlert className="text-warning size-3" />
-              Missing somewhere
-              <span className="tabular-nums">{gapCount}</span>
-            </button>
+            <div role="group" aria-label="Show" className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={!gapsOnly}
+                onClick={() => setGapsOnly(false)}
+                className={chip}
+              >
+                All keys
+              </button>
+              <button
+                type="button"
+                aria-pressed={gapsOnly}
+                onClick={() => setGapsOnly(true)}
+                className={chip}
+                title="Keys set in some of a project's files but not in others"
+              >
+                Missing
+                {gapCount > 0 && (
+                  <span className="text-warning tabular-nums">{gapCount}</span>
+                )}
+              </button>
+            </div>
           </div>
           )}
 
@@ -302,81 +276,80 @@ export function KeySearchDialog({
                 )}
               </CommandEmpty>
             )}
-            {/* One row per key: the name, then its files. A project label
-                only appears when the key lives in more than one project, so
-                a one-project vault never repeats the project on every row. */}
+            {/* One row per key: its name, then in words where it is missing
+                or where it is set. Keys missing somewhere come first: that is
+                usually why you opened this. Enter opens the file to fix. */}
             <CommandGroup className="p-1">
-              {/* Keys missing from a file first: that is usually why you
-                  opened this. Order within each half is kept. */}
               {[...results]
                 .sort((a, b) => Number(b.group.gaps > 0) - Number(a.group.gaps > 0))
                 .map(({ group, highlight }) => {
-                const many = group.projects.length > 1;
-                const first = group.projects[0];
-                const open = first?.present[0] ?? first?.missing[0];
-                return (
-                  <CommandItem
-                    key={group.key}
-                    value={group.key}
-                    onSelect={() => open && openFile(open.fileId)}
-                    className="group/key h-auto min-h-9 items-start gap-3 py-2"
-                  >
-                    <span className="flex w-56 shrink-0 items-center gap-2 pt-px">
-                      <span className="text-foreground truncate font-mono text-xs font-medium">
-                        {highlightRuns(group.key, highlight).map((part, i) =>
-                          part.match ? (
-                            <mark key={i} className="text-brand bg-transparent">
-                              {part.text}
-                            </mark>
-                          ) : (
-                            <span key={i}>{part.text}</span>
-                          ),
+                  const many = group.projects.length > 1;
+                  const label = (f: FileRef, project: string) =>
+                    many ? `${project}/${f.fileName}` : f.fileName;
+                  const missing = group.projects.flatMap((p) =>
+                    p.missing.map((f) => ({ f, text: label(f, p.project) })),
+                  );
+                  const present = group.projects.flatMap((p) =>
+                    p.present.map((f) => ({ f, text: label(f, p.project) })),
+                  );
+                  const target = missing[0]?.f ?? present[0]?.f;
+                  const where = (list: typeof missing) =>
+                    list.length <= 2
+                      ? list.map((x) => x.text).join(", ")
+                      : `${list.length} files`;
+                  const context = [
+                    ...new Set(
+                      group.projects.map((p) =>
+                        showWorkspace ? `${p.project} · ${p.workspace}` : p.project,
+                      ),
+                    ),
+                  ].join(", ");
+                  return (
+                    <CommandItem
+                      key={group.key}
+                      value={group.key}
+                      onSelect={() => target && openFile(target.fileId)}
+                      className="h-auto min-h-9 gap-3 py-1.5"
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="text-foreground truncate font-mono text-xs font-medium">
+                          {highlightRuns(group.key, highlight).map((part, i) =>
+                            part.match ? (
+                              <mark key={i} className="text-brand bg-transparent">
+                                {part.text}
+                              </mark>
+                            ) : (
+                              <span key={i}>{part.text}</span>
+                            ),
+                          )}
+                        </span>
+                        {(many || showWorkspace) && (
+                          <span className="text-muted-foreground truncate text-xs">
+                            {context}
+                          </span>
                         )}
                       </span>
-                      {group.gaps > 0 && (
+                      {missing.length > 0 ? (
                         <span
-                          className="text-warning flex shrink-0 items-center gap-1 text-xs tabular-nums"
-                          title={`Missing from ${group.gaps} file${group.gaps === 1 ? "" : "s"}`}
+                          className="text-warning flex min-w-0 shrink items-center gap-1.5 text-xs"
+                          title={`Not set in ${missing.map((x) => x.text).join(", ")}`}
                         >
-                          <TriangleAlert className="size-3" aria-hidden="true" />
-                          {group.gaps}
-                          <span className="sr-only"> missing</span>
+                          <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            Missing in <span className="font-mono">{where(missing)}</span>
+                          </span>
+                        </span>
+                      ) : (
+                        <span
+                          className="text-muted-foreground min-w-0 shrink truncate text-xs"
+                          title={`Set in ${present.map((x) => x.text).join(", ")}`}
+                        >
+                          In <span className="font-mono">{where(present)}</span>
                         </span>
                       )}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      {group.projects.map((p) => (
-                        <span key={p.projectId} className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5">
-                          {(many || showWorkspace) && (
-                            <span className="text-muted-foreground mr-1 truncate text-xs">
-                              {p.project}
-                              {showWorkspace && ` · ${p.workspace}`}
-                            </span>
-                          )}
-                          {p.present.map((f) => (
-                            <FileChip key={f.fileId} file={f} onOpen={openFile} />
-                          ))}
-                          {p.missing.map((f) => (
-                            <FileChip key={f.fileId} file={f} missing onOpen={openFile} />
-                          ))}
-                        </span>
-                      ))}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Copy ${group.key}`}
-                      title="Copy name"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        copyName(group.key);
-                      }}
-                      className="hover:bg-muted hover:text-foreground text-muted-foreground focus-ring flex size-6 shrink-0 items-center justify-center rounded-md opacity-0 transition-interactive group-hover/key:opacity-100 group-data-[selected=true]/key:opacity-100 focus-visible:opacity-100"
-                    >
-                      <Copy className="size-3.5" />
-                    </button>
-                  </CommandItem>
-                );
-              })}
+                    </CommandItem>
+                  );
+                })}
             </CommandGroup>
           </CommandList>
 
@@ -391,18 +364,16 @@ export function KeySearchDialog({
                 do something here get one word each. */}
             <span className="flex items-center gap-1.5">
               <Kbd>↵</Kbd>
-              Open
+              Open file
             </span>
             <span className="flex items-center gap-1.5">
               <KbdGroup>
                 <Kbd>{mac ? "⌘" : "Ctrl"}</Kbd>
                 <Kbd>C</Kbd>
               </KbdGroup>
-              Copy
+              Copy name
             </span>
-            <span className="ml-auto">
-              {showUpdating ? "Updating..." : "Names only, never values"}
-            </span>
+            {showUpdating && <span className="ml-auto">Updating...</span>}
           </div>
         </Command>
       </DialogContent>
@@ -414,43 +385,6 @@ export function KeySearchDialog({
 const chip =
   "text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground focus-ring inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs transition-interactive";
 
-function FileChip({
-  file,
-  missing = false,
-  onOpen,
-}: {
-  file: FileRef;
-  missing?: boolean;
-  onOpen: (fileId: string) => void;
-}) {
-  // file.environment is already the effective one; a tag only shows when
-  // that isn't what the name says (a plain .env marked production).
-  const tag = envTag(file.fileName, file.environment);
-  return (
-    <span
-      role="button"
-      tabIndex={-1}
-      title={
-        missing ? `Not set in ${file.fileName}` : `Open ${file.fileName}`
-      }
-      onClick={(e) => {
-        // The row opens its first file; a chip opens its own.
-        e.stopPropagation();
-        onOpen(file.fileId);
-      }}
-      className={cn(
-        // Plain text, not a boxed chip: the files read as a quiet list
-        // and only a missing one stands out.
-        "inline-flex items-center gap-1.5 font-mono text-xs transition-interactive hover:underline underline-offset-2 not-last:after:text-muted-foreground/60 not-last:after:content-['·'] not-last:after:ml-1",
-        missing ? "text-warning" : "text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {file.fileName}
-      {tag && <span className="font-sans">{tag}</span>}
-      {missing && <span className="sr-only"> (missing)</span>}
-    </span>
-  );
-}
 
 /**
  * Before any file is saved: what a result will look like, drawn in

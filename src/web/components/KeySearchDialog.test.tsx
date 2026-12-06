@@ -62,7 +62,7 @@ function open(workspaces: WorkspaceNode[]) {
 }
 
 describe("KeySearchDialog", () => {
-  it("keeps the missing warning but no file count the chips already show", () => {
+  it("says in words where a key is missing, and where it is set", () => {
     names.set("a", ["API_URL", "STRIPE_KEY"]);
     names.set("b", ["API_URL"]);
     open([
@@ -70,11 +70,11 @@ describe("KeySearchDialog", () => {
         project("p1", "web", [file("a", ".env.local"), file("b", ".env.production")]),
       ]),
     ]);
-    expect(screen.getByTitle("Missing from 1 file")).toBeTruthy();
-    expect(screen.queryByText(/\d+ files?$/)).toBeNull();
-    // One workspace: no workspace name beside the project.
+    expect(screen.getByTitle("Not set in .env.production")).toBeTruthy();
+    expect(screen.getByTitle("Set in .env.local, .env.production")).toBeTruthy();
+    // One workspace, one project: no context line under the key.
     expect(screen.queryAllByText("Personal")).toHaveLength(0);
-    expect(screen.getByText("Names only, never values")).toBeTruthy();
+    expect(screen.queryAllByText("web")).toHaveLength(0);
   });
 
   it("names a row's workspace only while results span more than one", async () => {
