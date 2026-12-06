@@ -1,7 +1,14 @@
-import { Boxes, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
+import {
+  Boxes,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserRound,
+  Users,
+} from "lucide-react";
 import type { WorkspaceNode } from "../../shared/api-types.ts";
 import { useIsMobile } from "../hooks/use-mobile.ts";
 import { AccessTokensPanel } from "./AccessTokensPanel.tsx";
+import { TeamMembersPanel } from "./TeamMembersPanel.tsx";
 import { SettingsPage } from "./settings-layout.tsx";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs.tsx";
@@ -10,7 +17,12 @@ import { PreferencesSection } from "./settings/PreferencesSettings.tsx";
 import { PasskeysSection, VaultSection } from "./settings/SecuritySettings.tsx";
 import { DangerZone, WorkspaceSection } from "./settings/WorkspaceSettings.tsx";
 
-export type SettingsTab = "profile" | "preferences" | "security" | "workspace";
+export type SettingsTab =
+  | "profile"
+  | "preferences"
+  | "security"
+  | "workspace"
+  | "members";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -29,12 +41,14 @@ interface SettingsDialogProps {
   onUpdateWorkspaceIcon: (icon: string | null) => Promise<void>;
   /** Opens the delete confirmation (the dialog closes itself first). */
   onRequestDeleteWorkspace: () => void;
+  /** A change on the Members page that the vault tree should reflect. */
+  onMembersChanged: () => void;
 }
 
 // Profile = the person (avatar, display name). Security = secrets and locking
 // (passkeys, passphrase, auto-lock, recovery key). Workspace = the data,
 // including its destructive actions — those live only here, not in the
-// sidebar switcher.
+// sidebar switcher. Members = who is in a team workspace (teams only).
 export function SettingsDialog({
   open,
   onOpenChange,
@@ -48,7 +62,11 @@ export function SettingsDialog({
   onRenameWorkspace,
   onUpdateWorkspaceIcon,
   onRequestDeleteWorkspace,
+  onMembersChanged,
 }: SettingsDialogProps) {
+  const team = workspace?.team ? workspace : null;
+  // Members only exists for a team; a stale deep link lands on Workspace.
+  const current = tab === "members" && !team ? "workspace" : tab;
   // Landscape layout with a left tab rail on desktop; on phones the dialog is
   // near-square, so the rail folds back into a horizontal strip up top.
   const isMobile = useIsMobile();
@@ -68,7 +86,7 @@ export function SettingsDialog({
       >
         <Tabs
           orientation={isMobile ? "horizontal" : "vertical"}
-          value={tab}
+          value={current}
           onValueChange={(value) => onTabChange(value as SettingsTab)}
           // min-w-0: as a grid item the tabs would otherwise widen to fit the
           // phone tab strip and push every page past the dialog's edge.
@@ -98,6 +116,12 @@ export function SettingsDialog({
                 <Boxes />
                 Workspace
               </TabsTrigger>
+              {team && (
+                <TabsTrigger value="members" className={navItem}>
+                  <Users />
+                  Members
+                </TabsTrigger>
+              )}
             </TabsList>
           </div>
 
@@ -144,6 +168,26 @@ export function SettingsDialog({
               />
             </SettingsPage>
           </TabsContent>
+
+          {team && (
+            <TabsContent value="members" className={panelClass}>
+              <SettingsPage
+                title="Members"
+                description="Each person opens only the environments their access covers."
+              >
+                <TeamMembersPanel
+                  key={team.id}
+                  workspace={team}
+                  myEmail={email}
+                  onChanged={onMembersChanged}
+                  onLeft={() => {
+                    onOpenChange(false);
+                    onMembersChanged();
+                  }}
+                />
+              </SettingsPage>
+            </TabsContent>
+          )}
         </Tabs>
       </DialogContent>
     </Dialog>

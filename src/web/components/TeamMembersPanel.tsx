@@ -29,45 +29,17 @@ import {
   AlertDialogTitle,
 } from "./ui/alert-dialog.tsx";
 import { Button } from "./ui/button.tsx";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog.tsx";
 import { Input } from "./ui/input.tsx";
 import { Label } from "./ui/label.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select.tsx";
 import { Skeleton } from "./ui/skeleton.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 
-// Who is in a team and what they can open. Every change here runs in this
-// browser: the server only stores what this client wraps (see team-files.ts),
-// which is why giving access and rotating keys are buttons an admin presses
-// rather than something the server does on its own.
-export function TeamMembersDialog({
-  workspace,
-  myEmail,
-  onClose,
-  onChanged,
-}: {
-  workspace: WorkspaceNode | null;
-  myEmail: string;
-  onClose: () => void;
-  onChanged: () => void;
-}) {
-  const open = !!workspace?.team;
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Members of {workspace?.name}</DialogTitle>
-          <DialogDescription>Each person opens only the environments their access covers.</DialogDescription>
-        </DialogHeader>
-        {workspace && open && (
-          <MembersBody workspace={workspace} myEmail={myEmail} onChanged={onChanged} onLeft={onClose} />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function MembersBody({
+// Who is in a team and what they can open, as Settings › Members. Every
+// change here runs in this browser: the server only stores what this client
+// wraps (see team-files.ts), which is why giving access and rotating keys are
+// buttons an admin presses rather than something the server does on its own.
+export function TeamMembersPanel({
   workspace,
   myEmail,
   onChanged,
@@ -144,7 +116,7 @@ function MembersBody({
   }
 
   return (
-    <div className="flex max-h-[70vh] flex-col gap-5 overflow-y-auto">
+    <div className="flex flex-col gap-5">
       {rotationDue && (
         <Notice
           icon={<TriangleAlert className="size-4" />}

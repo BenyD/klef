@@ -55,7 +55,6 @@ import {
   setCollapsedGroups,
 } from "../lib/overview-view.ts";
 import { CompareEnvironmentsDialog } from "./CompareEnvironmentsDialog.tsx";
-import { TeamMembersDialog } from "./TeamMembersDialog.tsx";
 import { createTeam, giveAccessToVerified, moveProject, rotateDueKeys } from "../team-files.ts";
 import { getPending } from "../team-api.ts";
 import { isAdmin } from "../../shared/team-roles.ts";
@@ -139,7 +138,6 @@ export function VaultHome({
   const { tree, loading, error, reload } = useTree();
   const [layoutHint] = useState(readLayoutHint);
   const { lock, recoveryConfirmed, dek, passkeyWraps } = useVault();
-  const [membersOpen, setMembersOpen] = useState(false);
   // Admins: how many people in this team are waiting for an admin's browser
   // to give them their keys. Checked when the team changes or the dialog closes.
   const [waitingCount, setWaitingCount] = useState(0);
@@ -166,6 +164,9 @@ export function VaultHome({
   const [openFiles, setOpenFiles] = useState<SelectedFile[]>([]);
   const [dirtyIds, setDirtyIds] = useState<ReadonlySet<string>>(new Set());
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
+  // Members is a settings page; the switcher, the palette and the banner
+  // deep-link to it.
+  const membersOpen = settingsTab === "members";
   const [sendOpen, setSendOpen] = useState(false);
   const [nameDialog, setNameDialog] = useState<NameDialog | null>(null);
   const [movingProject, setMovingProject] = useState<ProjectNode | null>(null);
@@ -792,7 +793,7 @@ export function VaultHome({
               onPick={pickWorkspace}
               onNew={openNewWorkspace}
               onNewTeam={openNewTeam}
-              onMembers={workspace?.team ? () => setMembersOpen(true) : undefined}
+              onMembers={workspace?.team ? () => setSettingsTab("members") : undefined}
               onOpenSettings={() => setSettingsTab("workspace")}
             />
           )
@@ -847,7 +848,7 @@ export function VaultHome({
           workspaceName={workspace?.name}
           recoveryConfirmed={recoveryConfirmed}
           unlockPasskeys={passkeyWraps.length}
-          onReviewMembers={() => setMembersOpen(true)}
+          onReviewMembers={() => setSettingsTab("members")}
           onOpenSecurity={(section) => {
             setSettingsTab("security");
             scrollToSettingsSection(section);
@@ -1147,6 +1148,7 @@ export function VaultHome({
           await run(api.updateWorkspace(workspace.id, { icon }));
         }}
         onRequestDeleteWorkspace={openDeleteWorkspace}
+        onMembersChanged={() => void reload()}
       />
 
       <NameDialogView
@@ -1167,12 +1169,6 @@ export function VaultHome({
         onClose={() => setComparingProject(null)}
       />
 
-      <TeamMembersDialog
-        workspace={membersOpen ? workspace : null}
-        myEmail={email}
-        onClose={() => setMembersOpen(false)}
-        onChanged={() => void reload()}
-      />
       <SendSecretDialog open={sendOpen} onClose={() => setSendOpen(false)} />
 
       <DeleteDialog
