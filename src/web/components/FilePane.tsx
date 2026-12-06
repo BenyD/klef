@@ -829,6 +829,38 @@ export function FilePane({
               <PanelRight className="text-muted-foreground size-3.5" />
             </Button>
           )}
+          {/* History is the one action used often enough to keep a label in
+              the bar; the rest live in the menu at the end. */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={openHistory}
+            disabled={loading}
+            aria-expanded={activePanel === "history"}
+          >
+            <History />
+            History
+          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  size="sm"
+                  onClick={requestSave}
+                  disabled={!changed || readOnly || !!noKey}
+                  loading={saving}
+                >
+                  <Save />
+                  Save version
+                </Button>
+              }
+            />
+            <TooltipContent className="flex items-center gap-2">
+              Save version
+              <SaveShortcutKeys />
+            </TooltipContent>
+          </Tooltip>
+          {/* Overflow sits at the end of the bar, never between two buttons. */}
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -870,37 +902,6 @@ export function FilePane({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-          {/* History is the one action used often enough to keep a label in
-              the bar; the rest live in the menu beside it. */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={openHistory}
-            disabled={loading}
-            aria-expanded={activePanel === "history"}
-          >
-            <History />
-            History
-          </Button>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="sm"
-                  onClick={requestSave}
-                  disabled={!changed || readOnly || !!noKey}
-                  loading={saving}
-                >
-                  <Save />
-                  Save version
-                </Button>
-              }
-            />
-            <TooltipContent className="flex items-center gap-2">
-              Save version
-              <SaveShortcutKeys />
-            </TooltipContent>
-          </Tooltip>
         </div>
       </div>
 
