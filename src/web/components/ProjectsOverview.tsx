@@ -67,6 +67,7 @@ import {
   EmptyTitle,
 } from "./ui/empty.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
+import { isEditable } from "../lib/shortcuts.ts";
 
 interface ProjectsOverviewProps {
   workspaceName: string;
@@ -109,13 +110,6 @@ const ORDERINGS: { value: OverviewOrdering; label: string }[] = [
 
 // Rows the arrow keys walk: group toggles and file rows, in DOM order.
 const NAV_ROW = "[data-nav-row]";
-
-function isEditable(el: EventTarget | null): boolean {
-  return (
-    el instanceof HTMLElement &&
-    (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
-  );
-}
 
 /**
  * The workspace home as one list (Linear-style): a view bar to filter and

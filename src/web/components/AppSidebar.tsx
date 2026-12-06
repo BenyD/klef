@@ -5,7 +5,6 @@ import {
   Columns3,
   FilePlus2,
   FolderInput,
-  KeyRound,
   Layers,
   LayoutGrid,
   MoreHorizontal,
@@ -21,7 +20,7 @@ import {
   type ProjectNode,
 } from "../../shared/api-types.ts";
 import { envTag, environmentChoices } from "../lib/env-meta.ts";
-import { isMacPlatform } from "../lib/auto-lock.ts";
+import { shortcutText } from "../lib/shortcuts.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
 import { FileCountBadge } from "./FileCountBadge.tsx";
 import { FRAMEWORK_LABELS } from "../lib/env-file-names.ts";
@@ -93,7 +92,6 @@ interface AppSidebarProps {
   canManage?: boolean;
   onShowOverview: () => void;
   onOpenPalette: () => void;
-  onSearchKeys: () => void;
   onSelectFile: (project: ProjectNode, file: EnvFileNode) => void;
   onNewProject: () => void;
   onNewFile: (project: ProjectNode) => void;
@@ -150,7 +148,6 @@ export function AppSidebar({
   canManage = true,
   onShowOverview,
   onOpenPalette,
-  onSearchKeys,
   onSelectFile,
   onNewProject,
   onNewFile,
@@ -208,7 +205,7 @@ export function AppSidebar({
       <SidebarHeader className="gap-2 pb-1">
         {header}
         {/* Styled as a search field, not a nav row: it opens the command
-            menu, which is where searching happens. */}
+            menu, the one place searching happens (# in it for key names). */}
         <button
           type="button"
           onClick={() => act(onOpenPalette)}
@@ -217,7 +214,7 @@ export function AppSidebar({
           <Search className="size-3.5 shrink-0" />
           <span>Search</span>
           <span className="ml-auto text-xs tracking-wide max-sm:hidden">
-            {isMacPlatform() ? "⌘K" : "Ctrl K"}
+            {shortcutText("palette")}
           </span>
         </button>
         <SidebarMenu>
@@ -228,12 +225,6 @@ export function AppSidebar({
             >
               <LayoutGrid />
               <span>All projects</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => act(onSearchKeys)}>
-              <KeyRound />
-              <span>Find a key</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

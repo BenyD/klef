@@ -41,12 +41,10 @@ import {
 import { useVault } from "../vault-context.ts";
 import type { SelectedFile } from "../vault-types.ts";
 import { useIsMobile } from "../hooks/use-mobile.ts";
-import { isMacPlatform } from "../lib/auto-lock.ts";
 import { EnvCodeEditor } from "./EnvCodeEditor.tsx";
 import { EnvTable } from "./EnvTable.tsx";
 import { Badge } from "./ui/badge.tsx";
 import { Button } from "./ui/button.tsx";
-import { Kbd, KbdGroup } from "./ui/kbd.tsx";
 import {
   ResizableHandle,
   ResizablePanel,
@@ -70,6 +68,7 @@ import { IconButton } from "./ui/icon-button.tsx";
 import { Callout } from "./ui/callout.tsx";
 import { SendSecretDialog, type SendInitial } from "./SendSecretDialog.tsx";
 import { isSendFileName } from "../../shared/send.ts";
+import { ShortcutKeys } from "./ShortcutKeys.tsx";
 import { AskBanner, WhitespaceWarning } from "./file-pane/notices.tsx";
 import { DiffList } from "./file-pane/DiffList.tsx";
 import { HistoryList } from "./file-pane/HistoryList.tsx";
@@ -699,7 +698,7 @@ export function FilePane({
             />
             <TooltipContent className="flex items-center gap-2">
               Save version
-              <SaveShortcutKeys />
+              <ShortcutKeys id="save" />
             </TooltipContent>
           </Tooltip>
           {/* Overflow sits at the end of the bar, never between two buttons. */}
@@ -989,12 +988,3 @@ export function FilePane({
   );
 }
 
-function SaveShortcutKeys() {
-  const mac = isMacPlatform();
-  return (
-    <KbdGroup className="max-sm:hidden">
-      <Kbd>{mac ? "⌘" : "Ctrl"}</Kbd>
-      <Kbd>S</Kbd>
-    </KbdGroup>
-  );
-}

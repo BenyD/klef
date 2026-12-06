@@ -15,7 +15,6 @@ import { toast } from "sonner";
 import { projectSetupPrompt } from "../lib/agent-prompts.ts";
 import { cn } from "../lib/utils.ts";
 import {
-  isMacPlatform,
   useAutoLock,
   useLockShortcut,
 } from "../lib/auto-lock.ts";
@@ -59,9 +58,11 @@ import { createTeam, giveAccessToVerified, moveProject, rotateDueKeys } from "..
 import { getPending } from "../team-api.ts";
 import { isAdmin } from "../../shared/team-roles.ts";
 import { SendSecretDialog } from "./SendSecretDialog.tsx";
-import { KeySearchDialog } from "./KeySearchDialog.tsx";
+import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
+import { useShortcutsKey } from "../lib/shortcuts.ts";
 import { envTag } from "../lib/env-meta.ts";
 import { FilePane } from "./FilePane.tsx";
+import { ShortcutKeys } from "./ShortcutKeys.tsx";
 import { NoAccessPane } from "./NoAccessPane.tsx";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog.tsx";
 import { NameDialogView, type NameDialog } from "./vault/NameDialog.tsx";
@@ -85,7 +86,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
-import { Kbd, KbdGroup } from "./ui/kbd.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 import { SkeletonText, Skeleton } from "./ui/skeleton.tsx";
 import { LoadingStatus } from "./ui/loading-status.tsx";
@@ -146,8 +146,16 @@ export function VaultHome({
   // (requestLock below); only idle auto-lock skips it.
   useLockShortcut(() => requestLock());
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [keySearchOpen, setKeySearchOpen] = useState(false);
-  usePaletteShortcut(useCallback(() => setPaletteOpen((o) => !o), []));
+  // What the palette opens onto: "#" when it is opened as the key finder.
+  const [paletteSeed, setPaletteSeed] = useState("");
+  usePaletteShortcut(
+    useCallback(() => {
+      setPaletteSeed("");
+      setPaletteOpen((o) => !o);
+    }, []),
+  );
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  useShortcutsKey(useCallback(() => setShortcutsOpen(true), []));
   const navigate = useNavigate();
   // The workspace lives in the URL (klef.sh/<slug>); /app has no param and
   // falls through to the first workspace below.
@@ -202,7 +210,7 @@ export function VaultHome({
     guardDirty(lock, { verb: "Locking", confirmLabel: "Lock and discard" });
   }
 
-  const workspaces = tree?.workspaces ?? [];
+  const workspaces = useMemo(() => tree?.workspaces ?? [], [tree]);
   // Match by id, or by slug (workspace-route.ts). On /app, an ask's file
   // decides the workspace.
   const workspace =
@@ -494,6 +502,11 @@ export function VaultHome({
     const home = workspaces.find((w) => w.projects.some((p) => p.id === project.id));
     if (!home || home.id === workspace?.id) return selectFile(project, file);
     pickWorkspace(home.id, file.id);
+  }
+
+  function openPalette() {
+    setPaletteSeed("");
+    setPaletteOpen(true);
   }
 
   // "Go to project" from the palette: land on the overview with the
@@ -826,8 +839,7 @@ export function VaultHome({
         teamFiles={!!workspace?.team}
         canManage={canManageWorkspace}
         onShowOverview={() => setSelected(null)}
-        onOpenPalette={() => setPaletteOpen(true)}
-        onSearchKeys={() => setKeySearchOpen(true)}
+        onOpenPalette={openPalette}
         onSelectFile={selectFile}
         onNewProject={openNewProject}
         onNewFile={openNewFile}
@@ -884,7 +896,7 @@ export function VaultHome({
             />
             <TooltipContent className="flex items-center gap-2">
               Toggle sidebar
-              <SidebarShortcutKeys />
+              <ShortcutKeys id="sidebar" />
             </TooltipContent>
           </Tooltip>
           {/* Splits the panel control from where you are. Hidden with the
@@ -1100,27 +1112,30 @@ export function VaultHome({
 
       <CommandPalette
         open={paletteOpen}
-        onOpenChange={setPaletteOpen}
+        onOpenChange={(open) => {
+          setPaletteOpen(open);
+          if (!open) setPaletteSeed("");
+        }}
+        initialQuery={paletteSeed}
         workspaces={workspaces}
         workspace={workspace}
         selectedFileId={selected?.id ?? null}
-        onSelectFile={selectFile}
+        // Key rows can point into another workspace; this opens them there.
+        onSelectFile={openFoundFile}
         onShowProject={showProject}
         onPickWorkspace={pickWorkspace}
         onNewFile={openNewFile}
         onNewProject={openNewProject}
         onNewWorkspace={openNewWorkspace}
+        onNewTeam={openNewTeam}
+        onMembers={workspace?.team ? () => setSettingsTab("members") : undefined}
+        onSendSecret={() => setSendOpen(true)}
+        onCompareEnvironments={openCompareEnvironments}
+        onShowShortcuts={() => setShortcutsOpen(true)}
         onLock={requestLock}
         onOpenSettings={setSettingsTab}
-        onSearchKeys={() => setKeySearchOpen(true)}
       />
-
-      <KeySearchDialog
-        open={keySearchOpen}
-        onClose={() => setKeySearchOpen(false)}
-        workspaces={workspaces}
-        onSelectFile={openFoundFile}
-      />
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
 
       <SettingsDialog
         open={settingsTab !== null}
@@ -1189,16 +1204,6 @@ export function VaultHome({
         }}
       />
     </SidebarProvider>
-  );
-}
-
-function SidebarShortcutKeys() {
-  const mac = isMacPlatform();
-  return (
-    <KbdGroup className="max-sm:hidden">
-      <Kbd>{mac ? "⌘" : "Ctrl"}</Kbd>
-      <Kbd>B</Kbd>
-    </KbdGroup>
   );
 }
 

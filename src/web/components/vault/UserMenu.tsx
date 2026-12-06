@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { signOut } from "../../auth.ts";
 import { clearDek } from "../../dek-store.ts";
-import { LockShortcutKeys } from "../LockShortcutKeys.tsx";
+import { ShortcutKeys } from "../ShortcutKeys.tsx";
 import type { SettingsTab } from "../SettingsDialog.tsx";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar.tsx";
 import { IconButton } from "../ui/icon-button.tsx";
@@ -125,7 +125,7 @@ export function UserMenu({
             <Lock />
             Lock vault
             <span className="ml-auto pl-4">
-              <LockShortcutKeys />
+              <ShortcutKeys id="lock" />
             </span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
@@ -190,7 +190,7 @@ export function LockButton({ lock }: { lock: () => void }) {
     <IconButton
       size="icon"
       label="Lock vault"
-      shortcut={<LockShortcutKeys />}
+      shortcut={<ShortcutKeys id="lock" />}
       onClick={lock}
       className="text-muted-foreground hover:text-foreground shrink-0"
     >
