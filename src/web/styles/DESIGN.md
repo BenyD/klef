@@ -88,9 +88,10 @@ ember focus ring, and no state is shown by a border colour alone.
   metadata right-aligned in `muted-foreground`. Cards are for things that are
   read as a unit (a recovery key, an empty state), not for collections.
 - **The overview is one list, not a page of cards.** A view bar (`h-11`,
-  sticky) sits under the header: a filter on the left, the counts, the
-  Display menu (grouping, ordering, empty projects) and the one primary on
-  the right. Group headers run full width on `bg-muted/50` and fold; folds
+  sticky) sits under the header: a filter on the left, a match count only
+  while filtering, the View options menu (grouping, ordering, empty
+  projects) and the one primary on the right. Group headers end in a muted
+  count that names its unit ("4 files"). Group headers run full width on `bg-muted/50` and fold; folds
   and view options persist per device (`lib/overview-view.ts`), and a filter
   shows every match, folded or not.
 - **Density.** Rows are `h-8`, toolbar controls `h-7`, the content header

@@ -106,9 +106,18 @@ async function probeFallbackIcon(origin: string): Promise<string | null> {
   return null;
 }
 
+/**
+ * How long the browser may reuse a lookup. A site's declared icon rarely
+ * changes, and without this every settle of the icon field re-ran the whole
+ * discovery (an HTML fetch plus up to four probes, each up to 5s). Private:
+ * the answer is about a public site, but it sits behind a session.
+ */
+const ICON_LOOKUP_CACHE = "private, max-age=86400";
+
 icon.get("/", async (c) => {
   const site = siteUrlFrom(c.req.query("url"));
   if (!site) return c.json({ ok: false, error: "Invalid url" }, 400);
+  c.header("Cache-Control", ICON_LOOKUP_CACHE);
 
   // Cloudflare blocks a Worker's subrequests to its own domain, so discovery
   // below would always fail for Klef itself. Answer with the app's own icon

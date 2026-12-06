@@ -51,10 +51,12 @@ const ago = (iso: string, now: Date) => {
 /** One line under a sent link: what happened to it, and when. */
 export function sentDetail(s: SendSummary, now = new Date()): string {
   const opens = s.views > 1 ? `, ${s.viewsLeft} of ${s.views} opens left` : "";
-  if (s.state === "waiting") return `Sent ${ago(s.createdAt, now)}, expires ${untilTime(new Date(s.expiresAt), now)}${opens}`;
+  // When it was sent is left out: the list is newest first, and what is
+  // left of the link is what matters.
+  if (s.state === "waiting") return `Expires ${untilTime(new Date(s.expiresAt), now)}${opens}`;
   if (s.state === "opened") return `Opened ${ago(s.openedAt ?? s.createdAt, now)}`;
   if (s.state === "expired") {
-    return `Expired ${ago(s.expiresAt, now)}, ${s.openedAt ? `last opened ${ago(s.openedAt, now)}` : "never opened"}`;
+    return `Expired ${ago(s.expiresAt, now)}${s.openedAt ? "" : ", never opened"}`;
   }
   return `Revoked, sent ${ago(s.createdAt, now)}`;
 }

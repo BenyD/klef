@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box } from "lucide-react";
+import { iconStatus, rememberIcon } from "../lib/icon-cache.ts";
 import { cn } from "../lib/utils.ts";
 
 // Notion-style workspace avatar: the uploaded icon when set, the cube glyph
@@ -14,8 +15,26 @@ export function WorkspaceIcon({
   className?: string;
 }) {
   const icon = workspace?.icon ?? null;
-  const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [icon]);
+  // A known-broken icon falls back at once, even in a menu that was just
+  // mounted, instead of waiting for its error again (lib/icon-cache.ts).
+  const [broken, setBroken] = useState(() => iconStatus(icon) === "broken");
+  useEffect(() => setBroken(iconStatus(icon) === "broken"), [icon]);
+
+  // Intrinsic size and async decode: the box is reserved before the image
+  // arrives, and decoding stays off the menu's opening frame.
+  const imgProps = icon
+    ? {
+        src: icon,
+        alt: "",
+        decoding: "async" as const,
+        referrerPolicy: "no-referrer" as const,
+        onLoad: () => rememberIcon(icon, "loaded"),
+        onError: () => {
+          rememberIcon(icon, "broken");
+          setBroken(true);
+        },
+      }
+    : null;
 
   if (size === "md") {
     return (
@@ -25,12 +44,12 @@ export function WorkspaceIcon({
           className,
         )}
       >
-        {icon && !broken ? (
+        {imgProps && !broken ? (
           <img
-            src={icon}
-            alt=""
+            {...imgProps}
+            width={48}
+            height={48}
             className="size-full object-cover"
-            onError={() => setBroken(true)}
           />
         ) : (
           <Box className="text-muted-foreground size-6" />
@@ -39,13 +58,13 @@ export function WorkspaceIcon({
     );
   }
 
-  if (icon && !broken) {
+  if (imgProps && !broken) {
     return (
       <img
-        src={icon}
-        alt=""
+        {...imgProps}
+        width={16}
+        height={16}
         className={cn("size-4 shrink-0 rounded-sm object-cover", className)}
-        onError={() => setBroken(true)}
       />
     );
   }

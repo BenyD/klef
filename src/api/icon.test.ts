@@ -68,6 +68,11 @@ describe("own-domain short-circuit", () => {
     expect(await res.json()).toEqual({ icon: "https://klef.sh/favicon.svg" });
   });
 
+  it("lets the browser reuse a lookup", async () => {
+    const res = await ask("klef.sh", "https://klef.sh");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=86400");
+  });
+
   it("treats the www variant as the same site", async () => {
     const res = await ask("klef.sh", "https://www.klef.sh");
     expect(await res.json()).toEqual({ icon: "https://klef.sh/favicon.svg" });

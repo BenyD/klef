@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Folder } from "lucide-react";
 import type { ProjectNode } from "../../shared/api-types.ts";
+import { iconStatus, rememberIcon } from "../lib/icon-cache.ts";
 import { FrameworkIcon } from "./FrameworkIcon.tsx";
 
 // Custom icon (site favicon, GitHub avatar, or upload) with a graceful chain
@@ -8,9 +9,9 @@ import { FrameworkIcon } from "./FrameworkIcon.tsx";
 // as full tiles; brand marks as glyphs.
 const SIZES = {
   /** Row scale: palette results, list rows. */
-  sm: { img: "size-4 rounded-sm", mark: "size-4", folder: "size-4" },
+  sm: { img: "size-4 rounded-sm", px: 16, mark: "size-4", folder: "size-4" },
   /** Card scale: the projects overview. */
-  md: { img: "size-8 rounded-md", mark: "size-6", folder: "size-5" },
+  md: { img: "size-8 rounded-md", px: 32, mark: "size-6", folder: "size-5" },
 } as const;
 
 export function ProjectIcon({
@@ -21,17 +22,27 @@ export function ProjectIcon({
   size?: keyof typeof SIZES;
 }) {
   const s = SIZES[size];
-  const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [project.icon]);
+  const icon = project.icon;
+  // Remembered per URL (lib/icon-cache.ts), so the command menu, which
+  // mounts fresh on every open, doesn't wait on a dead icon each time.
+  const [broken, setBroken] = useState(() => iconStatus(icon) === "broken");
+  useEffect(() => setBroken(iconStatus(icon) === "broken"), [icon]);
 
-  if (project.icon && !broken) {
+  if (icon && !broken) {
     return (
       <img
-        src={project.icon}
+        src={icon}
         alt=""
+        width={s.px}
+        height={s.px}
+        decoding="async"
         className={s.img}
         referrerPolicy="no-referrer"
-        onError={() => setBroken(true)}
+        onLoad={() => rememberIcon(icon, "loaded")}
+        onError={() => {
+          rememberIcon(icon, "broken");
+          setBroken(true);
+        }}
       />
     );
   }

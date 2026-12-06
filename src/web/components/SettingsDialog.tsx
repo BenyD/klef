@@ -151,7 +151,7 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         // The close button rides above each page's sticky header.
-        className="gap-0 overflow-hidden p-0 sm:max-w-3xl [&>[data-slot=dialog-close]]:z-20"
+        className="gap-0 overflow-hidden p-0 sm:max-w-3xl [&>[data-slot=dialog-close]]:z-20 [&>[data-slot=dialog-close]]:right-5"
       >
         <Tabs
           orientation={isMobile ? "horizontal" : "vertical"}
@@ -189,7 +189,7 @@ export function SettingsDialog({
           </div>
 
           <TabsContent value="profile" className={panelClass}>
-            <SettingsPage title="Profile" description="How you appear in Klef.">
+            <SettingsPage title="Profile">
               <ProfileSection name={name} email={email} image={image} />
               <DeleteAccountSection email={email} />
             </SettingsPage>
@@ -207,10 +207,7 @@ export function SettingsDialog({
           <TabsContent value="security" className={panelClass}>
             {/* Signing in first (passkeys, then the CLI's tokens), unlocking
                 after (the vault, with its recovery key): auth is not unlock. */}
-            <SettingsPage
-              title="Security"
-              description="How you sign in, and how your vault unlocks."
-            >
+            <SettingsPage title="Security">
               <PasskeysSection />
               <AccessTokensPanel />
               <VaultSection email={email} />
@@ -218,10 +215,7 @@ export function SettingsDialog({
           </TabsContent>
 
           <TabsContent value="workspace" className={panelClass}>
-            <SettingsPage
-              title="Workspace"
-              description="Settings for the workspace you're in."
-            >
+            <SettingsPage title="Workspace">
               <WorkspaceSection
                 workspace={workspace}
                 onRename={onRenameWorkspace}
@@ -434,7 +428,7 @@ function DeleteAccountSection({ email }: { email: string }) {
     <SettingsSection title="Danger zone" tone="danger">
       <SettingRow
         label="Delete account"
-        hint="Deletes your account and every workspace in it."
+        hint="Includes every workspace in it."
         control={
           <Button
             type="button"
@@ -552,7 +546,7 @@ function WorkspaceSection({
           // Renaming moves the workspace's address with it.
           hint={
             workspace
-              ? `Address: ${window.location.host}/${workspaceSlug(workspace.name, workspace.id)}`
+              ? `${window.location.host}/${workspaceSlug(workspace.name, workspace.id)}`
               : undefined
           }
           htmlFor="settings-workspace"
@@ -569,7 +563,7 @@ function WorkspaceSection({
         />
         <SettingRow
           label="Icon"
-          hint="Shown in the sidebar and the workspace switcher."
+          hint="Shown in the sidebar."
           leading={<WorkspaceIcon workspace={workspace} size="md" className="size-10" />}
           control={
             <>
@@ -1502,7 +1496,7 @@ function DangerZone({
         hint={
           !workspace
             ? "No workspace to delete."
-            : (block ?? `Deletes "${workspace.name}" and everything inside it.`)
+            : (block ?? `Includes everything inside "${workspace.name}".`)
         }
         control={
           <Button

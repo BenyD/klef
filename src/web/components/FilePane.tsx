@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -19,6 +18,7 @@ import {
   PanelRight,
   RotateCcw,
   Bot,
+  Ellipsis,
   Save,
   Send,
   Table2,
@@ -66,7 +66,13 @@ import { EnvCodeEditor } from "./EnvCodeEditor.tsx";
 import { EnvTable } from "./EnvTable.tsx";
 import { Badge } from "./ui/badge.tsx";
 import { Button } from "./ui/button.tsx";
-import { ButtonGroup } from "./ui/button-group.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu.tsx";
 import { Checkbox } from "./ui/checkbox.tsx";
 import {
   Dialog,
@@ -89,6 +95,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "./ui/resizable.tsx";
+import { useDefaultLayout, type LayoutStorage } from "react-resizable-panels";
 import {
   Sheet,
   SheetContent,
@@ -144,6 +151,25 @@ type SidePanel = "review" | "history" | null;
 // - Raw/Table is a segmented switch (two views of the same draft)
 // - review and history share one docked side panel (resizable, persisted);
 //   phones present the same content as full-width sheets instead
+
+/** localStorage for the split layout, or nothing where storage is blocked. */
+const layoutStorage: LayoutStorage = {
+  getItem(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Private mode or blocked storage: the split just isn't remembered.
+    }
+  },
+};
+
 export function FilePane({
   file,
   instantSkeleton = false,
@@ -332,6 +358,14 @@ export function FilePane({
   // A review with nothing to review never shows.
   const activePanel: SidePanel =
     panel === "review" && !changed ? null : panel;
+
+  // The editor/side-panel split, remembered per device. One layout with the
+  // side panel open and one without, since that panel comes and goes.
+  const split = useDefaultLayout({
+    id: "klef.side-panel-split",
+    panelIds: !isMobile && activePanel ? ["editor", "side"] : ["editor"],
+    storage: layoutStorage,
+  });
 
   const refreshHistory = useCallback(async () => {
     setHistory((await listVersions(file.id)).versions);
@@ -763,8 +797,9 @@ export function FilePane({
             <Tooltip>
               <TooltipTrigger
                 render={
-                  <TabsTrigger value="editor" aria-label="Code view" disabled={loading}>
+                  <TabsTrigger value="editor" disabled={loading} className="px-2.5">
                     <Code />
+                    Code
                   </TabsTrigger>
                 }
               />
@@ -773,8 +808,9 @@ export function FilePane({
             <Tooltip>
               <TooltipTrigger
                 render={
-                  <TabsTrigger value="table" aria-label="Table view" disabled={loading}>
+                  <TabsTrigger value="table" disabled={loading} className="px-2.5">
                     <Table2 />
+                    Table
                   </TabsTrigger>
                 }
               />
@@ -810,39 +846,53 @@ export function FilePane({
               <PanelRight className="text-muted-foreground size-3.5" />
             </Button>
           )}
-          {/* Segmented so the icon actions read as one toolbar, not
-              scattered buttons; each keeps its tooltip. */}
-          <ButtonGroup>
-            <IconAction label="Copy" onClick={copyToClipboard} disabled={loading}>
-              <Copy />
-            </IconAction>
-            <IconAction label="Export" onClick={exportFile} disabled={loading}>
-              <Download />
-            </IconAction>
-            {isSendFileName(file.name) && (
-              <IconAction
-                label="Send file as a link"
-                onClick={() => setSending({ label: file.name, value: draft, file: file.name })}
-                disabled={loading || draft === ""}
-              >
-                <Send />
-              </IconAction>
-            )}
-            {changed && (
-              <IconAction
-                label="Discard changes"
-                onClick={() => setDraft(stored)}
-              >
-                <RotateCcw />
-              </IconAction>
-            )}
-            <IconAction label="Copy agent prompt" onClick={copyAgentPrompt} disabled={loading}>
-              <Bot />
-            </IconAction>
-            <IconAction label="Version history" onClick={openHistory} disabled={loading}>
-              <History />
-            </IconAction>
-          </ButtonGroup>
+          {/* History is the one action used often enough to keep a label in
+              the bar; the rest live in one menu, each with its name. */}
+          <Button variant="ghost" size="sm" onClick={openHistory} disabled={loading} className="text-muted-foreground">
+            <History />
+            History
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon-sm" aria-label="More actions" className="text-muted-foreground">
+                  <Ellipsis />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end" className="min-w-52">
+              <DropdownMenuItem onClick={copyToClipboard} disabled={loading}>
+                <Copy />
+                Copy contents
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={exportFile} disabled={loading}>
+                <Download />
+                Download file
+              </DropdownMenuItem>
+              {isSendFileName(file.name) && (
+                <DropdownMenuItem
+                  onClick={() => setSending({ label: file.name, value: draft, file: file.name })}
+                  disabled={loading || draft === ""}
+                >
+                  <Send />
+                  Send as a link
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={copyAgentPrompt} disabled={loading}>
+                <Bot />
+                Copy agent prompt
+              </DropdownMenuItem>
+              {changed && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => setDraft(stored)}>
+                    <RotateCcw />
+                    Discard changes
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Tooltip>
             <TooltipTrigger
               render={
@@ -887,11 +937,12 @@ export function FilePane({
         />
       ) : (
       <ResizablePanelGroup
-        direction="horizontal"
-        autoSaveId="klef.side-panel-split"
+        orientation="horizontal"
+        defaultLayout={split.defaultLayout}
+        onLayoutChanged={split.onLayoutChanged}
         className="min-h-0 flex-1"
       >
-        <ResizablePanel defaultSize={60} minSize={30} className="min-w-0">
+        <ResizablePanel id="editor" defaultSize="60%" minSize="30%" className="min-w-0">
           <TabsContent value="editor" keepMounted className="h-full">
             {loading ? (
               showEditorSkeleton ? (
@@ -958,7 +1009,7 @@ export function FilePane({
         {!isMobile && activePanel && (
           <>
             <ResizableHandle withHandle />
-            <ResizablePanel defaultSize={40} minSize={20} className="min-w-0">
+            <ResizablePanel id="side" defaultSize="40%" minSize="20%" className="min-w-0">
               <aside className="bg-sidebar/40 flex h-full flex-col overflow-hidden">
                 {/* One header row; in a compare it becomes back + timestamp +
                     stats instead of stacking a second title underneath. */}
@@ -1371,38 +1422,6 @@ function SaveShortcutKeys() {
       <Kbd>{mac ? "⌘" : "Ctrl"}</Kbd>
       <Kbd>S</Kbd>
     </KbdGroup>
-  );
-}
-
-function IconAction({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon-sm"
-            onClick={onClick}
-            disabled={disabled}
-            aria-label={label}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            {children}
-          </Button>
-        }
-      />
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
   );
 }
 
