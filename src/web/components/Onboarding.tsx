@@ -127,9 +127,12 @@ export function Onboarding({ email }: { email: string }) {
                   />
                   <FieldGroup className="mt-6">
                     <Field>
-                      <FieldLabel htmlFor="passphrase">Passphrase</FieldLabel>
+                      <FieldLabel htmlFor="passphrase" required>
+                        Passphrase
+                      </FieldLabel>
                       <PasswordInput
                         id="passphrase"
+                        aria-required="true"
                         autoComplete="new-password"
                         aria-invalid={!!validation.errors.passphrase}
                         value={passphrase}
@@ -151,9 +154,12 @@ export function Onboarding({ email }: { email: string }) {
                       )}
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor="confirm">Type it again</FieldLabel>
+                      <FieldLabel htmlFor="confirm" required>
+                        Type it again
+                      </FieldLabel>
                       <PasswordInput
                         id="confirm"
+                        aria-required="true"
                         autoComplete="new-password"
                         aria-invalid={!!validation.errors.confirm}
                         aria-describedby={matches ? "confirm-match" : undefined}

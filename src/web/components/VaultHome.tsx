@@ -2040,12 +2040,7 @@ function NameDialogView({
               the user types one, the name are read from it. */}
           {dialog?.withIcon && (
             <div className="grid gap-2">
-              <Label htmlFor="project-link">
-                Link{" "}
-                <span className="text-muted-foreground font-normal">
-                  (optional)
-                </span>
-              </Label>
+              <Label htmlFor="project-link">Link</Label>
               <InputGroup>
                 <InputGroupAddon>
                   <Link2 className="size-4" />
@@ -2073,7 +2068,10 @@ function NameDialogView({
             </div>
           )}
           <div className="grid gap-2">
-            <Label htmlFor="name-dialog">{dialog?.label}</Label>
+            {/* Marked only beside other fields; alone it goes without saying. */}
+            <Label htmlFor="name-dialog" required={Boolean(dialog?.withIcon)}>
+              {dialog?.label}
+            </Label>
             <div className="flex items-center gap-2">
               {dialog?.withIcon && (
                 <>
@@ -2105,6 +2103,7 @@ function NameDialogView({
                 autoFocus={!dialog?.withIcon || Boolean(dialog?.initial)}
                 spellCheck={false}
                 autoComplete="off"
+                aria-required="true"
                 aria-invalid={duplicate || undefined}
                 aria-describedby={
                   dialog?.suggestNames ? "name-dialog-hint" : undefined
@@ -2165,12 +2164,7 @@ function NameDialogView({
           </div>
           {dialog?.withFramework && (
             <div className="grid gap-2">
-              <Label>
-                Tech stack{" "}
-                <span className="text-muted-foreground font-normal">
-                  (optional)
-                </span>
-              </Label>
+              <Label>Tech stack</Label>
               <StackCombobox value={framework} onChange={setFramework} />
               <p className="text-muted-foreground text-xs">
                 Used to suggest file names, like{" "}

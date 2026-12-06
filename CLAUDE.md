@@ -153,4 +153,8 @@ has no provenance, which is the point of building in CI.
 - No em dashes in anything a user reads: page titles (`Klef - ...`),
   UI copy, CLI output, and the landing-page agent prompts. Prose in code
   comments is exempt.
+- Forms mark required fields with a red asterisk (`<Label required>` /
+  `<FieldLabel required>`, plus `aria-required` on the input) and never
+  label anything "(optional)": no asterisk means it can be left empty. A
+  form with a single field needs no mark.
 - Env-file style: terse `# Heading` comments only; variants mirrored.

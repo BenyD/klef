@@ -1310,11 +1310,12 @@ function PassphraseRow() {
       {open && (
         <form onSubmit={submit} className="flex flex-col gap-4">
           <div className="grid gap-2">
-            <Label htmlFor="settings-passphrase-current">
+            <Label htmlFor="settings-passphrase-current" required>
               Current passphrase
             </Label>
             <PasswordInput
               id="settings-passphrase-current"
+              aria-required="true"
               autoComplete="current-password"
               value={current}
               onChange={(e) => setCurrent(e.target.value)}
@@ -1335,9 +1336,12 @@ function PassphraseRow() {
             </p>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="settings-passphrase-new">New passphrase</Label>
+            <Label htmlFor="settings-passphrase-new" required>
+              New passphrase
+            </Label>
             <PasswordInput
               id="settings-passphrase-new"
+              aria-required="true"
               autoComplete="new-password"
               value={next}
               onChange={(e) => setNext(e.target.value)}
@@ -1345,11 +1349,12 @@ function PassphraseRow() {
             <StrengthMeter value={next} />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="settings-passphrase-confirm">
+            <Label htmlFor="settings-passphrase-confirm" required>
               Confirm new passphrase
             </Label>
             <PasswordInput
               id="settings-passphrase-confirm"
+              aria-required="true"
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

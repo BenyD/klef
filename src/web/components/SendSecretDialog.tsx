@@ -148,12 +148,13 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="send-text" className="flex items-center gap-1.5">
+        <Label htmlFor="send-text" required className="flex items-center gap-1.5">
           {file && <FileText className="text-muted-foreground size-3.5" aria-hidden="true" />}
           {file ? initial!.label : initial ? `Value of ${initial.label}` : "Secret"}
         </Label>
         <Textarea
           id="send-text"
+          aria-required="true"
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={file ? 6 : 3}

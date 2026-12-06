@@ -575,9 +575,12 @@ function CreateTokenDialog({
         ) : (
           <form className="flex flex-col gap-4" onSubmit={submit}>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="token-name">Name</Label>
+              <Label htmlFor="token-name" required>
+                Name
+              </Label>
               <Input
                 id="token-name"
+                aria-required="true"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Laptop CLI"

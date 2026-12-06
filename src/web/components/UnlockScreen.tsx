@@ -128,7 +128,8 @@ export function UnlockScreen() {
           <form onSubmit={onSubmit} noValidate>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="unlock">
+                {/* Recovery adds two fields, so all three get marked. */}
+                <FieldLabel htmlFor="unlock" required={mode === "recovery"}>
                   {mode === "passphrase" ? "Master passphrase" : "Recovery key"}
                 </FieldLabel>
                 {mode === "passphrase" ? (
@@ -158,7 +159,7 @@ export function UnlockScreen() {
               {mode === "recovery" && (
                 <>
                   <Field>
-                    <FieldLabel htmlFor="new-passphrase">
+                    <FieldLabel htmlFor="new-passphrase" required>
                       New master passphrase
                     </FieldLabel>
                     <PasswordInput
@@ -171,7 +172,7 @@ export function UnlockScreen() {
                     <StrengthMeter value={newPassphrase} />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="confirm-passphrase">
+                    <FieldLabel htmlFor="confirm-passphrase" required>
                       Confirm passphrase
                     </FieldLabel>
                     <PasswordInput
