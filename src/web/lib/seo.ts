@@ -36,7 +36,8 @@ export const MARKETING_PAGES: Record<string, MarketingPage> = {
   },
   "/contact": {
     title: "Contact - Klef",
-    description: "Write to the person who builds Klef: support, self-hosting, security, privacy or anything else.",
+    description:
+      "Where to reach Klef: questions in GitHub Discussions, bugs in GitHub Issues, security reports in private, and anything private by email.",
     name: "Contact",
     type: "WebPage",
   },
