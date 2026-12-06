@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "./ui/label.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select.tsx";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs.tsx";
+import { Tabs, TabsList, TabsTrigger } from "./ui/tabs.tsx";
 import { Textarea } from "./ui/textarea.tsx";
 
 /**
@@ -61,13 +61,30 @@ function SendBody({ initial, onClose }: { initial: SendInitial | null; onClose: 
           Sent
         </TabsTrigger>
       </TabsList>
-      {/* One height for both tabs, so switching does not resize the dialog. */}
-      <TabsContent value="new" className="flex min-h-[22rem] flex-col">
-        <NewSend initial={initial} onClose={onClose} />
-      </TabsContent>
-      <TabsContent value="sent" className="h-[22rem] overflow-y-auto">
-        {tab === "sent" && <SentList />}
-      </TabsContent>
+      {/* Both panels share one grid cell and stay mounted, the inactive one
+          invisible, so the dialog is as tall as the taller tab and switching
+          never resizes it. Each tab keeps its natural layout: no stretched
+          gaps. */}
+      {/* Rendered here rather than as Tabs panels: a panel that is not shown
+          gets the hidden attribute, which takes it out of layout. */}
+      <div className="grid">
+        <div
+          role="tabpanel"
+          aria-label="New"
+          inert={tab !== "new"}
+          className={cn("col-start-1 row-start-1 flex flex-col", tab !== "new" && "invisible")}
+        >
+          <NewSend initial={initial} onClose={onClose} />
+        </div>
+        <div
+          role="tabpanel"
+          aria-label="Sent"
+          inert={tab !== "sent"}
+          className={cn("col-start-1 row-start-1 max-h-[26rem] overflow-y-auto", tab !== "sent" && "invisible")}
+        >
+          {tab === "sent" && <SentList />}
+        </div>
+      </div>
     </Tabs>
   );
 }
@@ -226,7 +243,7 @@ function NewSend({ initial, onClose }: { initial: SendInitial | null; onClose: (
           Add a passphrase
         </Button>
       )}
-      <div className="mt-auto flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         {/* Primary only once there is something to send; until then it is
             plainly not the next step, rather than a dimmed primary. */}
         <Button

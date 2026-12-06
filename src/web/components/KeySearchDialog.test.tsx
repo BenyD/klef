@@ -70,7 +70,7 @@ describe("KeySearchDialog", () => {
         project("p1", "web", [file("a", ".env.local"), file("b", ".env.production")]),
       ]),
     ]);
-    expect(screen.getByText("1 missing")).toBeTruthy();
+    expect(screen.getByTitle("Missing from 1 file")).toBeTruthy();
     expect(screen.queryByText(/\d+ files?$/)).toBeNull();
     // One workspace: no workspace name beside the project.
     expect(screen.queryAllByText("Personal")).toHaveLength(0);
@@ -89,7 +89,7 @@ describe("KeySearchDialog", () => {
       ]),
     ]);
     // API_URL lives in both workspaces: rows say which.
-    expect(screen.getAllByText("Team").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/· Team$/).length).toBeGreaterThan(0);
 
     // Narrowed to one workspace, the names go.
     fireEvent.click(screen.getByRole("button", { name: /All workspaces/ }));

@@ -20,7 +20,6 @@ import {
   groupKeys,
   type FileRef,
   type KeyedFile,
-  type ProjectPresence,
 } from "../lib/key-groups.ts";
 import { highlightRuns } from "../lib/palette-search.ts";
 import { useKeyNames } from "../lib/use-key-names.ts";
@@ -303,54 +302,78 @@ export function KeySearchDialog({
                 )}
               </CommandEmpty>
             )}
-            {results.map(({ group, highlight }) => (
-              <CommandGroup
-                key={group.key}
-                // Sticky, so a long list of projects keeps its key in view.
-                className="p-0 **:[[cmdk-group-heading]]:bg-popover **:[[cmdk-group-heading]]:sticky **:[[cmdk-group-heading]]:top-0 **:[[cmdk-group-heading]]:z-10 **:[[cmdk-group-heading]]:p-0 [&_[cmdk-group-items]]:px-1 [&_[cmdk-group-items]]:pb-1"
-                heading={
-                  <div className="flex h-8 items-center gap-2 px-3">
-                    <KeyRound className="text-muted-foreground size-3.5 shrink-0" />
-                    <span className="text-foreground truncate font-mono text-xs font-medium">
-                      {highlightRuns(group.key, highlight).map((part, i) =>
-                        part.match ? (
-                          <mark key={i} className="text-brand bg-transparent">
-                            {part.text}
-                          </mark>
-                        ) : (
-                          <span key={i}>{part.text}</span>
-                        ),
+            {/* One row per key: the name, then its files. A project label
+                only appears when the key lives in more than one project, so
+                a one-project vault never repeats the project on every row. */}
+            <CommandGroup className="p-1">
+              {results.map(({ group, highlight }) => {
+                const many = group.projects.length > 1;
+                const first = group.projects[0];
+                const open = first?.present[0] ?? first?.missing[0];
+                return (
+                  <CommandItem
+                    key={group.key}
+                    value={group.key}
+                    onSelect={() => open && openFile(open.fileId)}
+                    className="group/key h-auto min-h-9 items-start gap-3 py-2"
+                  >
+                    <span className="flex w-56 shrink-0 items-center gap-2 pt-px">
+                      <span className="text-foreground truncate font-mono text-xs font-medium">
+                        {highlightRuns(group.key, highlight).map((part, i) =>
+                          part.match ? (
+                            <mark key={i} className="text-brand bg-transparent">
+                              {part.text}
+                            </mark>
+                          ) : (
+                            <span key={i}>{part.text}</span>
+                          ),
+                        )}
+                      </span>
+                      {group.gaps > 0 && (
+                        <span
+                          className="text-warning flex shrink-0 items-center gap-1 text-xs tabular-nums"
+                          title={`Missing from ${group.gaps} file${group.gaps === 1 ? "" : "s"}`}
+                        >
+                          <TriangleAlert className="size-3" aria-hidden="true" />
+                          {group.gaps}
+                          <span className="sr-only"> missing</span>
+                        </span>
                       )}
                     </span>
-                    {/* No file count: the chips below are the files. */}
-                    {group.gaps > 0 && (
-                      <span className="text-warning tabular-nums">
-                        {group.gaps} missing
-                      </span>
-                    )}
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      {group.projects.map((p) => (
+                        <span key={p.projectId} className="flex min-w-0 flex-wrap items-center gap-1">
+                          {(many || showWorkspace) && (
+                            <span className="text-muted-foreground mr-1 truncate text-xs">
+                              {p.project}
+                              {showWorkspace && ` · ${p.workspace}`}
+                            </span>
+                          )}
+                          {p.present.map((f) => (
+                            <FileChip key={f.fileId} file={f} onOpen={openFile} />
+                          ))}
+                          {p.missing.map((f) => (
+                            <FileChip key={f.fileId} file={f} missing onOpen={openFile} />
+                          ))}
+                        </span>
+                      ))}
+                    </span>
                     <button
                       type="button"
                       aria-label={`Copy ${group.key}`}
                       title="Copy name"
-                      onClick={() => copyName(group.key)}
-                      className="hover:bg-muted hover:text-foreground focus-ring ml-auto flex size-6 items-center justify-center rounded-md transition-interactive"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        copyName(group.key);
+                      }}
+                      className="hover:bg-muted hover:text-foreground text-muted-foreground focus-ring flex size-6 shrink-0 items-center justify-center rounded-md opacity-0 transition-interactive group-hover/key:opacity-100 group-data-[selected=true]/key:opacity-100 focus-visible:opacity-100"
                     >
                       <Copy className="size-3.5" />
                     </button>
-                  </div>
-                }
-              >
-                {group.projects.map((p) => (
-                  <ProjectRow
-                    key={p.projectId}
-                    value={`${group.key}::${p.projectId}`}
-                    presence={p}
-                    showWorkspace={showWorkspace}
-                    onOpen={openFile}
-                  />
-                ))}
-              </CommandGroup>
-            ))}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
           </CommandList>
 
           {/* Keys to move between and open only exist once a file is saved. */}
@@ -386,47 +409,6 @@ export function KeySearchDialog({
 // A filter toggle: quiet until pressed, then filled.
 const chip =
   "text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground focus-ring inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs transition-interactive";
-
-// One project under a key: its name, then a chip per file that sets the key
-// and a dashed chip per file that doesn't. Enter opens the first file that
-// has it (or, in a gaps-only environment view, the one that's missing it).
-function ProjectRow({
-  value,
-  presence,
-  showWorkspace,
-  onOpen,
-}: {
-  value: string;
-  presence: ProjectPresence;
-  showWorkspace: boolean;
-  onOpen: (fileId: string) => void;
-}) {
-  const first = presence.present[0] ?? presence.missing[0];
-  return (
-    <CommandItem
-      value={value}
-      onSelect={() => first && onOpen(first.fileId)}
-      className="h-auto min-h-8 flex-wrap gap-x-3 gap-y-1 py-1.5"
-    >
-      <span className="flex w-36 shrink-0 items-baseline gap-1.5 truncate text-sm">
-        <span className="truncate">{presence.project}</span>
-        {showWorkspace && (
-          <span className="text-muted-foreground truncate text-xs">
-            {presence.workspace}
-          </span>
-        )}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-        {presence.present.map((f) => (
-          <FileChip key={f.fileId} file={f} onOpen={onOpen} />
-        ))}
-        {presence.missing.map((f) => (
-          <FileChip key={f.fileId} file={f} missing onOpen={onOpen} />
-        ))}
-      </span>
-    </CommandItem>
-  );
-}
 
 function FileChip({
   file,
