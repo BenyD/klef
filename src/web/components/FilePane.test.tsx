@@ -178,7 +178,7 @@ describe("FilePane format gating", () => {
       />,
     );
     await screen.findByPlaceholderText(/Paste your config/i);
-    expect(screen.getByRole("tab", { name: /table view/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^table$/i })).toBeTruthy();
   });
 
   it("hides the table and shows the format for a non-dotenv file", async () => {
@@ -190,7 +190,7 @@ describe("FilePane format gating", () => {
     );
     await screen.findByPlaceholderText(/Paste your config/i);
     // No KV table lens for JSON; the detected format is shown instead.
-    expect(screen.queryByRole("tab", { name: /table view/i })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /^table$/i })).toBeNull();
     expect(screen.getByText("json")).toBeTruthy();
   });
 });
@@ -312,7 +312,7 @@ describe("FilePane Cmd+S from the table", () => {
   }
 
   function showTable() {
-    const tab = screen.getByRole("tab", { name: /table view/i });
+    const tab = screen.getByRole("tab", { name: /^table$/i });
     fireEvent.mouseDown(tab);
     fireEvent.click(tab);
   }
