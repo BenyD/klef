@@ -28,10 +28,11 @@ import {
   Search,
   Send,
   Settings,
-  ShieldCheck,
-  Contrast,
   Users,
-  Timer,
+  Monitor,
+  Sun,
+  Moon,
+  BookOpen,
   Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -48,11 +49,8 @@ import {
   nameFromLink,
 } from "../lib/project-icon.ts";
 import {
-  AUTO_LOCK_OPTIONS,
   isMacPlatform,
-  setAutoLockMinutes,
   useAutoLock,
-  useAutoLockMinutes,
   useLockShortcut,
 } from "../lib/auto-lock.ts";
 import { usePaletteShortcut } from "../lib/command-palette.ts";
@@ -140,12 +138,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
 import {
@@ -1591,7 +1584,6 @@ function UserMenu({
 }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
-  const autoLockMinutes = useAutoLockMinutes();
   const displayName = name.trim() || email;
   const initial = displayName.charAt(0).toUpperCase();
   async function onSignOut() {
@@ -1629,53 +1621,40 @@ function UserMenu({
         </span>
         <ChevronsUpDown className="text-muted-foreground ml-auto size-3.5 shrink-0" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="min-w-60">
-        {displayName !== email && (
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="truncate font-normal">
-              {email}
-            </DropdownMenuLabel>
-          </DropdownMenuGroup>
-        )}
+      <DropdownMenuContent side="top" align="start" className="min-w-64">
+        {/* Who you are, once: name and email together. */}
         <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center gap-2.5 py-2 font-normal">
+            <Avatar className="size-8 shrink-0">
+              {image && (
+                <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />
+              )}
+              <AvatarFallback className="text-xs">{initial}</AvatarFallback>
+            </Avatar>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-foreground truncate text-sm font-medium">
+                {displayName}
+              </span>
+              {displayName !== email && (
+                <span className="text-muted-foreground truncate text-xs">
+                  {email}
+                </span>
+              )}
+            </span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          {/* Security, auto-lock and the rest live in Settings; the menu
+              keeps only what is done often. */}
           <DropdownMenuItem onClick={() => onOpenSettings("profile")}>
             <Settings />
             Settings
-          </DropdownMenuItem>
-          {/* Security surfaces the vault-critical pages (passphrase,
-              recovery key, passkeys) without a second hop through Profile. */}
-          <DropdownMenuItem onClick={() => onOpenSettings("security")}>
-            <ShieldCheck />
-            Security
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onSendSecret}>
             <Send />
             Send a secret
           </DropdownMenuItem>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              {/* Contrast, not SunMoon: SunMoon's glyph fills less of its box
-                  and read smaller than the icons around it. */}
-              <Contrast />
-              Theme
-              <span data-slot="menu-value" className="text-muted-foreground ml-auto pl-4 text-xs capitalize">
-                {theme ?? "system"}
-              </span>
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="min-w-36">
-              <DropdownMenuRadioGroup
-                value={theme ?? "system"}
-                onValueChange={(v) => setTheme(String(v))}
-              >
-                <DropdownMenuRadioItem value="system">System</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
           <DropdownMenuItem onClick={onLock}>
             <Lock />
             Lock now
@@ -1683,45 +1662,69 @@ function UserMenu({
               <LockShortcutKeys />
             </span>
           </DropdownMenuItem>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <Timer />
-              Auto-lock
-              <span data-slot="menu-value" className="text-muted-foreground ml-auto pl-4 text-xs">
-                {AUTO_LOCK_OPTIONS.find((o) => o.minutes === autoLockMinutes)
-                  ?.label ?? ""}
-              </span>
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="min-w-40">
-              <DropdownMenuRadioGroup
-                value={String(autoLockMinutes)}
-                onValueChange={(v) => setAutoLockMinutes(Number(v))}
-              >
-                {AUTO_LOCK_OPTIONS.map((option) => (
-                  <DropdownMenuRadioItem
-                    key={option.minutes}
-                    value={String(option.minutes)}
-                  >
-                    {option.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          render={
-            <a
-              href="https://github.com/BenyD/klef/issues/new/choose"
-              target="_blank"
-              rel="noreferrer"
-            />
-          }
-        >
-          <Bug />
-          Report a bug
-        </DropdownMenuItem>
+        {/* Theme in place: three choices are faster as one row than as a
+            submenu. */}
+        <div className="flex items-center justify-between gap-3 px-2 py-1.5">
+          <span className="text-sm">Theme</span>
+          <div
+            role="radiogroup"
+            aria-label="Theme"
+            className="bg-muted flex items-center gap-0.5 rounded-md p-0.5"
+          >
+            {(
+              [
+                ["system", Monitor, "System"],
+                ["light", Sun, "Light"],
+                ["dark", Moon, "Dark"],
+              ] as const
+            ).map(([value, Icon, label]) => {
+              const on = (theme ?? "system") === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => setTheme(value)}
+                  className={cn(
+                    "focus-ring flex size-6 items-center justify-center rounded-[5px] transition-interactive",
+                    on
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-3.5" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            render={<a href="/docs/" target="_blank" rel="noreferrer" />}
+          >
+            <BookOpen />
+            Docs
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            render={
+              <a
+                href="https://github.com/BenyD/klef/issues/new/choose"
+                target="_blank"
+                rel="noreferrer"
+              />
+            }
+          >
+            <Bug />
+            Report a bug
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={requestSignOut}>
           <LogOut />
           Sign out

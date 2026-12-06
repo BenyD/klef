@@ -151,7 +151,7 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         // The close button rides above each page's sticky header.
-        className="gap-0 overflow-hidden p-0 sm:max-w-3xl [&>[data-slot=dialog-close]]:z-20"
+        className="gap-0 overflow-hidden p-0 sm:max-w-3xl [&>[data-slot=dialog-close]]:z-20 [&>[data-slot=dialog-close]]:right-5"
       >
         <Tabs
           orientation={isMobile ? "horizontal" : "vertical"}
@@ -189,7 +189,7 @@ export function SettingsDialog({
           </div>
 
           <TabsContent value="profile" className={panelClass}>
-            <SettingsPage title="Profile" description="How you appear in Klef.">
+            <SettingsPage title="Profile">
               <ProfileSection name={name} email={email} image={image} />
               <DeleteAccountSection email={email} />
             </SettingsPage>
@@ -207,10 +207,7 @@ export function SettingsDialog({
           <TabsContent value="security" className={panelClass}>
             {/* Signing in first (passkeys, then the CLI's tokens), unlocking
                 after (the vault, with its recovery key): auth is not unlock. */}
-            <SettingsPage
-              title="Security"
-              description="How you sign in, and how your vault unlocks."
-            >
+            <SettingsPage title="Security">
               <PasskeysSection />
               <AccessTokensPanel />
               <VaultSection email={email} />
