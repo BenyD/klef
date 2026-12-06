@@ -1,27 +1,38 @@
 name: Bug report
-description: Something in the Klef CLI, the self-host kit or a plugin did not work.
+description: Something in the Klef web app, the CLI, self-hosting or a plugin did not work.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Never paste a secret value, an access token or a licence key here. Everything `klef doctor` prints is safe to share.
-        For a security problem, email security@klef.sh instead of opening an issue.
+        Never paste a secret value, a passphrase, a recovery key or an access token here. Everything `klef doctor` prints is safe to share.
+        For a security problem, report it privately at https://github.com/BenyD/klef/security/advisories/new instead of opening an issue.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - The web app (klef.sh)
+        - The CLI (@klefsh/cli)
+        - A self-hosted server
+        - The Claude Code or Cursor plugin
+        - The docs
+        - Something else
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: The command you ran, what you expected, and what you got instead. Error messages help most.
+      description: What you did, what you expected, and what you got instead. Error messages help most.
     validations:
       required: true
   - type: textarea
     id: doctor
     attributes:
       label: Output of `klef doctor`
-      description: Run `npx @klefsh/cli doctor` (or `klef doctor`) where it went wrong, and paste what it prints.
+      description: For a CLI, plugin or self-hosting problem, run `npx @klefsh/cli doctor` (or `klef doctor`) where it went wrong, and paste what it prints. For the web app, give your browser and operating system instead.
       render: text
-    validations:
-      required: true
   - type: textarea
     id: steps
     attributes:
