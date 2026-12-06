@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security problem
-    url: mailto:security@klef.sh
-    about: Report a vulnerability privately, not in a public issue.
+    url: https://github.com/BenyD/klef/security/advisories/new
+    about: Report a vulnerability privately through GitHub, not in a public issue.
   - name: A question, or help with Klef
-    url: https://github.com/BenyD/klef/discussions
-    about: Ask in GitHub Discussions.
+    url: https://github.com/BenyD/klef/discussions/categories/q-a
+    about: Ask in the Q&A category of GitHub Discussions.
   - name: Privacy, legal, or anything about your klef.sh account
     url: https://klef.sh/contact
     about: Anything private goes to hello@klef.sh.

@@ -5,26 +5,31 @@ point. Reports of vulnerabilities are very welcome.
 
 ## Reporting a vulnerability
 
-Please **do not** open a public issue for security problems. Instead, use
-GitHub's private vulnerability reporting ("Report a vulnerability" under the
-[repository's Security tab](https://github.com/BenyD/klef/security)), or email
-the maintainer.
+Please **do not** open a public issue, discussion or pull request for a
+security problem. Report it privately through GitHub's private vulnerability
+reporting:
+[github.com/BenyD/klef/security/advisories/new](https://github.com/BenyD/klef/security/advisories/new)
+(the same form as "Report a vulnerability" on the repository's
+[Security tab](https://github.com/BenyD/klef/security)). Only the maintainers
+see the report, and the fix and the advisory are worked out with you there.
 
-Include enough detail to reproduce: affected version/commit, the scenario, and
-the impact. You'll get an acknowledgement as quickly as possible.
+Include enough detail to reproduce: the affected version or commit (for the
+CLI, the output of `klef doctor`), the scenario, and the impact. Never include
+a real secret value, passphrase or access token. You'll get an
+acknowledgement as quickly as possible.
 
 ## What Klef protects
 
-Klef encrypts every env value in your browser. The server stores only
-ciphertext, salts, nonces, and KDF parameters, none of which reveal a secret.
-See [the crypto contract](src/shared/BLOB_FORMAT.md) for the full design.
+Klef encrypts every env value on your device, in the browser or the CLI,
+before upload. The server stores only ciphertext, salts, nonces, and KDF
+parameters, none of which reveal a secret. See
+[the crypto contract](src/shared/BLOB_FORMAT.md) for the full design.
 
 Everything that runs Klef is in this repository, so every claim here can be
 checked against the code: the server, the web app, the CLI and the encryption
 core in `src/shared`, all under AGPL-3.0-or-later. The server is open source
-too, but
-the zero-knowledge guarantee does not rest on trusting it: it never receives
-anything that decrypts your data.
+too, but the zero-knowledge guarantee does not rest on trusting it: it never
+receives anything that decrypts your data.
 
 **In scope:** anything that would let the server, operator, host, or a network
 attacker read plaintext secrets or key material; weaknesses in the KDF/envelope/
@@ -46,6 +51,12 @@ that could exfiltrate keys from the browser.
   the vault key is kept in its OS keychain until `klef lock`, so any process
   running as your user there can decrypt the vault. See "The CLI's remembered
   key" below for why that is the right default, and how to opt out.
+- A program that deliberately exfiltrates a value. `klef run` hands the
+  program its variables and redacts them from its output (see "What the CLI
+  will not do"), which keeps values out of terminals, logs and agent
+  transcripts. It cannot stop a program from sending a value from its own
+  environment somewhere else, or printing it in a form redaction does not
+  recognise.
 
 ## Staying signed in and staying unlocked
 

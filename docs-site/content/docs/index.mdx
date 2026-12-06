@@ -19,7 +19,7 @@ Klef is for env files you would otherwise move around with AirDrop, a Slack DM o
 
 It is free, with no paid plans, and [fully open source](https://github.com/BenyD/klef): the server, the web app, the CLI and the encryption core, all under AGPL-3.0-or-later. You can also [host it yourself](/docs/guides/self-hosting/).
 
-It is also built for working with coding agents. The CLI never prints a secret value, so an agent such as Claude Code or Cursor can run it without a value ever entering the conversation.
+It is also built for working with coding agents. The CLI never prints a secret value, so an agent such as Claude Code or Cursor can run it without a value ever entering the conversation. [`klef run`](/docs/cli/run/) starts your app with the variables in its environment and redacts every value from its output, and [`klef ask`](/docs/cli/ask/) lets an agent request a missing key that you then set in the browser, not in the chat.
 
 ## What it is not
 
