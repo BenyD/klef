@@ -207,7 +207,7 @@ export function Onboarding({ email }: { email: string }) {
                 <div>
                   <StepHeader
                     title="Create a passkey to unlock your vault"
-                    description="Your env files are encrypted in this browser before anything is sent. A passkey (Face ID, Touch ID, Windows Hello or a security key) unlocks them with one touch, and Klef never sees the key."
+                    description="Encrypts your files in this browser. Face ID, Touch ID, Windows Hello or a security key unlocks them with one touch."
                   />
                   <div className="mt-6 flex flex-col gap-3">
                     <Button

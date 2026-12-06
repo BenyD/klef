@@ -18,7 +18,7 @@ Vaults made before passkey-first setup keep their passphrase; nothing changes fo
 A passkey can do two different jobs in Klef, and they are separate:
 
 - **Sign in.** Use "Sign in with a passkey" on the sign-in page, or pick it from the email field's suggestions. A password manager such as 1Password can also sign you in from its own window while the sign-in page is open. You cannot create an account with a passkey; sign up with Google or GitHub first.
-- **Unlock the vault.** A passkey made during setup does this already. To add another one, use Settings, Security, Passkeys, Add passkey: Klef asks right away whether it should unlock too, and to prove you can unlock it asks for your passphrase or, if you have none, a touch of a passkey that already unlocks. Skip it and you can turn it on later with "Unlocks vault" in the same list. The unlock screen offers "Unlock with a passkey" and prompts for it as soon as you arrive.
+- **Unlock the vault.** A passkey made during setup does this already. To add another one, use Settings, Security, Passkeys, Add passkey: Klef asks right away whether it should unlock too, and to prove you can unlock it asks for your passphrase or, if you have none, a touch of a passkey that already unlocks. Skip it and you can turn it on later with "Unlocks vault" in the same list. The unlock screen leads with "Unlock with passkey" and prompts for it as soon as you arrive.
 
 A passkey that does both signs you in and unlocks the vault with one touch: "Sign in with a passkey" asks the passkey for its unlock secret in the same prompt, and the vault opens without asking again. The secret stays in your browser; it is never part of what the sign-in sends to the server. A passkey set up for unlock before this worked moves over the next time it unlocks your vault.
 
@@ -26,21 +26,21 @@ A passkey that does both signs you in and unlocks the vault with one touch: "Sig
 
 ## Master passphrase
 
-For a vault set up with a passkey, the passphrase is optional. Add one for places where no passkey or browser approval is available, such as a headless server or CI, where `klef unlock` reads it from the terminal: Settings, Security, Vault, Master passphrase, then Add a passphrase. A passkey touch confirms it.
+For a vault set up with a passkey, the passphrase is optional. Add one for places where no passkey or browser approval is available, such as a headless server or CI, where `klef unlock` reads it from the terminal: Settings, Security, Vault, Vault passphrase, then Add a passphrase. A passkey touch confirms it.
 
 It must be at least 8 characters. The strength meter checks for length, upper and lower case, and a number or symbol, but a long phrase you will remember beats a short clever one: the passphrase is the only thing between an attacker with a copy of the database and your data.
 
 The passphrase never leaves your device. In the browser it is typed into the unlock screen; in the CLI it is read from the terminal itself (`/dev/tty`), never from a flag, a pipe or an environment variable.
 
-**To change it:** Settings, Security, Vault, Master passphrase, then Change. You need the current passphrase. Your recovery key and passkeys keep working after the change.
+**To change it:** Settings, Security, Vault, Vault passphrase, then Change. You need the current passphrase. Your recovery key and passkeys keep working after the change.
 
 ## Recovery key
 
 The recovery key is 128 random bits, shown as `KLEF-` followed by groups of five characters. It is shown exactly once, when you create the vault, and Klef cannot show it again or recover it.
 
-**If you forget your passphrase or lose your passkey:** on the unlock screen, choose "Use your recovery key" ("Forgot your passphrase? Use your recovery key" when you have a passphrase). Enter the recovery key and a master passphrase, which becomes your way in until you add a passkey again. The recovery key stays valid afterwards.
+**If you forget your passphrase or lose your passkey:** on the unlock screen, choose "Use your recovery key" ("Forgot your passphrase? Use your recovery key" when you have a passphrase). Enter the recovery key and a vault passphrase, which becomes your way in until you add a passkey again. The recovery key stays valid afterwards.
 
-**To replace the recovery key:** Settings, Security, Vault, Recovery key, Generate new key. You need your passphrase, or a passkey touch if you have no passphrase. The old key stops working at once, and the new one is shown once, with Copy and Download buttons.
+**To replace the recovery key:** Settings, Security, Vault, Recovery key, New recovery key. You need your passphrase, or a passkey touch if you have no passphrase. The old key stops working at once, and the new one is shown once, with Copy and Download buttons.
 
 <Callout type="error">
 If you lose every way to unlock (your passkeys and passphrase) and your recovery key, your data is gone. There is no reset Klef could perform, because Klef never has the keys. To start over, delete the account in Settings, Profile, Danger zone, and sign up again.

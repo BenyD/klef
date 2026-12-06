@@ -190,7 +190,7 @@ describe("UnlockScreen with no passphrase", () => {
     expect(screen.queryByLabelText(/^Recovery key/)).toBeNull();
   });
 
-  it("keeps today's screen when the vault has a passphrase", () => {
+  it("keeps the passphrase form under the passkey when the vault has a passphrase", () => {
     renderUnlock({ hasPassphrase: true, passkeyWraps: [WRAP] });
     expect(screen.getByLabelText("Vault passphrase")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Unlock with passkey|Waiting for your passkey/ })).toBeTruthy();
