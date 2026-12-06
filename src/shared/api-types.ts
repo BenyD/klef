@@ -236,8 +236,6 @@ export function isWrappedKey(v: unknown): v is WrappedKey {
 /** The full navigation tree for the signed-in user. */
 export interface VaultTree {
   workspaces: WorkspaceNode[];
-  /** False on a self-hosted server, where there are no teams. Absent from older servers. */
-  teamsEnabled?: boolean;
 }
 
 /**

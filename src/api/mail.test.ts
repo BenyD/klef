@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { sendMail, setMailTransport, type Outgoing } from "./mail.ts";
+import { mayUseResend, sendMail, setMailTransport, type Outgoing } from "./mail.ts";
 import { firstName, sendWelcome } from "./account-mail.ts";
 import Welcome from "../emails/welcome.tsx";
 
@@ -31,6 +31,16 @@ async function user(id: string) {
     .bind(id, `${id} Lovelace`, `${id}@test.dev`, now, now)
     .run();
 }
+
+describe("which server sends through Resend", () => {
+  it("is klef.sh with a key, and a self-hosted server only with its own key and sender", () => {
+    expect(mayUseResend({ ...env, RESEND_API_KEY: "" } as Env)).toBe(false);
+    expect(mayUseResend({ ...env, RESEND_API_KEY: "re_test", MAIL_FROM: "" } as Env)).toBe(true);
+    const self = { ...env, KLEF_SELF_HOSTED: "true", RESEND_API_KEY: "re_test" } as Env;
+    expect(mayUseResend({ ...self, MAIL_FROM: "" })).toBe(false);
+    expect(mayUseResend({ ...self, MAIL_FROM: "Klef <klef@example.com>" })).toBe(true);
+  });
+});
 
 describe("sendMail", () => {
   it("sends nothing without a Resend key, and says so", async () => {

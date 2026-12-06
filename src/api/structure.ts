@@ -21,8 +21,6 @@ import {
   isAdminRole,
   isLegacyClient,
   projectAccess,
-  teamsDisabled,
-  teamsEnabled,
   upgradeRequired,
   workspaceAccess,
   type FileAccess,
@@ -284,7 +282,7 @@ structure.get("/tree", async (c) => {
       projects: projectNodes.get(w.id) ?? [],
     }));
 
-  return c.json({ workspaces, teamsEnabled: teamsEnabled(c.env) } satisfies VaultTree);
+  return c.json({ workspaces } satisfies VaultTree);
 });
 
 // --- workspaces ------------------------------------------------------------
@@ -326,8 +324,6 @@ async function createTeam(
   if (c.get("authKind") === "token") {
     return c.json({ ok: false, error: "Create a team in the browser" }, 403);
   }
-  const disabled = teamsDisabled(c);
-  if (disabled) return disabled;
   // The client picks a team's id, because the workspace key's wrap is bound
   // to it and is made before the workspace exists.
   if (typeof team.id !== "string" || !UUID.test(team.id)) {

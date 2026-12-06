@@ -3,6 +3,9 @@ contact_links:
   - name: Security problem
     url: mailto:security@klef.sh
     about: Report a vulnerability privately, not in a public issue.
-  - name: Billing, or anything about your klef.sh account
+  - name: A question, or help with Klef
+    url: https://github.com/BenyD/klef/discussions
+    about: Ask in GitHub Discussions.
+  - name: Privacy, legal, or anything about your klef.sh account
     url: https://klef.sh/contact
-    about: Payments, refunds, licences and accounts go through the contact form.
+    about: Anything private goes to hello@klef.sh.

@@ -25,8 +25,8 @@ Key facts:
 - Teams: a team workspace is shared with invited people, each with access
   per environment (Developer, Read only, Admin). Production keys go only to
   admins, enforced by encryption rather than by the server. Removing someone
-  rotates the keys they held. Teams are free on klef.sh; a self-hosted server
-  is for one person.
+  rotates the keys they held. Teams are free on klef.sh and on a self-hosted
+  server, which is invite-only.
 - Sends: one value, several keys or a whole .env file sent as a link that
   opens in any browser with no account. Encrypted in the sender's browser
   under a key that exists only in the link's fragment; expires after 15
