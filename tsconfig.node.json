@@ -27,6 +27,8 @@
     "scripts/core-boundary.test.ts",
     "scripts/og-cipher.ts",
     "scripts/og-cipher.test.ts",
+    "scripts/check-ui.ts",
+    "scripts/check-ui.test.ts",
     "src/cli"
   ]
 }
