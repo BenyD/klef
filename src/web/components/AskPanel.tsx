@@ -142,7 +142,7 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
         </div>
 
         <div className="flex flex-col gap-3">
-          {blocked && <p className="text-warning text-sm">{blocked}</p>}
+          {blocked && <p className="text-muted-foreground text-sm">{blocked}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" disabled={filled.length === 0 || !!blocked} loading={saving}>
               Save to {fileName}
