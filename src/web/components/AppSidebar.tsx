@@ -359,17 +359,24 @@ export function AppSidebar({
                                 </ContextMenu>
                                 {active && canManage && (
                                   <DropdownMenu>
-                                    <DropdownMenuTrigger
-                                      render={
-                                        <button
-                                          type="button"
-                                          aria-label={`Actions for ${file.name}`}
-                                          className="text-muted-foreground hover:text-sidebar-accent-foreground aria-expanded:text-sidebar-accent-foreground focus-ring-inset absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-md transition-colors"
-                                        />
-                                      }
-                                    >
-                                      <MoreHorizontal className="size-4" />
-                                    </DropdownMenuTrigger>
+                                    <Tooltip>
+                                      <TooltipTrigger
+                                        render={
+                                          <DropdownMenuTrigger
+                                            render={
+                                              <button
+                                                type="button"
+                                                aria-label={`Actions for ${file.name}`}
+                                                className="text-muted-foreground hover:text-sidebar-accent-foreground aria-expanded:text-sidebar-accent-foreground focus-ring-inset absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-md transition-colors"
+                                              />
+                                            }
+                                          />
+                                        }
+                                      >
+                                        <MoreHorizontal className="size-4" />
+                                      </TooltipTrigger>
+                                      <TooltipContent side="right">File actions</TooltipContent>
+                                    </Tooltip>
                                     <DropdownMenuContent side="right" align="start" className="min-w-44">
                                       {menu(DROPDOWN_PARTS)}
                                     </DropdownMenuContent>
