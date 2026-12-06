@@ -36,12 +36,12 @@ function setup() {
 }
 
 const type = (label: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } });
 
 describe("Onboarding", () => {
   it("opens on the passphrase form, with who is signed in", () => {
     setup();
-    expect(screen.getByLabelText("Passphrase")).toBeTruthy();
+    expect(screen.getByLabelText("Passphrase", { exact: false })).toBeTruthy();
     expect(screen.getByText("1 of 2")).toBeTruthy();
     expect(screen.getByText("me@example.com")).toBeTruthy();
   });

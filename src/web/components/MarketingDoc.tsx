@@ -74,6 +74,7 @@ export function MarketingDoc({
         <div className="marketing-doc-grid">
           <aside className="marketing-doc-toc" aria-label="Table of contents">
             <div className="marketing-doc-toc-inner">
+              {/* ui-check: allow (marketing.css draws focus: .marketing :focus-visible) */}
               <button
                 type="button"
                 className="marketing-doc-toc-toggle"

@@ -5,6 +5,7 @@ import { CanvasField } from "./PixelField.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 import { buttonVariants } from "./ui/button.tsx";
 import { Card } from "./ui/card.tsx";
+import { PageTitle } from "./ui/page-title.tsx";
 
 /**
  * Catch-all route: anything that isn't a page or a workspace URL. The same
@@ -33,7 +34,7 @@ export function NotFound() {
           >
             404
           </p>
-          <h1 className="text-xl font-semibold">Page not found</h1>
+          <PageTitle>Page not found</PageTitle>
           <p className="text-muted-foreground text-sm text-pretty">
             There's nothing at{" "}
             <span className="text-foreground font-mono text-xs break-all">

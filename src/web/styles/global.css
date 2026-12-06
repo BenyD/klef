@@ -24,11 +24,13 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-muted-subtle: var(--muted-subtle);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-skeleton: var(--skeleton);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -222,7 +224,7 @@
   z-index: 0;
 }
 ::view-transition-new(root) {
-  animation: klef-theme-reveal 420ms var(--ease-in-out) both;
+  animation: klef-theme-reveal var(--duration-slow) var(--ease-in-out) both;
   z-index: 1;
 }
 @keyframes klef-theme-reveal {
@@ -247,8 +249,8 @@
   /* `rotate`, not just `transform`: Tailwind's rotate-* sets the individual
      rotate property. */
   transition:
-    rotate 420ms var(--ease-spring),
-    transform 420ms var(--ease-spring) !important;
+    rotate var(--duration-slow) var(--ease-spring),
+    transform var(--duration-slow) var(--ease-spring) !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .klef-theme-glyph {
@@ -269,7 +271,7 @@
   }
 }
 .klef-screen {
-  animation: klef-screen-in 0.35s var(--ease-out);
+  animation: klef-screen-in var(--duration-slow) var(--ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
   .klef-screen {
@@ -289,7 +291,7 @@
   }
 }
 .klef-step {
-  animation: klef-step-in 0.28s var(--ease-out) both;
+  animation: klef-step-in var(--duration-slow) var(--ease-out) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .klef-step {

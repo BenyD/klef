@@ -4,6 +4,7 @@ import type { AskLink } from "../../shared/ask-link.ts";
 import { Button } from "./ui/button.tsx";
 import { Label } from "./ui/label.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
+import { PageTitle } from "./ui/page-title.tsx";
 
 interface Props {
   ask: AskLink;
@@ -54,9 +55,9 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
         <div className="flex w-full max-w-md flex-col items-start gap-4" role="status">
           <CircleCheck className="text-success size-6" aria-hidden="true" />
           <div className="flex flex-col gap-1">
-            <h2 className="text-base font-semibold">
+            <PageTitle as="h2">
               {saved.length === 1 ? `${saved[0]} is saved` : `${saved.length} values are saved`}
-            </h2>
+            </PageTitle>
             <p className="text-muted-foreground text-sm text-pretty">
               Your agent picks {saved.length === 1 ? "it" : "them"} up from the vault and carries on. It never sees{" "}
               {saved.length === 1 ? "the value" : "the values"}.
@@ -79,11 +80,11 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
             <Bot className="size-4.5" aria-hidden="true" />
           </span>
           <div className="flex flex-col gap-1">
-            <h2 id="ask-title" className="text-base font-semibold text-balance">
+            <PageTitle as="h2" id="ask-title">
               {saved.length > 0
                 ? `Your agent still needs ${one ? "1 value" : `${names.length} values`}`
                 : `Your agent needs ${one ? "a value" : `${names.length} values`}`}
-            </h2>
+            </PageTitle>
             <p className="text-muted-foreground text-sm text-pretty">
               {ask.reason ? (
                 <>
@@ -141,7 +142,7 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
         </div>
 
         <div className="flex flex-col gap-3">
-          {blocked && <p className="text-warning text-sm">{blocked}</p>}
+          {blocked && <p className="text-muted-foreground text-sm">{blocked}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" disabled={filled.length === 0 || !!blocked} loading={saving}>
               Save to {fileName}

@@ -199,7 +199,7 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
         ) : (
           <>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+              <CardTitle className="flex items-center gap-2">
                 <Terminal className="text-muted-foreground size-4" aria-hidden="true" />
                 Connect the CLI
               </CardTitle>
@@ -250,7 +250,7 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
                 <>
                   {/* The comparison is the security check, so the code, the
                       device and the instruction read as one thing. */}
-                  <div className="bg-muted/50 flex flex-col items-center gap-2 rounded-lg border px-4 py-4">
+                  <div className="bg-muted-subtle flex flex-col items-center gap-2 rounded-lg border px-4 py-4">
                     <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
                       <Laptop className="size-3.5" aria-hidden="true" />
                       {pending.label}
@@ -265,13 +265,10 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
                     <div className="flex flex-col gap-3">
                       {method === "passphrase" && (
                         <div className="flex flex-col gap-2">
-                          <Label htmlFor="cli-passphrase" className="sr-only">
-                            Vault passphrase
-                          </Label>
+                          <Label htmlFor="cli-passphrase">Vault passphrase</Label>
                           <PasswordInput
                             id="cli-passphrase"
                             autoComplete="current-password"
-                            placeholder="Vault passphrase"
                             aria-invalid={!!unlockError}
                             value={passphrase}
                             onChange={(e) => setPassphrase(e.target.value)}
@@ -323,11 +320,12 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
                         type="button"
                         disabled={busy !== null}
                         onClick={() => void decide(false, false)}
-                        title="Signs this terminal in but keeps no key on it, so it asks for your passphrase each time."
+                        aria-describedby="cli-shared-hint"
                         className="focus-ring rounded-sm underline underline-offset-2 transition-interactive hover:text-foreground disabled:opacity-50"
                       >
                         Shared computer? Ask for my passphrase every time
                       </button>
+                      <span id="cli-shared-hint">The terminal keeps no key.</span>
                     </div>
                   )}
                 </>
@@ -379,7 +377,7 @@ function Result({
         {icon}
       </span>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-lg font-semibold">{title}</h1>
+        <h1 className="text-lg font-medium">{title}</h1>
         <p className="text-muted-foreground text-sm text-pretty">{children}</p>
       </div>
     </div>

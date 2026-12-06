@@ -9,6 +9,8 @@ import { Onboarding } from "./components/Onboarding.tsx";
 import { UnlockScreen } from "./components/UnlockScreen.tsx";
 import { VaultHome } from "./components/VaultHome.tsx";
 import { AppShellSkeleton } from "./components/AppShellSkeleton.tsx";
+import { PageTitle } from "./components/ui/page-title.tsx";
+import { Button } from "./components/ui/button.tsx";
 
 export function VaultArea({
   userId,
@@ -74,20 +76,12 @@ function VaultLoadError() {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-4 px-4">
       <div className="flex flex-col items-center gap-1 text-center">
-        <h1 className="text-lg font-semibold tracking-tight">
-          Couldn't load your vault
-        </h1>
+        <PageTitle>Couldn't load your vault</PageTitle>
         <p className="text-muted-foreground text-sm">
           Check your connection and try again. Nothing was changed.
         </p>
       </div>
-      <button
-        type="button"
-        onClick={retryLoad}
-        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center rounded-lg px-4 text-sm font-medium transition-colors"
-      >
-        Try again
-      </button>
+      <Button onClick={retryLoad}>Try again</Button>
     </div>
   );
 }

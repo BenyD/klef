@@ -45,6 +45,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # The design rules a grep can hold (scripts/check-ui.ts): no arbitrary
+      # sizes or radii, no opacity on muted, focus-ring on raw buttons.
+      - name: UI check
+        run: pnpm check:ui
+
       # Production build including the prerendered marketing pages. The
       # Typecheck step above already ran tsc, so this skips build's own.
       - name: Build

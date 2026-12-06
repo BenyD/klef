@@ -50,6 +50,15 @@ import { Badge } from "./ui/badge.tsx";
 import { CommandChip } from "./CommandChip.tsx";
 import { Button } from "./ui/button.tsx";
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./ui/empty.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
+import {
   SettingRow,
   SettingRowsSkeleton,
   SettingsSection,
@@ -368,14 +377,12 @@ function TokenRow({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={`Actions for ${token.name}`}
+              <IconButton
+                label={`Actions for ${token.name}`}
                 className="text-muted-foreground"
               >
                 <MoreHorizontal />
-              </Button>
+              </IconButton>
             }
           />
           <DropdownMenuContent align="end" className="min-w-40">
@@ -575,9 +582,12 @@ function CreateTokenDialog({
         ) : (
           <form className="flex flex-col gap-4" onSubmit={submit}>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="token-name">Name</Label>
+              <Label htmlFor="token-name" required>
+                Name
+              </Label>
               <Input
                 id="token-name"
+                aria-required="true"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Laptop CLI"
@@ -632,40 +642,30 @@ function CreateTokenDialog({
 const LOGIN_COMMAND = "npx @klefsh/cli login";
 
 /**
- * No tokens yet: the two ways one comes to exist, as rows. Most people want
- * the terminal sign-in (it names the token after the machine); a hand-made
- * token is for somewhere that can't open a browser, like CI or an MCP server.
+ * No tokens yet: the two ways one comes to exist. Most people want the
+ * terminal sign-in (it names the token after the machine); a hand-made token
+ * is for somewhere that can't open a browser, like CI or an MCP server.
  */
 function NoTokens({ onCreate }: { onCreate: () => void }) {
   return (
-    <div className="divide-y">
-      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
-        <div className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden">
-          <SquareTerminal className="size-4" />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="text-sm font-medium">Sign in from a terminal</p>
-          <p className="text-muted-foreground text-xs">
-            Creates a token named after that machine.
-          </p>
-        </div>
-        <CommandChip command={LOGIN_COMMAND} size="default" className="shrink-0" />
-      </div>
-      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
-        <div className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md max-sm:hidden">
-          <KeyRound className="size-4" />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="text-sm font-medium">For CI or an MCP server</p>
-          <p className="text-muted-foreground text-xs">
-            Make one here and paste it where it runs.
-          </p>
-        </div>
-        <Button variant="outline" size="sm" className="shrink-0" onClick={onCreate}>
+    <Empty className="py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <SquareTerminal />
+        </EmptyMedia>
+        <EmptyTitle>No access tokens</EmptyTitle>
+        <EmptyDescription>
+          Sign in from a terminal to make one named after that machine, or
+          make one here for CI or an MCP server.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent className="sm:flex-row sm:justify-center">
+        <CommandChip command={LOGIN_COMMAND} size="default" />
+        <Button variant="outline" onClick={onCreate}>
           <Plus />
           New token
         </Button>
-      </div>
-    </div>
+      </EmptyContent>
+    </Empty>
   );
 }

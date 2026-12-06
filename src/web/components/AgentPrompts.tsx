@@ -41,6 +41,7 @@ export function CopyPromptButton({
   }
 
   return (
+    // ui-check: allow (marketing.css draws focus: .marketing :focus-visible)
     <button
       type="button"
       onClick={() => void copy()}

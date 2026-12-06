@@ -26,6 +26,7 @@
     "og": "node scripts/og.ts",
     "icons": "node scripts/icons.ts",
     "deploy": "pnpm build && wrangler deploy",
+    "check:ui": "node scripts/check-ui.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && cd docs-site && react-router typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

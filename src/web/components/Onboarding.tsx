@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { useNavigate } from "react-router";
-import { ArrowRight, Check, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { signOut } from "../auth.ts";
@@ -15,6 +15,8 @@ import { useFieldValidation } from "../lib/use-field-validation.ts";
 import { useVault } from "../vault-context.ts";
 import { Button } from "./ui/button.tsx";
 import { Checkbox } from "./ui/checkbox.tsx";
+import { Callout } from "./ui/callout.tsx";
+import { PageTitle } from "./ui/page-title.tsx";
 import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
 import { KlefMark } from "./KlefMark.tsx";
@@ -123,13 +125,16 @@ export function Onboarding({ email }: { email: string }) {
                 <form onSubmit={onCreate} noValidate>
                   <StepHeader
                     title="Create your vault passphrase"
-                    description="Your env files are encrypted with it in this browser before anything is sent. It is separate from your login, and Klef never sees it."
+                    description="Encrypts your files in this browser. Klef never sees it."
                   />
                   <FieldGroup className="mt-6">
                     <Field>
-                      <FieldLabel htmlFor="passphrase">Passphrase</FieldLabel>
+                      <FieldLabel htmlFor="passphrase" required>
+                        Passphrase
+                      </FieldLabel>
                       <PasswordInput
                         id="passphrase"
+                        aria-required="true"
                         autoComplete="new-password"
                         aria-invalid={!!validation.errors.passphrase}
                         value={passphrase}
@@ -151,9 +156,12 @@ export function Onboarding({ email }: { email: string }) {
                       )}
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor="confirm">Type it again</FieldLabel>
+                      <FieldLabel htmlFor="confirm" required>
+                        Type it again
+                      </FieldLabel>
                       <PasswordInput
                         id="confirm"
+                        aria-required="true"
                         autoComplete="new-password"
                         aria-invalid={!!validation.errors.confirm}
                         aria-describedby={matches ? "confirm-match" : undefined}
@@ -201,30 +209,19 @@ export function Onboarding({ email }: { email: string }) {
                 <div>
                   <StepHeader
                     title="Save your recovery key"
-                    description="Shown once. If you forget your passphrase, this is the only way back into your vault."
+                    description="Shown once. Your only way back in if you forget your passphrase."
                   />
                   <div className="mt-6 flex flex-col gap-4">
-                    <div
-                      role="note"
-                      className="border-warning/30 bg-warning/10 flex gap-2.5 rounded-lg border p-3"
-                    >
-                      <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
-                      <p className="text-sm text-pretty">
-                        <strong className="font-medium">
-                          Klef cannot reset your passphrase.
-                        </strong>{" "}
-                        Lose both it and this key, and your data is gone for
-                        good.
-                      </p>
-                    </div>
+                    <Callout tone="warning" className="font-medium">
+                      Klef cannot reset your passphrase.
+                    </Callout>
                     <RecoveryKeyPanel
                       recoveryKey={recoveryKey}
                       email={email}
                       onSaved={() => setSaved(true)}
                     />
                     <p className="text-muted-foreground text-xs text-pretty">
-                      A password manager is a good home for it. Copy or Download
-                      ticks the box below for you.
+                      Store it in a password manager.
                     </p>
                     <label className="flex items-center gap-2 text-sm">
                       <Checkbox
@@ -285,7 +282,7 @@ function StepViewport({ children }: { children: ReactNode }) {
   return (
     <div
       style={{ height }}
-      className="overflow-y-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none"
+      className="overflow-y-hidden transition-[height] duration-(--duration-slow) ease-out motion-reduce:transition-none"
     >
       {/* pb-1 keeps bottom focus rings clear of the clip edge. */}
       <div ref={inner} className="pb-1">
@@ -304,7 +301,7 @@ function StepHeader({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <PageTitle>{title}</PageTitle>
       <p className="text-muted-foreground text-sm">{description}</p>
     </div>
   );
@@ -321,9 +318,9 @@ function WorkbenchBackdrop() {
       <div className="flex h-14 items-center gap-2 border-b px-4">
         <div className="bg-primary/80 size-6 rounded-md" />
         <div className="bg-muted h-6 w-24 rounded-md" />
-        <div className="text-muted-foreground/40">/</div>
+        <div className="text-muted-foreground">/</div>
         <div className="bg-muted h-6 w-20 rounded-md" />
-        <div className="text-muted-foreground/40">/</div>
+        <div className="text-muted-foreground">/</div>
         <div className="bg-muted h-6 w-16 rounded-md" />
         <div className="ml-auto flex gap-2">
           <div className="bg-muted size-6 rounded-md" />

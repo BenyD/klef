@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/utils.ts";
 import { Skeleton, SkeletonText } from "./ui/skeleton.tsx";
 import { LoadingStatus } from "./ui/loading-status.tsx";
+import { PageTitle } from "./ui/page-title.tsx";
 
 // The settings dialog's layout, Linear-style: each page has one sticky
 // heading, then sections; a section is a title over a bordered card, and
@@ -23,7 +24,7 @@ export function SettingsPage({
   return (
     <div className="flex min-h-full flex-col">
       <header className="bg-popover sticky top-0 z-10 border-b py-3 pr-12 pl-4 sm:py-4 sm:pl-6">
-        <h2 className="text-base font-semibold">{title}</h2>
+        <PageTitle as="h2">{title}</PageTitle>
         {description && (
           <p className="text-muted-foreground text-xs">{description}</p>
         )}

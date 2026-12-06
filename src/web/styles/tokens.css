@@ -39,12 +39,17 @@
   /* Three quiet steps off the surface, each clearly apart: hover (muted),
      active and selected (accent), pressed fills stay on accent. */
   --muted: oklch(0.962 0.002 264);
+  /* Half a step: table headers, dialog footers, quiet wells and chips.
+     Translucent so it reads the same on the panel, a card or a popover. */
+  --muted-subtle: color-mix(in oklch, var(--muted) 50%, transparent);
   --muted-foreground: oklch(0.49 0.011 264);
   --accent: oklch(0.932 0.004 264);
   /* Loading placeholders: a step past muted, so they read on the white panel. */
   --skeleton: oklch(0.925 0.004 264);
   --accent-foreground: oklch(0.21 0.006 264);
   --destructive: oklch(0.56 0.2 25);
+  /* The fill under white text on a destructive-solid button. */
+  --destructive-solid: oklch(0.56 0.2 25);
   --border: oklch(0.915 0.004 264);
   --input: oklch(0.87 0.006 264);
   --ring: oklch(0.56 0.18 42);
@@ -105,11 +110,15 @@
   --secondary: oklch(0.25 0.005 264);
   --secondary-foreground: oklch(0.955 0.003 264);
   --muted: oklch(0.235 0.005 264);
+  --muted-subtle: color-mix(in oklch, var(--muted) 50%, transparent);
   --muted-foreground: oklch(0.71 0.01 264);
   --accent: oklch(0.275 0.006 264);
   --skeleton: oklch(0.27 0.006 264);
   --accent-foreground: oklch(0.955 0.003 264);
   --destructive: oklch(0.7 0.17 22);
+  /* Dark mode's destructive is a light red that reads as text; under white
+     button text it is too pale, so the solid fill keeps a deep red. */
+  --destructive-solid: oklch(0.55 0.2 25);
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 12%);
   --ring: oklch(0.76 0.15 55);
