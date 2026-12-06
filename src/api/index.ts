@@ -11,7 +11,6 @@ import { teams } from "./teams.ts";
 import { members } from "./members.ts";
 import { moves } from "./moves.ts";
 import { openSend, sends } from "./sends.ts";
-import { contact } from "./contact.ts";
 
 import { HTTPException } from "hono/http-exception";
 import { reportServerError } from "./telemetry.ts";
@@ -152,8 +151,6 @@ app.get("/s/:id", async (c) => {
     "X-Robots-Tag": "noindex, nofollow",
   });
 });
-// The contact form: public, rate-limited, and sends to the owner's inbox.
-app.route("/api/contact", contact);
 
 // Favicon discovery for project icons (server-side because of CORS).
 app.use("/api/icon", requireAuth);

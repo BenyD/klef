@@ -39,7 +39,7 @@ Edit `wrangler.jsonc`:
 - Set `name` to your Worker's name, for example `klef`.
 - Under `d1_databases`, set `database_id` to the id from step 2.
 - Remove the `routes` entry, which serves klef.sh, or point it at a domain in your own Cloudflare account. Without it, the Worker is served at `https://<name>.<your subdomain>.workers.dev`.
-- Under `vars`, add `"KLEF_SELF_HOSTED": "true"`. This is what makes the server invite-only and leaves out klef.sh's analytics and contact form.
+- Add `"vars": { "KLEF_SELF_HOSTED": "true" }`. This is what makes the server invite-only and leaves out klef.sh's analytics.
 
 ## 4. Apply the schema and deploy
 

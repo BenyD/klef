@@ -20,10 +20,6 @@ declare global {
     // a domain in KLEF_SIGNUP_DOMAINS ("acme.com,acme.io").
     KLEF_SIGNUP?: string;
     KLEF_SIGNUP_DOMAINS?: string;
-    // The contact form, on klef.sh only (src/api/contact.ts).
-    CONTACT_MAIL?: SendEmail;
-    CONTACT_TO?: string;
-    CONTACT_LIMIT?: RateLimit;
     // Opening a one-time send, per client address (src/api/sends.ts).
     SEND_OPEN_LIMITER?: RateLimit;
     // Product email through Resend (src/api/mail.ts). Without a key nothing

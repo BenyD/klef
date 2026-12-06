@@ -48,5 +48,5 @@ export function Closing() {
   );
 }
 
-// The copy glyph lives in CopyButton.tsx, shared with /contact.
+// The copy glyph lives in CopyButton.tsx.
 export { CopyButton };

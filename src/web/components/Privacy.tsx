@@ -64,12 +64,6 @@ const sections: DocSection[] = [
           was last used. The token itself is shown once and never stored.
         </li>
         <li>
-          <strong>Messages you send us.</strong> A message from the{" "}
-          <Link to="/contact">contact form</Link> is emailed to us through
-          Cloudflare with your name, email and what you wrote, and is not
-          stored on klef.sh; we keep it in our inbox to reply.
-        </li>
-        <li>
           <strong>Usage and errors.</strong> On klef.sh, the browser sends
           PostHog anonymous page views and any errors the app hits. On the
           public pages (the home page, security, the docs and the like), it

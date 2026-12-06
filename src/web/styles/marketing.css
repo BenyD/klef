@@ -2749,128 +2749,34 @@
   text-decoration-color: var(--m-line-strong);
 }
 
-/* /contact: topic pills, then the fields, in one column wide enough to write in. */
+/* /contact: where each kind of message goes, one row each. */
 .m-contact {
   padding-bottom: 96px;
 }
-.m-contact-form,
-.m-contact-done {
-  max-width: 720px;
-}
-.m-contact-form {
+.m-contact-list {
   display: grid;
-  gap: 18px;
-}
-.m-topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  max-width: 720px;
   margin: 0;
   padding: 0;
-  border: 0;
+  list-style: none;
+  border-top: 1px solid var(--m-line);
 }
-.m-topics legend {
-  margin-bottom: 10px;
-  font-size: 13px;
-  font-weight: 500;
-}
-.m-topic input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.marketing .m-topic span {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--m-line);
-  border-radius: var(--m-r);
-  color: var(--m-muted);
-  font-size: 14px;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-quick),
-    border-color var(--duration-fast) var(--ease-quick),
-    color var(--duration-fast) var(--ease-quick);
-}
-.marketing .m-topic input:checked + span {
-  border-color: var(--m-line-strong);
-  background: var(--m-fill-strong);
-  color: var(--m-fg);
-}
-.marketing .m-topic input:focus-visible + span {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-.m-contact-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.m-field {
+.m-contact-list li {
   display: grid;
   gap: 6px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--m-line);
 }
-.marketing .m-field > span {
-  font-size: 13px;
+.marketing .m-contact-list h2 {
+  margin: 0;
+  font-size: 16px;
   font-weight: 500;
 }
-.marketing .m-field .m-input {
-  flex: none;
-  width: 100%;
-  box-sizing: border-box;
-  font-family: inherit;
-}
-.marketing .m-field .m-textarea {
-  height: auto;
-  min-height: 160px;
-  padding: 10px 12px;
-  line-height: 1.55;
-  resize: vertical;
-}
-.m-honeypot {
-  position: absolute;
-  left: -10000px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-.m-contact-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-}
-.marketing .m-contact-actions a {
-  color: var(--m-fg);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--m-line-strong);
-}
-.marketing .m-contact-actions p,
-.marketing .m-contact-done p:not(.m-done-pill) {
+.marketing .m-contact-list p {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--m-muted);
-}
-.m-contact-done {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-  padding: clamp(24px, 4vw, 40px);
-  border: 1px solid var(--m-line);
-  border-radius: var(--m-r-lg);
-  background: var(--m-soft);
-}
-.marketing .m-contact-done .m-h2 {
-  margin: 0;
-}
-@media (max-width: 640px) {
-  .m-contact-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* Read out, not shown: "Not included" before a crossed-out item. */
@@ -2881,25 +2787,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-/* A form's message, such as an error after sending: an optional icon and a line. */
-.marketing .m-form-msg {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.m-form-msg svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--m-ok);
-}
-.marketing .m-btn:disabled {
-  opacity: 0.6;
-  cursor: progress;
 }
 
 /* --- content pages (security, terms, privacy, about) ------------------------------ */
@@ -3214,43 +3101,6 @@
   .marketing-page {
     animation: none;
   }
-}
-
-/* Done, such as a sent message: a green pill where the kicker sits. */
-.marketing .m-done-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 4px 12px 4px 8px;
-  border: 1px solid color-mix(in oklab, var(--m-ok) 40%, transparent);
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--m-ok) 12%, transparent);
-  color: var(--m-ok);
-  font-size: 13px;
-  font-weight: 500;
-}
-.m-done-pill svg {
-  width: 14px;
-  height: 14px;
-}
-
-.marketing .m-input {
-  flex: 1 1 240px;
-  min-width: 0;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--m-line-strong);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--m-fg);
-  font: inherit;
-  font-family: var(--m-mono);
-  font-size: 14px;
-}
-.marketing .m-input:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
 }
 
 /* Text links on the marketing pages read as links: a dotted underline that
