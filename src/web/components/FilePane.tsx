@@ -89,6 +89,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "./ui/resizable.tsx";
+import { useDefaultLayout, type LayoutStorage } from "react-resizable-panels";
 import {
   Sheet,
   SheetContent,
@@ -144,6 +145,25 @@ type SidePanel = "review" | "history" | null;
 // - Raw/Table is a segmented switch (two views of the same draft)
 // - review and history share one docked side panel (resizable, persisted);
 //   phones present the same content as full-width sheets instead
+
+/** localStorage for the split layout, or nothing where storage is blocked. */
+const layoutStorage: LayoutStorage = {
+  getItem(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Private mode or blocked storage: the split just isn't remembered.
+    }
+  },
+};
+
 export function FilePane({
   file,
   instantSkeleton = false,
@@ -332,6 +352,14 @@ export function FilePane({
   // A review with nothing to review never shows.
   const activePanel: SidePanel =
     panel === "review" && !changed ? null : panel;
+
+  // The editor/side-panel split, remembered per device. One layout with the
+  // side panel open and one without, since that panel comes and goes.
+  const split = useDefaultLayout({
+    id: "klef.side-panel-split",
+    panelIds: !isMobile && activePanel ? ["editor", "side"] : ["editor"],
+    storage: layoutStorage,
+  });
 
   const refreshHistory = useCallback(async () => {
     setHistory((await listVersions(file.id)).versions);
@@ -887,11 +915,12 @@ export function FilePane({
         />
       ) : (
       <ResizablePanelGroup
-        direction="horizontal"
-        autoSaveId="klef.side-panel-split"
+        orientation="horizontal"
+        defaultLayout={split.defaultLayout}
+        onLayoutChanged={split.onLayoutChanged}
         className="min-h-0 flex-1"
       >
-        <ResizablePanel defaultSize={60} minSize={30} className="min-w-0">
+        <ResizablePanel id="editor" defaultSize="60%" minSize="30%" className="min-w-0">
           <TabsContent value="editor" keepMounted className="h-full">
             {loading ? (
               showEditorSkeleton ? (
@@ -958,7 +987,7 @@ export function FilePane({
         {!isMobile && activePanel && (
           <>
             <ResizableHandle withHandle />
-            <ResizablePanel defaultSize={40} minSize={20} className="min-w-0">
+            <ResizablePanel id="side" defaultSize="40%" minSize="20%" className="min-w-0">
               <aside className="bg-sidebar/40 flex h-full flex-col overflow-hidden">
                 {/* One header row; in a compare it becomes back + timestamp +
                     stats instead of stacking a second title underneath. */}
