@@ -35,7 +35,7 @@ describe("EnvTable (KV lens over raw env text)", () => {
     expect(screen.queryByLabelText("Select all keys")).toBeNull();
     expect(screen.queryByLabelText("New key")).toBeNull();
     // Sending a value only reads it, so it stays.
-    expect(screen.getByLabelText("Send API_KEY once, as a link")).toBeTruthy();
+    expect(screen.getByLabelText("Send API_KEY as link")).toBeTruthy();
   });
 
   it("hides blank lines instead of rendering separator rows", () => {

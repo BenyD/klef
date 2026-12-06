@@ -38,7 +38,7 @@ interface Props {
   comparing?: boolean;
   /** A key whose value gets the cursor once its row is there: what `klef ask` asked for. */
   focusKey?: string;
-  /** Offer to send a row's value once, as a link (Send a secret). */
+  /** Offer to send a row's value as a link (Send a secret). */
   onSendValue?: (key: string, value: string) => void;
   /** Offer to send the selected rows as one link: their lines, and how many keys. */
   onSendLines?: (lines: string, count: number) => void;
@@ -161,7 +161,7 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
                         <Button
                           variant="ghost"
                           size="icon-xs"
-                          aria-label={`Send ${selectedRows.size} selected as a link`}
+                          aria-label={`Send ${selectedRows.size} selected as link`}
                           className="text-muted-foreground hover:text-foreground"
                           onClick={() => onSendLines(pickEntries(text, selectedRows), selectedRows.size)}
                         >
@@ -169,7 +169,7 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
                         </Button>
                       }
                     />
-                    <TooltipContent>Send as a link</TooltipContent>
+                    <TooltipContent>Send as link</TooltipContent>
                   </Tooltip>
                 )}
                 {!readOnly && (
@@ -434,10 +434,10 @@ function EntryRow({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Send ${entry.key} once, as a link`}
-            title="Send once, as a link"
+            aria-label={`Send ${entry.key} as link`}
+            title="Send as link"
             onClick={onSend}
-            className="text-muted-foreground opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
+            className="text-muted-foreground hover:text-foreground focus-visible:text-foreground"
           >
             <Send />
           </Button>
@@ -449,7 +449,7 @@ function EntryRow({
             aria-label={`Delete ${entry.key}`}
             title="Delete key"
             onClick={onRemove}
-            className="text-muted-foreground hover:text-destructive opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
+            className="text-muted-foreground hover:text-destructive focus-visible:text-foreground"
           >
             <Trash2 />
           </Button>

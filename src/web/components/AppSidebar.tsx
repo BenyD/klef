@@ -43,7 +43,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
 import {
@@ -240,8 +245,9 @@ export function AppSidebar({
           <SidebarGroupLabel>Projects</SidebarGroupLabel>
           {canManage && (
             <SidebarGroupAction
-              // Centred on the label, which the group's pt-3 moved down.
-              className="top-4"
+              // Centred on the label, which the group's pt-3 moved down;
+              // 24px square so it is a real target.
+              className="top-3.5 w-6"
               aria-label="New project"
               title="New project"
               onClick={() => act(onNewProject)}
@@ -277,11 +283,8 @@ export function AppSidebar({
                             <ProjectIcon project={project} size="sm" />
                           </span>
                           <span className="truncate">{project.name}</span>
-                          {/* The count steps aside for the ⋯ menu on hover. */}
-                          <FileCountBadge
-                            count={project.files.length}
-                            className="ml-auto -mr-6 group-hover/menu-item:opacity-0 group-has-[[data-popup-open]]/menu-item:opacity-0"
-                          />
+                          {/* Count, then the ⋯ menu beside it: both stay put. */}
+                          <FileCountBadge count={project.files.length} className="ml-auto" />
                         </SidebarMenuButton>
                         <ProjectMenu
                           project={project}
@@ -298,17 +301,32 @@ export function AppSidebar({
                         />
                         {open && (
                           <SidebarMenuSub>
-                            {project.files.map((file) => (
+                            {project.files.map((file) => {
+                              const active = file.id === selectedFileId;
+                              const menu = (parts: FileMenuParts) => (
+                                <FileMenuItems
+                                  parts={parts}
+                                  file={file}
+                                  locked={teamFiles && file.currentVersionId !== null}
+                                  onRename={() => act(() => onRenameFile(file))}
+                                  onSetEnvironment={(env) => onSetEnvironment(file, env)}
+                                  onCustomEnvironment={() => act(() => onCustomEnvironment(file))}
+                                  onDelete={() => act(() => onDeleteFile(file))}
+                                />
+                              );
+                              return (
                               <SidebarMenuSubItem key={file.id}>
-                                {/* Right-click manages the file in place;
-                                    the row itself just opens it. */}
+                                {/* The row opens the file. Right-click manages
+                                    any file in place, and the open file shows
+                                    a ⋯ with the same menu, so it never hides
+                                    behind a right-click. */}
                                 <ContextMenu>
                                   <ContextMenuTrigger
                                     render={
                                       <SidebarMenuSubButton
                                         render={<button type="button" />}
-                                        isActive={file.id === selectedFileId}
-                                        className="w-full font-mono text-xs"
+                                        isActive={active}
+                                        className={cn("w-full font-mono text-xs", active && canManage && "pr-8")}
                                         onClick={() =>
                                           act(() => onSelectFile(project, file))
                                         }
@@ -326,37 +344,33 @@ export function AppSidebar({
                                       </span>
                                     )}
                                   </ContextMenuTrigger>
-                                  {canManage && <ContextMenuContent className="min-w-44">
-                                    <ContextMenuItem
-                                      onClick={() =>
-                                        act(() => onRenameFile(file))
-                                      }
-                                    >
-                                      <Pencil />
-                                      Rename
-                                    </ContextMenuItem>
-                                    <EnvironmentSubmenu
-                                      file={file}
-                                      locked={teamFiles && file.currentVersionId !== null}
-                                      onSet={(env) => onSetEnvironment(file, env)}
-                                      onCustom={() =>
-                                        act(() => onCustomEnvironment(file))
-                                      }
-                                    />
-                                    <ContextMenuSeparator />
-                                    <ContextMenuItem
-                                      variant="destructive"
-                                      onClick={() =>
-                                        act(() => onDeleteFile(file))
-                                      }
-                                    >
-                                      <Trash2 />
-                                      Delete
-                                    </ContextMenuItem>
-                                  </ContextMenuContent>}
+                                  {canManage && (
+                                    <ContextMenuContent className="min-w-44">
+                                      {menu(CONTEXT_PARTS)}
+                                    </ContextMenuContent>
+                                  )}
                                 </ContextMenu>
+                                {active && canManage && (
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                      render={
+                                        <button
+                                          type="button"
+                                          aria-label={`Actions for ${file.name}`}
+                                          className="text-muted-foreground hover:text-sidebar-accent-foreground aria-expanded:text-sidebar-accent-foreground focus-ring-inset absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-md transition-colors"
+                                        />
+                                      }
+                                    >
+                                      <MoreHorizontal className="size-4" />
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent side="right" align="start" className="min-w-44">
+                                      {menu(DROPDOWN_PARTS)}
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                )}
                               </SidebarMenuSubItem>
-                            ))}
+                              );
+                            })}
                             {/* Only an empty project gets a row for it: under
                                 every project it was noise, and the project's
                                 ⋯ menu already has New file. */}
@@ -405,11 +419,13 @@ export function AppSidebar({
 // A team file with versions keeps its environment: each one has its own
 // key, and moving a file's history between keys is not built yet.
 function EnvironmentSubmenu({
+  parts: P,
   file,
   locked,
   onSet,
   onCustom,
 }: {
+  parts: FileMenuParts;
   file: EnvFileNode;
   locked: boolean;
   onSet: (env: Environment | null) => void;
@@ -419,21 +435,21 @@ function EnvironmentSubmenu({
   // Radio items keep the check in one column; "from name" sits in its own.
   const checkedKey = custom ? `custom:${custom}` : (choices.find((c) => c.checked)?.label ?? "");
   return (
-    <ContextMenuSub>
-      <ContextMenuSubTrigger className="[&>svg:last-child]:ml-0">
+    <P.Sub>
+      <P.SubTrigger className="[&>svg:last-child]:ml-0">
         <Layers />
         Environment
         <span className="text-muted-foreground ml-auto pl-4 text-xs">{current ?? "None"}</span>
-      </ContextMenuSubTrigger>
-      <ContextMenuSubContent className="min-w-48">
+      </P.SubTrigger>
+      <P.SubContent className="min-w-48">
         {locked ? (
           // Said in place: a disabled row would give no reason.
-          <ContextMenuItem disabled className="max-w-60 text-xs text-pretty data-disabled:opacity-100">
+          <P.Item disabled className="max-w-60 text-xs text-pretty data-disabled:opacity-100">
             <span className="text-muted-foreground">A team file keeps its environment once it has versions.</span>
-          </ContextMenuItem>
+          </P.Item>
         ) : (
           <>
-            <ContextMenuRadioGroup
+            <P.RadioGroup
               value={checkedKey}
               onValueChange={(key) => {
                 const choice = choices.find((c) => c.label === key);
@@ -441,19 +457,81 @@ function EnvironmentSubmenu({
               }}
             >
               {choices.map((c) => (
-                <ContextMenuRadioItem key={c.label} value={c.label}>
+                <P.RadioItem key={c.label} value={c.label}>
                   {c.label}
                   {c.fromName && <span className="text-muted-foreground ml-auto pl-4 text-xs">from name</span>}
-                </ContextMenuRadioItem>
+                </P.RadioItem>
               ))}
-              {custom && <ContextMenuRadioItem value={`custom:${custom}`}>{custom}</ContextMenuRadioItem>}
-            </ContextMenuRadioGroup>
-            <ContextMenuSeparator />
-            <ContextMenuItem onClick={onCustom}>Custom…</ContextMenuItem>
+              {custom && <P.RadioItem value={`custom:${custom}`}>{custom}</P.RadioItem>}
+            </P.RadioGroup>
+            <P.Separator />
+            <P.Item onClick={onCustom}>Custom...</P.Item>
           </>
         )}
-      </ContextMenuSubContent>
-    </ContextMenuSub>
+      </P.SubContent>
+    </P.Sub>
+  );
+}
+
+// The file menu is the same in two shells: the right-click menu on any file
+// row and the ⋯ on the open one. Both are Base UI Menu parts underneath, so
+// one list of items renders in either.
+const CONTEXT_PARTS = {
+  Item: ContextMenuItem,
+  Sub: ContextMenuSub,
+  SubTrigger: ContextMenuSubTrigger,
+  SubContent: ContextMenuSubContent,
+  RadioGroup: ContextMenuRadioGroup,
+  RadioItem: ContextMenuRadioItem,
+  Separator: ContextMenuSeparator,
+};
+type FileMenuParts = typeof CONTEXT_PARTS;
+const DROPDOWN_PARTS: FileMenuParts = {
+  Item: DropdownMenuItem,
+  Sub: DropdownMenuSub,
+  SubTrigger: DropdownMenuSubTrigger,
+  SubContent: DropdownMenuSubContent,
+  RadioGroup: DropdownMenuRadioGroup,
+  RadioItem: DropdownMenuRadioItem,
+  Separator: DropdownMenuSeparator,
+};
+
+function FileMenuItems({
+  parts: P,
+  file,
+  locked,
+  onRename,
+  onSetEnvironment,
+  onCustomEnvironment,
+  onDelete,
+}: {
+  parts: FileMenuParts;
+  file: EnvFileNode;
+  locked: boolean;
+  onRename: () => void;
+  onSetEnvironment: (env: Environment | null) => void;
+  onCustomEnvironment: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <>
+      <P.Item onClick={onRename}>
+        <Pencil />
+        Rename
+      </P.Item>
+      <EnvironmentSubmenu
+        parts={P}
+        file={file}
+        locked={locked}
+        onSet={onSetEnvironment}
+        onCustom={onCustomEnvironment}
+      />
+      <P.Separator />
+      <P.Item variant="destructive" onClick={onDelete}>
+        <Trash2 />
+        Delete
+      </P.Item>
+    </>
   );
 }
 
@@ -484,9 +562,11 @@ function ProjectMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
+          // Always there, just quiet: a menu you only find by hovering
+          // reads as missing on touch. 24px so it is a real target.
           <SidebarMenuAction
-            showOnHover
             aria-label={`Actions for ${project.name}`}
+            className="text-muted-foreground hover:text-sidebar-accent-foreground aria-expanded:text-sidebar-accent-foreground w-6"
           />
         }
       >
