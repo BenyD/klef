@@ -74,7 +74,6 @@ import {
   type Environment,
   type EnvFileNode,
   type Framework,
-  type PresetEnvironment,
   type ProjectNode,
   type WorkspaceNode,
 } from "../../shared/api-types.ts";
@@ -108,7 +107,8 @@ import { isAdmin } from "../../shared/team-roles.ts";
 import { SendSecretDialog } from "./SendSecretDialog.tsx";
 import { KeySearchDialog } from "./KeySearchDialog.tsx";
 import { LockShortcutKeys } from "./LockShortcutKeys.tsx";
-import { envTag } from "../lib/env-meta.ts";
+import { envLabel, envTag } from "../lib/env-meta.ts";
+import { environmentFromName } from "../../shared/env-from-name.ts";
 import { FilePane } from "./FilePane.tsx";
 import { NoAccessPane } from "./NoAccessPane.tsx";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog.tsx";
@@ -223,19 +223,15 @@ type NameDialog = {
   withFramework?: { initial: Framework | null };
   /** When set, the dialog also shows the icon field (projects, workspaces). */
   withIcon?: { initial: string | null };
+  /** The submit button's label; defaults to one derived from the title. */
+  action?: string;
   /**
-   * One-click names for the stack (files only). The first fills the field;
-   * picks follow stack changes until the user types a name of their own.
+   * One-click names (files only), already tuned to the project's stack and
+   * without names it has. The first fills the field.
    */
-  suggestNames?: (framework: Framework | null) => NameSuggestion[];
-  /**
-   * Where name suggestions come from, with an inline way to change the
-   * project's stack without leaving the dialog. Saves immediately.
-   */
-  stackHint?: {
-    initial: Framework | null;
-    save: (framework: Framework | null) => Promise<void>;
-  };
+  suggestNames?: NameSuggestion[];
+  /** Names already taken: typing one is refused before the round trip. */
+  taken?: string[];
   submit: (fields: DialogFields) => Promise<void>;
 };
 
@@ -771,15 +767,17 @@ export function VaultHome({
   function openNewFile(project: ProjectNode) {
     if (!workspace) return;
     const ws = workspace;
+    const taken = project.files.map((f) => f.name);
     setNameDialog({
-      title: "New file",
+      title: `New file in ${project.name}`,
+      action: "Create file",
       label: "File name",
       initial: "",
-      suggestNames: suggestedEnvFileNames,
-      stackHint: {
-        initial: project.framework,
-        save: (framework) => run(api.updateProject(project.id, { framework })),
-      },
+      // The stack tunes these quietly; it is changed in project settings.
+      suggestNames: suggestedEnvFileNames(project.framework).filter(
+        (s) => !taken.includes(s.name),
+      ),
+      taken,
       // No environment: the name implies it, and the file's menu overrides.
       submit: async ({ name }) => {
         const { id } = await api.createFile(project.id, name, null);
@@ -1939,13 +1937,9 @@ function NameDialogView({
   onClose: () => void;
 }): ReactNode {
   const [value, setValue] = useState("");
-  // Suggested names track the stack until the user types one of their own;
-  // `picked` remembers which suggestion so a stack change can remap it.
+  // A name read from the link fills the field until the user types one.
   const [nameDirty, setNameDirty] = useState(false);
-  const [picked, setPicked] = useState<PresetEnvironment | null>(null);
   const [framework, setFramework] = useState<Framework | null>(null);
-  // The stack hint's picker stays collapsed until asked for.
-  const [stackOpen, setStackOpen] = useState(false);
   // Icon: either a pasted URL (resolved to a favicon/avatar) or an upload.
   const [iconInput, setIconInput] = useState("");
   const [iconUpload, setIconUpload] = useState<string | null>(null);
@@ -1978,15 +1972,8 @@ function NameDialogView({
   }, [iconGuess]);
 
   useEffect(() => {
-    const initialFramework =
-      dialog?.withFramework?.initial ?? dialog?.stackHint?.initial ?? null;
-    setPicked(null);
-    setFramework(initialFramework);
-    setStackOpen(false);
-    setValue(
-      dialog?.initial ||
-        (dialog?.suggestNames?.(initialFramework)[0]?.name ?? ""),
-    );
+    setFramework(dialog?.withFramework?.initial ?? null);
+    setValue(dialog?.initial || (dialog?.suggestNames?.[0]?.name ?? ""));
     setNameDirty(Boolean(dialog?.initial));
     const initialIcon = dialog?.withIcon?.initial ?? null;
     if (initialIcon?.startsWith("data:")) {
@@ -1999,19 +1986,11 @@ function NameDialogView({
     setCropSrc(null);
   }, [dialog]);
 
-  // Stack picks from the hint persist to the project right away; the dialog's
-  // own submit only creates the file.
-  function pickStack(fw: Framework | null) {
-    setFramework(fw);
-    const names = dialog?.suggestNames?.(fw);
-    if (!nameDirty && names?.[0]) {
-      // A stack can fold a pick into another name (Node develops in .env).
-      setValue((names.find((n) => n.environment === picked) ?? names[0]).name);
-    }
-    dialog?.stackHint?.save(fw).catch((e: unknown) => {
-      toast.error(e instanceof Error ? e.message : String(e));
-    });
-  }
+  const trimmed = value.trim();
+  const duplicate = Boolean(dialog?.taken?.includes(trimmed));
+  // Files only: the environment the typed name implies, so picking a name
+  // also says what it is for.
+  const impliedEnv = dialog?.suggestNames ? environmentFromName(trimmed) : null;
 
   // Uploads go through the same square-crop dialog as the profile picture;
   // small SVGs skip it (cropping would rasterize them for nothing).
@@ -2034,7 +2013,7 @@ function NameDialogView({
   async function submit(e: FormEvent) {
     e.preventDefault();
     const name = value.trim();
-    if (!name || !dialog) return;
+    if (!name || !dialog || duplicate) return;
     setBusy(true);
     try {
       // A fast type-and-save can beat the debounced discovery; settle first
@@ -2124,6 +2103,13 @@ function NameDialogView({
               <Input
                 id="name-dialog"
                 autoFocus={!dialog?.withIcon || Boolean(dialog?.initial)}
+                spellCheck={false}
+                autoComplete="off"
+                aria-invalid={duplicate || undefined}
+                aria-describedby={
+                  dialog?.suggestNames ? "name-dialog-hint" : undefined
+                }
+                className={cn(dialog?.suggestNames && "font-mono")}
                 value={value}
                 onChange={(e) => {
                   setValue(e.target.value);
@@ -2141,44 +2127,40 @@ function NameDialogView({
               </button>
             )}
             {dialog?.suggestNames && (
-              <div
-                className="flex flex-wrap gap-1.5"
-                role="group"
-                aria-label="Suggested names"
-              >
-                {dialog.suggestNames(framework).map((s) => (
-                  <SuggestionChip
-                    key={s.name}
-                    label={s.name}
-                    active={value.trim() === s.name}
-                    onClick={() => {
-                      setValue(s.name);
-                      setPicked(s.environment);
-                      setNameDirty(false);
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-            {dialog?.stackHint && (
-              <>
-                <p className="text-muted-foreground text-xs">
-                  {framework
-                    ? `Suggested for ${FRAMEWORK_LABELS[framework]}.`
-                    : "Set a stack to tune suggested names."}{" "}
-                  <button
-                    type="button"
-                    className="text-foreground cursor-pointer underline underline-offset-2 hover:no-underline"
-                    aria-expanded={stackOpen}
-                    onClick={() => setStackOpen((o) => !o)}
-                  >
-                    {stackOpen ? "Done" : "Change"}
-                  </button>
-                </p>
-                {stackOpen && (
-                  <StackCombobox value={framework} onChange={pickStack} />
+              <p
+                id="name-dialog-hint"
+                className={cn(
+                  "min-h-4 text-xs",
+                  duplicate ? "text-destructive" : "text-muted-foreground",
                 )}
-              </>
+              >
+                {duplicate
+                  ? "This project already has a file with that name."
+                  : impliedEnv
+                    ? `${envLabel(impliedEnv)} environment, from the name.`
+                    : "No environment. Set one later from the file's menu."}
+              </p>
+            )}
+            {dialog?.suggestNames && dialog.suggestNames.length > 0 && (
+              <div className="mt-1 grid gap-1.5">
+                <span className="text-muted-foreground text-xs">
+                  Suggestions
+                </span>
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label="Suggested names"
+                >
+                  {dialog.suggestNames.map((s) => (
+                    <SuggestionChip
+                      key={s.name}
+                      label={s.name}
+                      active={trimmed === s.name}
+                      onClick={() => setValue(s.name)}
+                    />
+                  ))}
+                </div>
+              </div>
             )}
           </div>
           {dialog?.withFramework && (
@@ -2197,8 +2179,11 @@ function NameDialogView({
             </div>
           )}
           <DialogFooter>
-            <Button type="submit" disabled={busy || !value.trim()}>
-              {busy ? "Saving..." : submitLabel(dialog?.title)}
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={busy || !trimmed || duplicate}>
+              {busy ? "Saving..." : (dialog?.action ?? submitLabel(dialog?.title))}
             </Button>
           </DialogFooter>
         </form>
