@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Team keys: who can open which environment of which project. See
 // docs/SHARING_DESIGN.md (section 4) and BLOB_FORMAT.md ("Team keys").

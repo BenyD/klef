@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Builds the @klefsh/core package into dist/core: exactly the files
 // src/shared/core.ts reaches, compiled by tsc to readable JavaScript with

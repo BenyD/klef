@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The team operations a vault cipher offers, done next to the DEK: in this
 // process when the key is held here, or inside the unlock agent when it is

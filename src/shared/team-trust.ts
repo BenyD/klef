@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Whose wraps to trust. A wrap is authenticated to its sender's key
 // (team-keys.ts), but the server is the one that says which key belongs to

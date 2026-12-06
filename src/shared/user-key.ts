@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Each account's sharing keypair: a P-256 ECDH key that teammates wrap team
 // keys to. See docs/SHARING_DESIGN.md and BLOB_FORMAT.md ("User keys").

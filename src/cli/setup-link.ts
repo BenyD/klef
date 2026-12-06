@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // How `klef setup` links a directory: to a whole project rather than one
 // file, so `pull --all` brings down .env.local and .env.production together.
@@ -110,8 +110,8 @@ function configForEmpty(choice: ProjectChoice, localNames: readonly string[]): P
 
 /**
  * Whether this account may add a project to the workspace: its own, or a
- * team's it administers. The server decides in the end (a team with no plan
- * refuses too); this only keeps the choices to ones that can work.
+ * team's it administers. The server decides in the end; this only keeps the
+ * choices to ones that can work.
  */
 export function canAddProjects(workspace: WorkspaceNode): boolean {
   return !workspace.team || workspace.team.role === "owner" || workspace.team.role === "admin";

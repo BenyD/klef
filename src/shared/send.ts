@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // One-time sends: one secret, once, to anyone, through a link. See
 // docs/SHARING_DESIGN.md and BLOB_FORMAT.md ("Sends").

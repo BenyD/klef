@@ -6,8 +6,9 @@ point. Reports of vulnerabilities are very welcome.
 ## Reporting a vulnerability
 
 Please **do not** open a public issue for security problems. Instead, use
-GitHub's [private vulnerability reporting](https://github.com/) ("Report a
-vulnerability" under the repository's Security tab), or email the maintainer.
+GitHub's private vulnerability reporting ("Report a vulnerability" under the
+[repository's Security tab](https://github.com/BenyD/klef/security)), or email
+the maintainer.
 
 Include enough detail to reproduce: affected version/commit, the scenario, and
 the impact. You'll get an acknowledgement as quickly as possible.
@@ -15,8 +16,15 @@ the impact. You'll get an acknowledgement as quickly as possible.
 ## What Klef protects
 
 Klef encrypts every env value in your browser. The server stores only
-ciphertext, salts, nonces, and KDF parameters — none of which reveal a secret.
+ciphertext, salts, nonces, and KDF parameters, none of which reveal a secret.
 See [the crypto contract](src/shared/BLOB_FORMAT.md) for the full design.
+
+Everything that runs Klef is in this repository, so every claim here can be
+checked against the code: the server, the web app, the CLI and the encryption
+core in `src/shared`, all under AGPL-3.0-or-later. The server is open source
+too, but
+the zero-knowledge guarantee does not rest on trusting it: it never receives
+anything that decrypts your data.
 
 **In scope:** anything that would let the server, operator, host, or a network
 attacker read plaintext secrets or key material; weaknesses in the KDF/envelope/
@@ -25,10 +33,10 @@ that could exfiltrate keys from the browser.
 
 ## What Klef does not defend against (by design)
 
-- A compromised client device — keylogger, malicious browser extension, or
+- A compromised client device: a keylogger, a malicious browser extension, or
   malware that reads browser memory while the vault is unlocked.
 - A weak passphrase brute-forced offline against the wrapped DEK.
-- Loss of **both** the passphrase and the recovery key — data is then
+- Loss of **both** the passphrase and the recovery key: data is then
   permanently unrecoverable, which is what zero-knowledge means.
 - Plaintext written to disk by `klef pull`. That is the point of the command;
   the file is written `0600` and the CLI will tell you if it is tracked by git,

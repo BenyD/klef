@@ -1,0 +1,84 @@
+---
+title: klef ask
+description: Let a coding agent ask for secrets it doesn't have, without the values ever passing through the chat.
+---
+
+`klef ask` is how a coding agent gets secrets it doesn't have. Without it, the agent asks you to paste the key into the chat: the value then sits in the transcript, often gets written to a plaintext `.env` by hand, and is one log line away from leaking. With it, the agent runs one command and waits, and you set the values in Klef, on a page that shows only the keys it asked for.
+
+```bash
+klef ask STRIPE_SECRET_KEY --reason "Stripe test checkout"
+```
+
+```console
+STRIPE_SECRET_KEY is needed (Stripe test checkout).
+Set it in your browser, not in chat: https://klef.sh/app?file=...&ask=STRIPE_SECRET_KEY&reason=...
+  Waiting up to 15 minutes for it to be saved to .env.local...
+✓ STRIPE_SECRET_KEY is set in the vault and in .env.local
+```
+
+The agent then uses the value without reading it, through [`klef run`](/docs/cli/run/):
+
+```bash
+klef run -- npm test
+```
+
+## What happens
+
+1. klef resolves the linked project and file from `.klef.json`, like `pull` and `sync`. It needs this device unlocked, because it reads the saved file to see the key arrive; if it is locked, it stops with `locked` (exit 4) before opening anything, and the agent runs `klef login` for you to approve.
+2. It opens a page in the web app and prints the link. Under `--json` the link goes to stderr, so a person still sees it.
+3. The page shows only the keys the agent asked for, one field each, with its reason, the project and file they go into, and a link to where to get them if the agent gave one with `--from`. The rest of the file stays hidden. A key the file already has is marked, and its new value replaces the old one.
+4. You type the values and press **Save**. Only those keys' lines change: the file is encrypted in your browser and saved as a new version. Leave a field empty to skip that key for now; the agent keeps waiting for it. **Open the whole file** shows the ordinary editor instead, with the request above it.
+5. klef, which checks the vault every few seconds, sees each key get a value (a new value, if it had one before), sets it in the local file the same way [`klef set`](/docs/cli/commands/#klef-set) does, and exits 0 once all of them are set. If the local file then matches the vault, `klef status` says it is in sync.
+
+Values are never printed, and nothing new is stored on the server: the link holds only the file's id, the variable names, the reason and the `--from` link, and the values travel only inside the encrypted version you save.
+
+Several keys go on one page: `klef ask POLAR_ACCESS_TOKEN POLAR_PRODUCT_ID POLAR_WEBHOOK_SECRET --from https://polar.sh/dashboard`. Ask for every key a task needs at once, up to 10.
+
+If the local file isn't here, only the vault has the values. klef doesn't create a file holding just those keys, which would look like a file that lost the rest; `klef pull` writes the whole file, and `klef run --from-vault` uses it with nothing on disk.
+
+## Flags
+
+| Flag | Does |
+| --- | --- |
+| `--reason <words>` | Why they are needed. Shown on the page as plain text, on one line, up to 140 characters |
+| `--from <url>` | Where to get them: an https link, shown on the page as "Get it from" and the site's name |
+| `--file <name>` | Which env file (default: the linked one) |
+| `--timeout <time>` | How long to wait, up to `60m` (default `15m`) |
+| `--no-open` | Print the link without opening a browser |
+
+## Exit codes
+
+| Code | When |
+| --- | --- |
+| 0 | Every value is saved to the vault, and to the local file if it is here |
+| 7 | `timed_out`: some keys weren't saved in time. Those that were are written; `data` is `{ filled, missing }` |
+| 4 | `locked`: this device isn't unlocked; the agent runs `klef login` for you to approve |
+| 6 | `not_linked` or `not_found`: no `.klef.json` here, or no such file in the vault |
+| 3 | `not_signed_in` or `token_rejected`: run `klef login` |
+
+With `--json`, success is one object:
+
+```json
+{
+  "schema": 1,
+  "ok": true,
+  "command": "ask",
+  "data": {
+    "name": "STRIPE_SECRET_KEY",
+    "names": ["STRIPE_SECRET_KEY"],
+    "file": ".env.local",
+    "path": ".env.local",
+    "local": "written",
+    "added": true,
+    "keys": [{ "name": "STRIPE_SECRET_KEY", "added": true }],
+    "version": "..."
+  },
+  "warnings": []
+}
+```
+
+`local` is `written` or `skipped`. `keys` lists each key with `added`, whether it was new to the local file (`null` when skipped); `name` and `added` repeat the first key's. `version` is the vault version that set the last of them.
+
+## In your own terminal
+
+You don't need `ask` yourself: `klef set NAME` reads the value with echo off and writes the local file, and `klef push` saves it. An agent can't use `set`, because it reads from the terminal and an agent has none; that is what `ask` is for.

@@ -1,22 +1,28 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Telling someone a newer klef is out, the way Homebrew does: after a
-// command, at most once a day, one line on stderr. The rules are the kit
-// notice's (commands/kit.ts): never under --json, --quiet, a coding agent,
-// --no-input or without a terminal, never slower than a second and a half,
+// command, at most once a day, one line on stderr. Never under --json,
+// --quiet, a coding agent, --no-input or without a terminal, never slower than a second and a half,
 // and silent on any failure. The only thing it asks anyone is npm's registry,
 // for the newest version number, and KLEF_NO_UPDATE_CHECK turns it off.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { compareVersions, isKitVersion, updateCheckDue } from "./kit-lib.ts";
+import { compareVersions, isVersion } from "./min-version.ts";
 import { invocationName } from "./invocation.ts";
 import { configDir } from "./paths.ts";
 import { note, uiMode } from "./ui.ts";
 import { CLI_VERSION } from "./version.ts";
 
 const LATEST_URL = "https://registry.npmjs.org/@klefsh%2fcli/latest";
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Whether the once-a-day check is due, given when it last ran. */
+export function updateCheckDue(lastChecked: string | null, now: number): boolean {
+  const last = lastChecked ? Date.parse(lastChecked) : NaN;
+  return Number.isNaN(last) || now - last >= DAY;
+}
 
 /**
  * The line to print when `latest` is newer than `current`, or null. How to
@@ -24,7 +30,7 @@ const LATEST_URL = "https://registry.npmjs.org/@klefsh%2fcli/latest";
  * a global install has to be updated.
  */
 export function cliUpdateLine(current: string, latest: string | null, invokedAs: string): string | null {
-  if (!latest || !isKitVersion(latest) || compareVersions(latest, current) <= 0) return null;
+  if (!latest || !isVersion(latest) || !isVersion(current) || compareVersions(latest, current) <= 0) return null;
   const how = invokedAs.startsWith("npx") ? "npx @klefsh/cli@latest runs it" : "update with npm install -g @klefsh/cli";
   return `klef ${latest} is out (you have ${current}); ${how}.`;
 }

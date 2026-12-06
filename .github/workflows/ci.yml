@@ -10,8 +10,11 @@ permissions:
   contents: read
 
 jobs:
-  ci:
-    name: Typecheck, test, build
+  # Typecheck and build on one runner, each test project on its own: the
+  # worker tests start a workerd per file and fight the unit tests for the
+  # runner's 4 cores when they share one.
+  build:
+    name: Typecheck and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,21 +25,77 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          # The runner's cached Node 22 can lag a patch behind what
+          # dependencies require.
           check-latest: true
-          cache: pnpm
+
+      # node_modules whole, keyed on what decides it: restoring it is faster
+      # than installing from pnpm's store, so a hit skips the install.
+      - name: Restore node_modules
+        id: node-modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json') }}
 
       - name: Install dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Test
-        run: pnpm test
+      # Production build including the prerendered marketing pages. The
+      # Typecheck step above already ran tsc, so this skips build's own.
+      - name: Build
+        run: pnpm build:app
 
-      - name: Build the CLI
-        run: pnpm build:cli
-
-      # Fails if @klefsh/core reaches outside src/shared.
+      # The open core (@klefsh/core): fails if it reaches outside src/shared.
       - name: Build @klefsh/core
         run: pnpm build:core
+
+  test:
+    name: Test (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # unit: node/happy-dom. worker: Worker/D1 tests in workerd via
+        # Miniflare, with test-only secrets inline in vitest.config.ts.
+        project: [unit, worker]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6.1.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          check-latest: true
+
+      # node_modules whole, keyed on what decides it: restoring it is faster
+      # than installing from pnpm's store, so a hit skips the install.
+      - name: Restore node_modules
+        id: node-modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json') }}
+
+      - name: Install dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm vitest run --project ${{ matrix.project }}
+
+  # The check the protect-main ruleset requires, by this name: green only when
+  # every job above is.
+  ci:
+    name: Typecheck, test, build
+    if: always()
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All jobs passed
+        run: test "${{ needs.build.result }}" = success && test "${{ needs.test.result }}" = success

@@ -1,0 +1,98 @@
+---
+title: Self-hosting
+description: Run Klef on your own Cloudflare account, for free, from the open source repository, and point the CLI at it.
+---
+
+Klef is open source, so you can run the whole app, server and web app, on your own Cloudflare account. It is free: clone the repository, deploy it with Wrangler, and your data never touches klef.sh. The zero-knowledge guarantee holds the same way: as the operator you can see workspace, project and file names and ciphertext, and nothing else.
+
+A self-hosted server is for one person: it holds one account, yours, with no limits on workspaces, projects or files. Once you have signed in, nobody else can create an account on it, and it has no teams. To share with a team, use [klef.sh](https://klef.sh), where teams are free.
+
+## What you need
+
+- A Cloudflare account. Workers and D1 are both on Cloudflare's free plan.
+- Node.js 22.18 or newer, [pnpm](https://pnpm.io) and git.
+- A Google OAuth client and a GitHub OAuth app. The sign-in page offers both and the Worker reads both pairs of credentials, so create both. You set their callback URLs once you know your Worker's address.
+
+## 1. Clone and install
+
+```bash
+git clone https://github.com/BenyD/klef.git
+cd klef
+pnpm install
+npx wrangler login
+```
+
+## 2. Create the database
+
+```bash
+npx wrangler d1 create klef-db
+```
+
+Wrangler prints the new database's `database_id`. Keep the name `klef-db`: the migration scripts use it.
+
+## 3. Configure the Worker
+
+Edit `wrangler.jsonc`:
+
+- Set `name` to your Worker's name, for example `klef`.
+- Under `d1_databases`, set `database_id` to the id from step 2.
+- Remove the `routes` entry, which serves klef.sh, or point it at a domain in your own Cloudflare account. Without it, the Worker is served at `https://<name>.<your subdomain>.workers.dev`.
+- Under `vars`, add `"KLEF_SELF_HOSTED": "true"`. This is what makes the server hold one account and leave out teams and klef.sh's analytics.
+
+## 4. Apply the schema and deploy
+
+```bash
+pnpm db:migrate:remote
+pnpm deploy
+```
+
+`pnpm deploy` builds the app and runs `wrangler deploy`. Note the address it prints.
+
+## 5. Set the secrets
+
+Run `npx wrangler secret put <NAME>` for each of these and paste the value when Wrangler asks. They go from you straight to Cloudflare; `.dev.vars.example` lists the same names for local development.
+
+| Secret | Value |
+|---|---|
+| `BETTER_AUTH_SECRET` | A long random string, for example from `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | Your Worker's address, for example `https://klef.you.workers.dev` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From a Google OAuth client with redirect URI `<your address>/api/auth/callback/google` |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From a GitHub OAuth app with callback URL `<your address>/api/auth/callback/github` |
+
+Then open your address and sign in to create your account. `<your address>/api/health` answers once the Worker is up.
+
+## 6. Point the CLI at it
+
+The CLI talks to klef.sh unless told otherwise. Set `KLEF_API_URL` to your address, in your shell profile or per command:
+
+```bash
+export KLEF_API_URL=https://klef.you.workers.dev
+npx @klefsh/cli setup
+```
+
+The CLI keeps a separate access token for each server, so your klef.sh token is never sent to yours, or the other way round.
+
+## Updating
+
+Pull the latest code, apply any new migrations, and deploy again. Your secrets and your data stay.
+
+```bash
+git pull
+pnpm install
+pnpm db:migrate:remote
+pnpm deploy
+```
+
+Keep your changes to `wrangler.jsonc` when you pull. Watch the [changelog](/docs/changelog/) and the [repository](https://github.com/BenyD/klef) for new versions.
+
+## A custom domain
+
+Add one to the Worker in the Cloudflare dashboard (Workers, your Worker, Settings, Domains and Routes), or with `routes` in `wrangler.jsonc`. Then update `BETTER_AUTH_URL` and both OAuth callback URLs to the new address.
+
+## Backups
+
+Your data is in your D1 database. D1's Time Travel can restore it to an earlier point, and `npx wrangler d1 export klef-db --remote --output klef.sql` writes a full SQL dump you can keep elsewhere. Everything in it is ciphertext and names, as on klef.sh.
+
+## License
+
+All of Klef is under AGPL-3.0-or-later. You can run and change it freely; if you distribute a modified version, or run one as a network service for other people, you must offer its source under the same licence. See the [repository](https://github.com/BenyD/klef) for the license.

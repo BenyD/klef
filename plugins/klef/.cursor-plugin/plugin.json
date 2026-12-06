@@ -8,7 +8,7 @@
   },
   "homepage": "https://klef.sh",
   "repository": "https://github.com/BenyD/klef",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "keywords": ["secrets", "env", "dotenv", "encryption", "vault"],
   "logo": "assets/logo.svg"
 }

@@ -1,0 +1,14 @@
+# Auth
+BETTER_AUTH_SECRET=""
+BETTER_AUTH_URL="http://localhost:5173"
+
+# Google
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+
+# GitHub
+GITHUB_CLIENT_ID=""
+GITHUB_CLIENT_SECRET=""
+
+# Email (Resend), optional
+RESEND_API_KEY=""

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Turns the bundle from vite.cli.config.ts into a publishable package.
 //
@@ -84,7 +84,7 @@ await writeFile(
       version: CLI_VERSION,
       description:
         "Zero-knowledge .env sync. Pull your environment files without the server ever seeing them.",
-      license: "MIT",
+      license: "AGPL-3.0-or-later",
       type: "module",
       bin: { klef: "index.js" },
       // Node's type stripping is why there is no build step in the repo; the
@@ -128,7 +128,7 @@ the server — can read your values.
 Nothing is ever printed: \`pull\` writes a file (mode 0600) and reports a count.
 That is deliberate, so the command is safe to hand to a coding agent.
 
-Source: [github.com/BenyD/klef](https://github.com/BenyD/klef) (MIT)
+Source: [github.com/BenyD/klef](https://github.com/BenyD/klef) (AGPL-3.0-or-later)
 `,
 );
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // App-level DTOs shared between the Worker API and the client. These describe
 // navigation structure (plaintext names) — NOT the crypto contract (see
@@ -131,16 +131,9 @@ export interface TeamInfo {
   /** Current workspace key generation. */
   keyGen: number;
   role: "owner" | "admin" | "member";
-  /** End of the Team trial, ISO 8601; null when there is none. */
-  trialEndsAt: string | null;
-  /** Paid, in its trial, or neither (read-only until its owner picks a plan). */
-  plan: TeamPlan;
   /** People in the team, owner included. A team is deleted only once its owner is alone in it. */
   members: number;
 }
-
-/** Whether a team can grow: "active" when paid, "trial" in its free days, else "inactive" (src/api/team-billing.ts). */
-export type TeamPlan = "trial" | "active" | "inactive";
 
 /** Which key a stored version is encrypted under. Both null: the owner's account DEK. */
 export interface VersionKey {

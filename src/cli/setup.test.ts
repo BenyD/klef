@@ -422,17 +422,5 @@ describe("klef setup (everything)", () => {
       expect(createProject).not.toHaveBeenCalled();
       expect(await exists(path.join(cwd, ".klef.json"))).toBe(false);
     });
-
-    it("passes on the Free plan's limit with a way forward", async () => {
-      const { ApiError } = await import("./api.ts");
-      const createProject = vi.fn(async () => {
-        throw new ApiError("Free includes 3 projects.", 402, { reason: "plan_limit" });
-      });
-      await expect(run("setup --create --project api --yes", yes, { createProject })).rejects.toMatchObject({
-        code: "no_access",
-        message: "Free includes 3 projects.",
-      });
-      expect(await exists(path.join(cwd, ".klef.json"))).toBe(false);
-    });
   });
 });

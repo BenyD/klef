@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The device-login codes, shared by the Worker that issues them and the CLI
 // that presents them.

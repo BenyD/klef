@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { flagValue, type ParsedArgs } from "../args.ts";
 import { requireConfig, requireVault, unlockedVault } from "../common.ts";

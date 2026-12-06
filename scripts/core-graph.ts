@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The import graph of @klefsh/core, walked from src/shared/core.ts. Shared by
 // scripts/core-boundary.test.ts, which enforces the boundary, and
@@ -12,14 +12,9 @@ export const REPO = path.resolve(import.meta.dirname, "..");
 export const SHARED = path.join(REPO, "src/shared");
 export const CORE_ENTRY = path.join(SHARED, "core.ts");
 
-/**
- * The licence the CLI and core packages ship with. In the private repo the
- * root LICENSE is its own and the open one sits in the oss/ overlay; in the
- * public repo the overlay is the root, so there it is plain LICENSE.
- */
+/** The licence the CLI and core packages ship with: the repo's AGPL. */
 export function openLicense(root: string = REPO): string {
-  const overlay = path.join(root, "oss/LICENSE");
-  return existsSync(overlay) ? overlay : path.join(root, "LICENSE");
+  return path.join(root, "LICENSE");
 }
 
 /** The only package the core may import. It supplies Argon2id. */
@@ -54,10 +49,9 @@ export interface CoreGraph {
 }
 
 /**
- * Walks the core from `entry`. The default is this checkout; the export
- * (scripts/oss) passes the core.ts of another tree, such as a past commit
- * extracted to a temporary directory, so the boundary is judged against the
- * entry's own src/shared.
+ * Walks the core from `entry`. The default is this checkout; another tree's
+ * core.ts may be passed, so the boundary is judged against the entry's own
+ * src/shared.
  */
 export function walkCore(entry: string = CORE_ENTRY): CoreGraph {
   const shared = path.dirname(entry);

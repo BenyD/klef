@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Lock limits shared by every client. The CLI's unlock agent forgets the key
 // after AUTO_LOCK_DEFAULT_MINUTES idle; the web vault has its own, longer

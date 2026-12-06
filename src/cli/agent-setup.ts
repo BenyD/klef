@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The instruction files `klef setup` writes for coding agents, and how they
 // are merged into what is already on disk. Pure: the command does the
@@ -301,8 +301,7 @@ function ownedFile(target: SetupTarget, cli: string): string {
 }
 
 /**
- * The Claude Code skill as the plugin ships it (oss/plugins/klef, published
- * from the public repo). A plugin can't know whether `klef` is on PATH, so it
+ * The Claude Code skill as the plugin ships it (plugins/klef). A plugin can't know whether `klef` is on PATH, so it
  * always says `npx @klefsh/cli`.
  */
 export const PLUGIN_CLI = "npx @klefsh/cli";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Every command and flag klef has, in one table. Help, flag validation,
 // "did you mean" and shell completion are all generated from it, so the four
@@ -125,7 +125,7 @@ export const COMMANDS: CommandSpec[] = [
     summary: "Versions, setup and server health, to paste into a bug report",
     description:
       "Prints the CLI, Node and OS versions, the server and whether it answers, where the token " +
-      "and vault key are kept, what this directory is linked to and the kits set up from here. " +
+      "and vault key are kept and what this directory is linked to. " +
       "Names and versions only, never a value, token or key, so it is safe to post publicly.",
     flags: [],
     examples: [
@@ -134,7 +134,7 @@ export const COMMANDS: CommandSpec[] = [
     ],
     json:
       "{ cli, node, os, invokedAs, configDir, server: { url, reachable }, signedIn, tokenStore, " +
-      "vault: { keyRemembered, unlockAgent }, project: { workspace, project, file } | null, kits: [ { workerName, version, deployed } ] }",
+      "vault: { keyRemembered, unlockAgent }, project: { workspace, project, file } | null }",
   },
   {
     name: "status",
@@ -421,31 +421,6 @@ export const COMMANDS: CommandSpec[] = [
     json: "{ signedOut, revoked, tokenStillInEnvironment }",
   },
   {
-    name: "kit",
-    group: "More",
-    args: "<setup|update|status> [name]",
-    summary: "Deploy and update the self-host kit on your own Cloudflare account",
-    description:
-      "For people who bought the self-host kit. setup asks for the licence key and a Worker name, activates " +
-      "the licence for this one deployment, downloads the kit into a temporary folder, creates the database, " +
-      "deploys, deletes the folder, and prints the commands that set the Worker's secrets, which you run " +
-      "yourself. update installs the newest kit on a deployment set up from this machine (name it when there " +
-      "is more than one) and asks for the key again; status lists them. Needs Node.js 22.18 or newer. " +
-      "Where nobody can type (a coding agent, CI) or with --browser, the licence key is pasted on klef.sh " +
-      "instead and handed back sealed, never printed, and setup ends after the deploy instead of waiting.",
-    flags: [
-      { name: "name", value: "name", description: "The Worker's name, instead of being asked (setup)" },
-      { name: "browser", description: "Paste the licence key in the browser, not here" },
-    ],
-    examples: [
-      ["klef kit setup", "Licence, database, deploy, then the secret commands"],
-      ["klef kit setup --name klef --browser", "The same, with the key pasted in the browser"],
-      ["klef kit update", "Newest kit, migrations, redeploy"],
-      ["klef kit status", "Deployments set up from this machine"],
-    ],
-    json: "setup: { workerName, url, version }; update: { workerName, version, updated }; status: { deployments: [ { workerName, url, version } ] }",
-  },
-  {
     name: "completion",
     group: "More",
     args: "<bash|zsh|fish>",
@@ -638,7 +613,6 @@ export function topicHelp(topic: (typeof TOPICS)[number], cli: string): string {
       ...table([
         ["KLEF_API_URL", "Server to use (default https://klef.sh), for self-hosting"],
         ["KLEF_TOKEN", "Access token to use instead of the stored one"],
-        ["KLEF_KIT_SERVER", "Where klef kit gets the self-host kit (default https://klef.sh)"],
         ["KLEF_NO_KEYCHAIN", "Store the token in a 0600 file instead of the OS keychain"],
         ["KLEF_CONFIG_DIR", "Where klef keeps state (default ~/.config/klef)"],
         ["KLEF_AGENT_SOCK", "Where the unlock agent's socket lives"],

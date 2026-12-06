@@ -1,0 +1,56 @@
+---
+title: FAQ
+description: Short answers to the questions people ask most about Klef.
+---
+
+## Why not Doppler or Infisical?
+
+They are good team products that serve secrets to machines and CI, which needs a server that can read them. Klef gives that up for one property they cannot offer in their hosted form: the server cannot read your secrets. If you need secrets injected into CI or production, use one of them. If you are a developer with several machines, or a small team sharing a workspace, Klef is the smaller, simpler answer.
+
+## Can Klef, or whoever runs the server, read my env files?
+
+No. Files are encrypted on your device before upload, with a key derived from a passphrase the server never receives. The server sees ciphertext, plus the names of your workspaces, projects and files. See [End-to-end encryption](/docs/concepts/encryption/).
+
+## What can a coding agent see?
+
+Key names, file names and counts. No Klef command prints a value, and the agent cannot unlock a device on its own; you approve that in the browser, or at a terminal. The env file the CLI writes is plaintext on disk, though, so an agent that reads it directly would see the values. The instructions `klef setup` writes tell agents not to, and to use `klef run` when a task needs a value: it starts a program with the variables in its environment, and the agent sees only that program's output. When it needs a value you haven't stored, it runs [`klef ask`](/docs/cli/ask/) and you type the value into Klef, not into the chat. See [Using Klef with Claude Code and Cursor](/docs/guides/coding-agents/).
+
+## I forgot my passphrase.
+
+Use your recovery key: on the unlock screen, choose "Forgot your passphrase? Use your recovery key", then set a new passphrase. See [Passphrase, passkeys and recovery key](/docs/concepts/unlocking/).
+
+## I lost my passphrase and my recovery key.
+
+Then the data cannot be recovered, by you or by Klef. That is what zero-knowledge means: there is no reset anyone could perform, because nobody else has the keys.
+
+## What happens if klef.sh goes away?
+
+Export any file from the app at any time. Your env files also live on your machines as ordinary files, and all of Klef is open source, so the [blob format](https://github.com/BenyD/klef/blob/main/src/shared/BLOB_FORMAT.md) can be read without klef.sh. You can also [self-host](/docs/guides/self-hosting/) the whole server on your own Cloudflare account, for free; a self-hosted server holds one account.
+
+## Does it work with teams?
+
+Yes, on klef.sh. A team workspace is shared with the people you invite, and each one opens only the environments they were given. The server still cannot read any of it. Teams are free, like everything else on klef.sh. See [Teams](/docs/guides/teams/).
+
+## What does the CLI need?
+
+Node.js 22.18 or newer. It runs on macOS, Linux and Windows. Unlocking at login keeps the key in the OS keychain on all three; only the time-limited `klef unlock --for`, which needs the unlock agent, is not available on Windows yet.
+
+## Which files can I store?
+
+Any text file. Dotenv files get the table view, linting and key-level diffs; other formats are stored and versioned as text. Klef stores exactly the bytes you saved.
+
+## Does Klef push to Vercel, GitHub or Cloudflare?
+
+No. `klef audit` reads key names from those platforms through your own CLIs, and never writes to them. See [Auditing](/docs/guides/audit/).
+
+## Is there a cost?
+
+No. Klef is free: every feature, teams included, with no limit on workspaces or projects. There are no paid plans. Self-hosting is free too.
+
+## Is Klef open source?
+
+Yes, all of it, in one repository: [github.com/BenyD/klef](https://github.com/BenyD/klef). The server, the web app, the CLI ([`@klefsh/cli`](https://www.npmjs.com/package/@klefsh/cli)) and the encryption core they share ([`src/shared`](https://github.com/BenyD/klef/tree/main/src/shared)) are all under AGPL-3.0-or-later. You are free to use, self-host and change Klef; if you distribute a modified version, or run one as a network service, you must offer its source under the same licence. CLI versions already published under MIT stay MIT.
+
+## Does Klef track me?
+
+Only anonymously. klef.sh sends PostHog page views and errors, plus clicks, page load speed and session recordings on the public pages. They go through klef.sh, which passes on neither your IP address nor your cookies. Inside the app it sends only page views and errors, with every address reduced to `/:app`, and it never records your vault. The server also counts a few milestones (an account or vault created, a file version saved from the web or the CLI, a CLI sign-in), each under a fresh random id with no account, email or names attached. Nothing is tied to your account or stored on your device for it, and there are no ads or third-party scripts. See the [privacy policy](https://klef.sh/privacy).

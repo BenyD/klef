@@ -1,0 +1,76 @@
+/* The Klef look: the app's own light tokens and the landing page's CSS,
+   imported from the repo so every product shot is the marketing page's
+   illustration, not a copy of it. global.css (Tailwind) is not imported, so
+   the few raw tokens it defines are repeated here. */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "../../../src/web/styles/tokens.css";
+@import "../../../src/web/styles/marketing.css";
+
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-quick: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* The page's wrapper, as the stage's content: no page height, no ground. */
+.klef .marketing {
+  min-height: 0;
+  display: block;
+  background: transparent;
+  overflow: visible;
+}
+
+.klef .ss-stage {
+  --ss-font: "Inter Variable", system-ui, sans-serif;
+  --ss-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --ss-accent: oklch(0.74 0.16 52);
+  background: transparent;
+  overflow: hidden;
+}
+
+/* Windows on a stage: the page's hairline and modal elevation, and the
+   page's own entrance turned off (the stage script times every arrival). */
+.klef .m-shot {
+  position: absolute;
+  animation: none;
+}
+/* Arrivals only translate and fade, and stay on their own layer so text
+   never hops a fraction of a pixel as the motion ends. */
+.klef [data-enter] {
+  opacity: 0;
+  translate: 0 18px;
+  will-change: transform, opacity;
+  transition: opacity 360ms var(--ease-out), translate 520ms var(--ease-out);
+}
+.klef [data-enter][data-on] {
+  opacity: 1;
+  translate: 0 0;
+}
+/* A row that arrives opens its own height, so the rows under it move with
+   it instead of jumping. */
+.klef .m-env li[data-grow] {
+  animation: none;
+  height: 0;
+  border-top-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: height 420ms var(--ease-out), opacity 260ms var(--ease-out) 300ms;
+}
+.klef .m-env li[data-grow][data-open] {
+  height: 30px;
+  border-top-width: 1px;
+  opacity: 1;
+}
+.klef .m-term .t-line {
+  animation-delay: 0ms;
+}
+.klef .v-caret {
+  display: inline-block;
+  width: 1ch;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  margin-left: 1px;
+  background: var(--m-fg);
+}

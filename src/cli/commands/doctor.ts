@@ -1,21 +1,18 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // `klef doctor`: what a bug report needs, in one paste. The versions, the
 // machine, the server and whether it answers, where the token and the vault
-// key are kept, what this directory is linked to and which kits were set up
-// from here. Names, versions and yes or no only: never a value, a token, a
-// key or a licence key, so the output is safe to post in a public issue.
+// key are kept and what this directory is linked to. Names, versions and yes
+// or no only: never a value, a token or a key, so the output is safe to post
+// in a public issue.
 // It sends nothing anywhere but the server's health check.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { arch, homedir, platform, release } from "node:os";
-import path from "node:path";
 import type { ParsedArgs } from "../args.ts";
 import { agentStatus } from "../agent-client.ts";
 import { loadToken } from "../credentials.ts";
 import { invocationName } from "../invocation.ts";
 import { rememberedKeySource } from "../key-store.ts";
-import { kitStateFile, type KitState } from "../kit-lib.ts";
 import { agentSocketPath, apiBaseUrl, configDir } from "../paths.ts";
 import { readProjectConfig } from "../project-file.ts";
 import { emit, ISSUES_URL, say, style } from "../ui.ts";
@@ -32,7 +29,6 @@ export interface DoctorReport {
   tokenStore: "keychain" | "file" | "environment" | null;
   vault: { keyRemembered: "keychain" | "file" | null; unlockAgent: boolean };
   project: { workspace: string; project: string; file: string } | null;
-  kits: { workerName: string; version: string | null; deployed: boolean }[];
 }
 
 async function reachable(url: string): Promise<boolean> {
@@ -42,22 +38,6 @@ async function reachable(url: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-/** Kit deployments set up from this machine, by name and version only. */
-function kits(dir: string): DoctorReport["kits"] {
-  const folder = path.dirname(kitStateFile(dir, "x"));
-  if (!existsSync(folder)) return [];
-  return readdirSync(folder)
-    .filter((f) => f.endsWith(".json"))
-    .flatMap((f) => {
-      try {
-        const s = JSON.parse(readFileSync(path.join(folder, f), "utf8")) as KitState;
-        return [{ workerName: s.workerName, version: s.version ?? null, deployed: Boolean(s.url) }];
-      } catch {
-        return [];
-      }
-    });
 }
 
 export async function collectDoctor(env: NodeJS.ProcessEnv, cwd: string): Promise<DoctorReport> {
@@ -87,7 +67,6 @@ export async function collectDoctor(env: NodeJS.ProcessEnv, cwd: string): Promis
     tokenStore: token?.source ?? null,
     vault: { keyRemembered: key, unlockAgent: Boolean(agent) },
     project: config ? { workspace: config.workspace, project: config.project, file: config.file } : null,
-    kits: kits(dir),
   };
 }
 
@@ -105,7 +84,6 @@ export async function doctor(_args: ParsedArgs, env: NodeJS.ProcessEnv, cwd: str
     ["Vault key", r.vault.keyRemembered ? `remembered in ${r.vault.keyRemembered}` : "not remembered"],
     ["Unlock agent", r.vault.unlockAgent ? "running" : "not running"],
     ["Linked", r.project ? `${r.project.workspace} / ${r.project.project} (${r.project.file})` : "no"],
-    ["Kits", r.kits.length ? r.kits.map((k) => `${k.workerName} ${k.version ?? "(not deployed)"}`).join(", ") : "none"],
   ];
   const width = Math.max(...rows.map(([k]) => k.length));
   for (const [k, v] of rows) say(`${style.dim(k.padEnd(width))}  ${v}`);

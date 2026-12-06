@@ -1,0 +1,41 @@
+---
+title: Sending a secret once
+description: A link that opens one secret, once, in any browser, with no account, and that Klef cannot read.
+---
+
+Sometimes a value has to reach someone who does not use Klef: a contractor's API key, a password for a shared service. Instead of pasting it into chat or email, where it stays forever, send it as a Klef link.
+
+## Send
+
+In the web app, open your account menu and choose **Send a secret**, or use the send button on any row of a file's table to send that value. Paste or keep the value, and choose:
+
+- **Expires after**: 15 minutes, 1 hour, 1 day (the default), 3 days, 7 days or 30 days. The dialog shows the exact time it stops working.
+- **Can be opened**: once (the default), or up to 5 times.
+- **Passphrase** (optional): the recipient must also enter it. Tell it to them another way, so a link that leaks is not enough.
+
+Klef shows the link once, with what it allows and when it expires. Copy it and send it.
+
+## Send a whole file, or several keys
+
+To send more than one value, open the file and either:
+
+- choose **Send file as a link** in its toolbar, for the whole file, or
+- tick rows in its table and choose **Send**, for just those keys.
+
+The lines go exactly as they are in the file, comments and multi-line values included, and you can trim them before creating the link. The recipient sees the file's name and contents, with **Copy** and **Download**, which saves it under the same name, such as `.env.local`. The name travels inside the encrypted text, so neither the server nor the link says which file it is. A send holds up to 64 KB.
+
+Anyone who can read a file can send it, including read-only members of a team. In a team, that means only admins can send production files.
+
+## Open
+
+The recipient opens the link in any browser. Before they choose **Reveal**, the page shows how many opens are left, when the link expires and whether it needs a passphrase, or says at once that it was already used or expired. Checking that spends nothing, and only **Reveal** fetches the value, so a chat app that previews the link does not use up its one view. The value is decrypted in their browser and shown with a copy button; it is not stored anywhere. After the last view, or once it expires, the link stops working for everyone.
+
+## What the server sees
+
+The value is encrypted in your browser under a key that is only in the link, after the `#`, and browsers never send that part to a server. Klef stores the ciphertext, padded so its size says little, and hands it out once. It knows who sent it, when, and when it was opened, but never what it says.
+
+## Manage
+
+The **Sent** tab in the same dialog lists your sends as Waiting, Opened, Expired or Revoked, newest first, and **Revoke** stops a waiting link at once. Links that stopped working stay listed for 7 days; **Show more** loads older ones. You can have 50 waiting at a time.
+
+Sends are made in the browser only: the CLI cannot create one, so a coding agent cannot mint a link to a value it could then open.

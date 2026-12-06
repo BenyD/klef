@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // HTTP client for the Klef API, authenticated with a personal access token.
 //
@@ -148,8 +148,8 @@ export class KlefApi {
 
   /**
    * Create an empty project in a workspace. A name is plaintext by design and
-   * the only thing sent; the server refuses one past a Free plan's limit, or in
-   * a team this account does not administer.
+   * the only thing sent; the server refuses one in a team this account does
+   * not administer.
    */
   createProject(workspaceId: string, name: string): Promise<{ id: string; name: string }> {
     return this.request("/api/projects", {

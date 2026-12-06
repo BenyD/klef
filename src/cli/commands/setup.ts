@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -354,9 +354,6 @@ async function createProject(
   try {
     created = await deps.createProject(workspace.id, name);
   } catch (err) {
-    if (err instanceof ApiError && err.reason === "plan_limit") {
-      throw new CliError("no_access", err.message, { hint: "Upgrade at klef.sh, or link a project you already have:", next: [command("setup")] });
-    }
     if (err instanceof ApiError && err.reason === "not_admin") {
       throw new CliError("no_access", `Only a team admin can add projects to ${workspace.name}.`, {
         hint: "Ask one to add it, or pick another workspace:",
