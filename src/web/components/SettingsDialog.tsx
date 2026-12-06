@@ -71,6 +71,7 @@ import {
 import { StrengthMeter } from "./StrengthMeter.tsx";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar.tsx";
 import { Button } from "./ui/button.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
 import {
   Dialog,
   DialogContent,
@@ -357,17 +358,14 @@ function ProfileSection({
                 {preview ? "Replace photo" : "Upload photo"}
               </Button>
               {preview && (
-                <Button
+                <IconButton
                   type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Remove photo"
-                  title="Remove photo"
+                  label="Remove photo"
                   className="text-muted-foreground hover:text-destructive"
                   onClick={removePhoto}
                 >
                   <Trash2 />
-                </Button>
+                </IconButton>
               )}
             </>
           }
@@ -578,17 +576,14 @@ function WorkspaceSection({
                 {workspace?.icon ? "Change icon" : "Add icon"}
               </Button>
               {workspace?.icon && (
-                <Button
+                <IconButton
                   type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Remove icon"
-                  title="Remove icon"
+                  label="Remove icon"
                   className="text-muted-foreground hover:text-destructive"
                   onClick={removeIcon}
                 >
                   <Trash2 />
-                </Button>
+                </IconButton>
               )}
             </>
           }
@@ -732,15 +727,15 @@ function WorkspaceIconDialog({
                 className="hidden"
                 onChange={onPickFile}
               />
-              <Button
+              <IconButton
                 type="button"
                 variant="outline"
                 size="icon"
-                aria-label="Upload image"
+                label="Upload image"
                 onClick={() => fileRef.current?.click()}
               >
                 <Upload />
-              </Button>
+              </IconButton>
             </div>
           </div>
         </div>
@@ -1121,14 +1116,12 @@ function PasskeyRow({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={`Actions for ${label}`}
+                <IconButton
+                  label={`Actions for ${label}`}
                   className="text-muted-foreground"
                 >
                   <MoreHorizontal />
-                </Button>
+                </IconButton>
               }
             />
             <DropdownMenuContent align="end" className="min-w-40">

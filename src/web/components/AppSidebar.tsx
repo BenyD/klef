@@ -69,6 +69,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "./ui/sidebar.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 
 interface AppSidebarProps {
   /** Tree still loading; skeleton rows in the shape last seen here. */
@@ -244,16 +245,22 @@ export function AppSidebar({
         <SidebarGroup className="pt-3">
           <SidebarGroupLabel>Projects</SidebarGroupLabel>
           {canManage && (
-            <SidebarGroupAction
-              // Centred on the label, which the group's pt-3 moved down;
-              // 24px square so it is a real target.
-              className="top-3.5 w-6"
-              aria-label="New project"
-              title="New project"
-              onClick={() => act(onNewProject)}
-            >
-              <Plus />
-            </SidebarGroupAction>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <SidebarGroupAction
+                    // Centred on the label, which the group's pt-3 moved
+                    // down; 24px square so it is a real target.
+                    className="top-3.5 w-6"
+                    aria-label="New project"
+                    onClick={() => act(onNewProject)}
+                  />
+                }
+              >
+                <Plus />
+              </TooltipTrigger>
+              <TooltipContent>New project</TooltipContent>
+            </Tooltip>
           )}
           <SidebarGroupContent>
             <SidebarMenu aria-busy={loading || undefined}>
@@ -560,18 +567,25 @@ function ProjectMenu({
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          // Always there, just quiet: a menu you only find by hovering
-          // reads as missing on touch. 24px so it is a real target.
-          <SidebarMenuAction
-            aria-label={`Actions for ${project.name}`}
-            className="text-muted-foreground hover:text-sidebar-accent-foreground aria-expanded:text-sidebar-accent-foreground w-6"
-          />
-        }
-      >
-        <MoreHorizontal />
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                // Always there, just quiet: a menu you only find by hovering
+                // reads as missing on touch. 24px so it is a real target.
+                <SidebarMenuAction
+                  aria-label={`Actions for ${project.name}`}
+                  className="text-muted-foreground hover:text-sidebar-accent-foreground aria-expanded:text-sidebar-accent-foreground w-6"
+                />
+              }
+            />
+          }
+        >
+          <MoreHorizontal />
+        </TooltipTrigger>
+        <TooltipContent side="right">Project actions</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent
         side="right"
         align="start"

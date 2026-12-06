@@ -58,6 +58,7 @@ import { Kbd } from "./ui/kbd.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
 import { Switch } from "./ui/switch.tsx";
 import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 
 interface ProjectsOverviewProps {
@@ -641,25 +642,17 @@ function ProjectMenu({
     // Just the menu: New file lives in it and as the card's last row.
     <div className="ml-1 flex shrink-0 items-center">
       <DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={`Actions for ${project.name}`}
-                    className="text-muted-foreground max-sm:size-8"
-                  >
-                    <MoreHorizontal />
-                  </Button>
-                }
-              />
-            }
-          />
-          <TooltipContent>More</TooltipContent>
-        </Tooltip>
+        <DropdownMenuTrigger
+          render={
+            <IconButton
+              size="icon-xs"
+              label={`Actions for ${project.name}`}
+              className="text-muted-foreground max-sm:size-8"
+            >
+              <MoreHorizontal />
+            </IconButton>
+          }
+        />
         <DropdownMenuContent align="end" className="min-w-52 whitespace-nowrap">
           {canManage && <DropdownMenuItem onClick={() => onNewFile(project)}>
             <FilePlus2 />

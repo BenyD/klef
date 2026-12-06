@@ -129,7 +129,7 @@ describe("EnvTable inline diff (on by default, toggleable)", () => {
         baseline={"API_KEY=sk_test\n"}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Revert" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revert value" }));
     expect(onChange).toHaveBeenCalledWith("API_KEY=sk_test\n");
   });
 
@@ -143,14 +143,14 @@ describe("EnvTable inline diff (on by default, toggleable)", () => {
       />,
     );
     expect(screen.getByText("GONE_KEY=bye")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore key" }));
     expect(onChange).toHaveBeenCalledWith("A=1\nGONE_KEY=bye\n");
   });
 
   it("shows nothing extra when the draft matches the baseline", () => {
     render(<EnvTable text={TEXT} onChange={() => {}} baseline={TEXT} />);
-    expect(screen.queryByRole("button", { name: "Revert" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Revert value" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restore key" })).toBeNull();
   });
 
   it("stays on and disabled while comparing a version", () => {

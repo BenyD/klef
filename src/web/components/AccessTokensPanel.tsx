@@ -49,6 +49,7 @@ import {
 import { Badge } from "./ui/badge.tsx";
 import { CommandChip } from "./CommandChip.tsx";
 import { Button } from "./ui/button.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
 import {
   SettingRow,
   SettingRowsSkeleton,
@@ -368,14 +369,12 @@ function TokenRow({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={`Actions for ${token.name}`}
+              <IconButton
+                label={`Actions for ${token.name}`}
                 className="text-muted-foreground"
               >
                 <MoreHorizontal />
-              </Button>
+              </IconButton>
             }
           />
           <DropdownMenuContent align="end" className="min-w-40">

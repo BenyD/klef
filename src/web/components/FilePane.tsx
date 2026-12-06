@@ -127,6 +127,7 @@ import { EditorSkeleton } from "./skeletons.tsx";
 import { useDelayedLoading } from "../lib/use-delayed-loading.ts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
 import { SendSecretDialog, type SendInitial } from "./SendSecretDialog.tsx";
 import { isSendFileName } from "../../shared/send.ts";
 
@@ -686,15 +687,14 @@ export function FilePane({
 
   const compareHeader = compare && (
     <div className="flex items-center gap-1.5 border-b px-2 py-1.5">
-      <Button
-        variant="ghost"
+      <IconButton
         size="icon-xs"
-        aria-label="Back to versions"
+        label="Back to versions"
         className="text-muted-foreground"
         onClick={() => setCompare(null)}
       >
         <ChevronLeft />
-      </Button>
+      </IconButton>
       <span className="shrink-0 truncate text-sm">
         {relativeTime(new Date(compare.createdAt))}
       </span>
@@ -868,9 +868,9 @@ export function FilePane({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="ghost" size="icon-sm" aria-label="More actions" className="text-muted-foreground">
+                <IconButton label="More actions" className="text-muted-foreground">
                   <Ellipsis />
-                </Button>
+                </IconButton>
               }
             />
             <DropdownMenuContent align="end" className="min-w-52">
@@ -1015,15 +1015,14 @@ export function FilePane({
                 >
                   {activePanel === "history" && compare ? (
                     <>
-                      <Button
-                        variant="ghost"
+                      <IconButton
                         size="icon-xs"
-                        aria-label="Back to versions"
+                        label="Back to versions"
                         className="text-muted-foreground"
                         onClick={() => setCompare(null)}
                       >
                         <ChevronLeft />
-                      </Button>
+                      </IconButton>
                       <span className="shrink-0 truncate text-sm font-medium">
                         {relativeTime(new Date(compare.createdAt))}
                       </span>
@@ -1073,10 +1072,9 @@ export function FilePane({
                           )}
                     </>
                   )}
-                  <Button
-                    variant="ghost"
+                  <IconButton
                     size="icon-xs"
-                    aria-label="Close panel"
+                    label="Close panel"
                     className={cn(
                       "text-muted-foreground",
                       !(activePanel === "history" && compare) && "ml-auto",
@@ -1087,7 +1085,7 @@ export function FilePane({
                     }}
                   >
                     <X />
-                  </Button>
+                  </IconButton>
                 </div>
                 <div
                   className={cn(

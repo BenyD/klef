@@ -14,6 +14,7 @@ import {
   ContextMenuTrigger,
 } from "./ui/context-menu.tsx";
 import { Kbd, KbdGroup } from "./ui/kbd.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 
 function TabShortcut({ keys }: { keys: string[] }) {
   return (
@@ -167,15 +168,27 @@ export function FileTabs({
               />
             )}
           </button>
-          <button
-            type="button"
-            aria-label={dirty ? `Close ${f.name} (unsaved)` : `Close ${f.name}`}
-            title="Close"
-            onClick={() => onClose([f.id])}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground mr-0.5 flex size-6 shrink-0 items-center justify-center rounded outline-none transition-interactive focus-visible:text-foreground"
-          >
-            <X className="size-3.5" />
-          </button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={dirty ? `Close ${f.name} (unsaved)` : `Close ${f.name}`}
+                  onClick={() => onClose([f.id])}
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground mr-0.5 flex size-6 shrink-0 items-center justify-center rounded outline-none transition-interactive focus-visible:text-foreground"
+                />
+              }
+            >
+              <X className="size-3.5" />
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              Close
+              <KbdGroup>
+                <Kbd>{opt}</Kbd>
+                <Kbd>W</Kbd>
+              </KbdGroup>
+            </TooltipContent>
+          </Tooltip>
         </ContextMenuTrigger>
         <ContextMenuContent className="min-w-56">
           <ContextMenuItem onClick={() => onClose([f.id])}>
@@ -232,7 +245,6 @@ export function FileTabs({
                       <button
                         type="button"
                         aria-expanded={!hidden}
-                        title={hidden ? `Show ${g.project}` : `Collapse ${g.project}`}
                         onClick={() => toggleGroup(g.projectId)}
                         className={cn(
                           "hover:bg-muted hover:text-foreground focus-ring flex h-7 max-w-40 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-interactive",

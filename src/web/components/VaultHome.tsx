@@ -125,6 +125,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar.tsx";
 import { AvatarCropDialog } from "./AvatarCropDialog.tsx";
 import { Button } from "./ui/button.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
 import {
   Dialog,
   DialogContent,
@@ -1033,15 +1034,14 @@ export function VaultHome({
           {/* Mobile drill-down: a back arrow replaces the sheet trigger while
               a file is open. after:-inset-2 grows the hit area to ~44px. */}
           {selected && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Back to projects"
+            <IconButton
+              label="Back to projects"
+              side="bottom"
               onClick={() => setSelected(null)}
               className="relative after:absolute after:-inset-2 sm:hidden"
             >
               <ChevronLeft />
-            </Button>
+            </IconButton>
           )}
           <Tooltip>
             <TooltipTrigger
@@ -1161,15 +1161,14 @@ export function VaultHome({
           </nav>
 
           {/* The sidebar's search is a sheet away on phones. */}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Search"
+          <IconButton
+            label="Search"
+            side="bottom"
             className="text-muted-foreground relative ml-auto after:absolute after:-inset-1.5 md:hidden"
             onClick={() => setPaletteOpen(true)}
           >
             <Search />
-          </Button>
+          </IconButton>
         </header>
 
         {error && (
@@ -1721,26 +1720,16 @@ function UserMenu({
 // it reads as a control, with its shortcut a hover away.
 function LockButton({ lock }: { lock: () => void }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Lock vault"
-            onClick={lock}
-            // A quiet icon beside the name, not a second boxed control.
-            className="text-muted-foreground hover:text-foreground size-8 shrink-0"
-          >
-            <Lock />
-          </Button>
-        }
-      />
-      <TooltipContent className="flex items-center gap-2">
-        Lock vault
-        <LockShortcutKeys />
-      </TooltipContent>
-    </Tooltip>
+    // A quiet icon beside the name, not a second boxed control.
+    <IconButton
+      size="icon"
+      label="Lock vault"
+      shortcut={<LockShortcutKeys />}
+      onClick={lock}
+      className="text-muted-foreground hover:text-foreground shrink-0"
+    >
+      <Lock />
+    </IconButton>
   );
 }
 
@@ -2068,20 +2057,26 @@ function NameDialogView({
                     className="hidden"
                     onChange={(e) => void onPickIconFile(e)}
                   />
-                  <button
-                    type="button"
-                    aria-label="Change icon"
-                    title="Upload your own icon"
-                    onClick={() => iconFileRef.current?.click()}
-                    className="group/icon focus-ring relative shrink-0 rounded-md"
-                  >
-                    <DialogIconPreview icon={icon} />
-                    {/* Always visible, so the tile reads as editable even
-                        while it is still the placeholder. */}
-                    <span className="bg-background text-muted-foreground group-hover/icon:text-foreground absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border shadow-raised transition-[color]">
-                      <Pencil className="size-2.5" />
-                    </span>
-                  </button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          aria-label="Change icon"
+                          onClick={() => iconFileRef.current?.click()}
+                          className="group/icon focus-ring relative shrink-0 rounded-md"
+                        />
+                      }
+                    >
+                      <DialogIconPreview icon={icon} />
+                      {/* Always visible, so the tile reads as editable even
+                          while it is still the placeholder. */}
+                      <span className="bg-background text-muted-foreground group-hover/icon:text-foreground absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border shadow-raised transition-[color]">
+                        <Pencil className="size-2.5" />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>Upload your own icon</TooltipContent>
+                  </Tooltip>
                 </>
               )}
               <Input

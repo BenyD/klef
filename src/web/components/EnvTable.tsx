@@ -27,7 +27,7 @@ import { Button } from "./ui/button.tsx";
 import { Checkbox } from "./ui/checkbox.tsx";
 import { Input } from "./ui/input.tsx";
 import { Kbd } from "./ui/kbd.tsx";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
+import { IconButton } from "./ui/icon-button.tsx";
 
 interface Props {
   text: string;
@@ -155,40 +155,24 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
               <span className="text-foreground">{selectedRows.size} selected</span>
               <div className="ml-auto flex items-center gap-0.5">
                 {onSendLines && (
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`Send ${selectedRows.size} selected as link`}
-                          className="text-muted-foreground hover:text-foreground"
-                          onClick={() => onSendLines(pickEntries(text, selectedRows), selectedRows.size)}
-                        >
-                          <Send />
-                        </Button>
-                      }
-                    />
-                    <TooltipContent>Send as link</TooltipContent>
-                  </Tooltip>
+                  <IconButton
+                    size="icon-xs"
+                    label={`Send ${selectedRows.size} selected as link`}
+                    className="text-muted-foreground hover:text-foreground"
+                    onClick={() => onSendLines(pickEntries(text, selectedRows), selectedRows.size)}
+                  >
+                    <Send />
+                  </IconButton>
                 )}
                 {!readOnly && (
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`Delete ${selectedRows.size} selected`}
-                          className="text-muted-foreground hover:text-destructive"
-                          onClick={() => onChange(removeLines(text, [...selectedRows]))}
-                        >
-                          <Trash2 />
-                        </Button>
-                      }
-                    />
-                    <TooltipContent>Delete</TooltipContent>
-                  </Tooltip>
+                  <IconButton
+                    size="icon-xs"
+                    label={`Delete ${selectedRows.size} selected`}
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() => onChange(removeLines(text, [...selectedRows]))}
+                  >
+                    <Trash2 />
+                  </IconButton>
                 )}
               </div>
             </div>
@@ -264,24 +248,14 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
                   <span className="min-w-0 flex-1 truncate font-mono text-xs text-diff-remove line-through">
                     {`${r.key}=${r.value}`}
                   </span>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label="Restore"
-                          className="shrink-0 text-diff-remove/70 hover:text-diff-remove"
-                          onClick={() =>
-                            onChange(appendEntry(text, r.key, r.value))
-                          }
-                        >
-                          <Undo2 />
-                        </Button>
-                      }
-                    />
-                    <TooltipContent>Restore key</TooltipContent>
-                  </Tooltip>
+                  <IconButton
+                    size="icon-xs"
+                    label="Restore key"
+                    className="shrink-0 text-diff-remove/70 hover:text-diff-remove"
+                    onClick={() => onChange(appendEntry(text, r.key, r.value))}
+                  >
+                    <Undo2 />
+                  </IconButton>
                 </li>
               ))}
           </ul>
@@ -370,22 +344,14 @@ function EntryRow({
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-diff-remove line-through">
             {`${entry.key}=${change.baseValue ?? ""}`}
           </span>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="Revert"
-                  className="shrink-0 text-diff-remove/70 hover:text-diff-remove"
-                  onClick={() => onEdit({ value: change.baseValue ?? "" })}
-                >
-                  <RotateCcw />
-                </Button>
-              }
-            />
-            <TooltipContent>Revert value</TooltipContent>
-          </Tooltip>
+          <IconButton
+            size="icon-xs"
+            label="Revert value"
+            className="shrink-0 text-diff-remove/70 hover:text-diff-remove"
+            onClick={() => onEdit({ value: change.baseValue ?? "" })}
+          >
+            <RotateCcw />
+          </IconButton>
         </div>
       )}
       <div
@@ -434,28 +400,22 @@ function EntryRow({
           )}
         />
         {onSend && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Send ${entry.key} as link`}
-            title="Send as link"
+          <IconButton
+            label={`Send ${entry.key} as link`}
             onClick={onSend}
             className="text-muted-foreground hover:text-foreground focus-visible:text-foreground"
           >
             <Send />
-          </Button>
+          </IconButton>
         )}
         {!readOnly && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Delete ${entry.key}`}
-            title="Delete key"
+          <IconButton
+            label={`Delete ${entry.key}`}
             onClick={onRemove}
             className="text-muted-foreground hover:text-destructive focus-visible:text-foreground"
           >
             <Trash2 />
-          </Button>
+          </IconButton>
         )}
       </div>
     </li>
