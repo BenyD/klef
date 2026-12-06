@@ -31,6 +31,15 @@ Klef's web app deploys continuously from `main`; the CLI is versioned on npm as 
 - **Send a secret once.** A link that opens one value, once, in any browser and with no account, encrypted in your browser under a key that lives only in the link. Pick an expiry, how many opens, and an optional passphrase; revoke it any time. From the account menu, or the send button on a row of a file. See [Sending a secret once](/docs/guides/sends/).
 - **The CLI and the encryption core are now MIT.** [github.com/BenyD/klef](https://github.com/BenyD/klef) held only the CLI and the core it encrypts with, under MIT, while the server and web app were not published. Everything published before, up to the `monorepo-final` tag and every CLI release before the first MIT one, stays AGPL-3.0. Since December 6, 2026 everything is AGPL-3.0-or-later (see above).
 
+## CLI 0.14.0
+
+Published to npm as `@klefsh/cli@0.14.0`:
+
+- **AGPL-3.0-or-later.** The first CLI release under the same licence as the rest of Klef. Every earlier release stays MIT.
+- **`klef kit` is gone.** Self-hosting is free now: clone the repository and run `pnpm self-host`. See [Self-hosting](/docs/guides/self-hosting/). `KLEF_KIT_SERVER` is no longer read.
+- **`klef doctor` no longer lists kit deployments,** and its JSON drops the `kits` field.
+- **`klef setup` no longer suggests upgrading,** since klef.sh has no plan limits.
+
 ## CLI 0.13.0
 
 Published to npm as `@klefsh/cli@0.13.0`:
