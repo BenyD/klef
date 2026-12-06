@@ -423,8 +423,7 @@ function NothingSaved() {
       <div className="flex max-w-sm flex-col gap-1">
         <p className="text-sm font-medium">Find any key across your projects</p>
         <p className="text-muted-foreground text-xs text-pretty">
-          Once you save an env file, its key names show up here, with where each
-          one is set and where it's missing. Values never appear.
+          Saved key names appear here. Values never do.
         </p>
       </div>
     </div>

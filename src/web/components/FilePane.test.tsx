@@ -272,7 +272,7 @@ describe("FilePane opened by klef ask", () => {
   it("can't save to a file this person can only read", async () => {
     await storedText("A=1\n");
     render(<FilePane file={{ ...file, access: "read" }} onSaved={() => {}} ask={stripe} />);
-    expect(await screen.findByText(/can open this file but not save to it/)).toBeTruthy();
+    expect(await screen.findByText("Someone with write access has to add these.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Save to .env.local" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

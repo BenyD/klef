@@ -1219,7 +1219,7 @@ function SharingKeyRow() {
   return (
     <SettingRow
       label="Sharing key"
-      hint="Read this to a team admin who gives you access, so they know the key is yours."
+      hint="Read this to an admin to verify it's you."
       control={<span className="font-mono text-sm tabular-nums">{formatFingerprint(fingerprint)}</span>}
     />
   );

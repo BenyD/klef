@@ -394,12 +394,8 @@ export function FilePane({
   // The toolbar's save goes through the review dialog (when the preference is
   // on); saving from the review panel skips it, the diff is already on screen.
   function requestSave() {
-    if (readOnly || noKey) {
-      toast.info(readOnly ? "You can read this environment but not change it." : "You do not have this environment's key yet.", {
-        description: readOnly ? "A team admin can give you edit access." : "A team admin gives it from Members.",
-      });
-      return;
-    }
+    // The banner above the toolbar already says why; no toast on top.
+    if (readOnly || noKey) return;
     if (!changed || saving) return;
     if (getConfirmSaveReview()) {
       setSkipFutureReviews(false);
@@ -475,7 +471,7 @@ export function FilePane({
         // Nothing is lost either way: the draft stays here, and theirs is in History.
         if (history) void refreshHistory();
         toast.warning("Someone saved a newer version while you were editing", {
-          description: "Your changes are still here. Open History to see theirs, or save yours over it.",
+          description: "Your edits are kept. Check History or save anyway.",
           duration: 20_000,
           // The latest onSave, so a draft edited after this warning is the one saved.
           action: { label: "Save anyway", onClick: () => void onSaveRef.current(true) },
@@ -538,9 +534,7 @@ export function FilePane({
       setView("editor");
       setCompare(null);
       setPanel("review");
-      toast.info(
-        "This version is now your draft. Review the changes, then save to restore it.",
-      );
+      toast.info("Loaded as draft. Save to restore.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
@@ -772,8 +766,8 @@ export function FilePane({
       ) : (noKey || readOnly) && (
         <div role="status" className="bg-muted/50 text-muted-foreground border-b px-4 py-2 text-sm text-pretty">
           {noKey
-            ? "Waiting for access: a team admin gives you this environment's key from Members. Nothing to do here until then."
-            : "Read only: you can open this environment but not save changes to it."}
+            ? "Waiting for a team admin to give you access."
+            : "Read only."}
         </div>
       )}
       <SendSecretDialog open={sending !== null} initial={sending} onClose={() => setSending(null)} />
@@ -915,7 +909,7 @@ export function FilePane({
         </div>
       </div>
 
-      {ask && !loading && !showAskPanel && <AskBanner ask={ask} fileName={file.name} />}
+      {ask && !loading && !showAskPanel && <AskBanner ask={ask} />}
 
       {showAskPanel ? (
         <AskPanel
@@ -925,11 +919,11 @@ export function FilePane({
           existing={new Set(heldAsk.names.filter((n) => askAnswered(stored, n)))}
           blocked={
             readOnly
-              ? "You can open this file but not save to it. Someone with write access has to add these."
+              ? "Someone with write access has to add these."
               : noKey
-                ? "You don't hold this environment's key yet, so you can't save to it."
+                ? "You can save once you have access."
                 : changed
-                  ? "This file has unsaved edits. Open it to save or discard them first."
+                  ? "Unsaved edits here. Open the file to save or discard them."
                   : null
           }
           onSave={saveAsk}
@@ -1275,7 +1269,7 @@ export function FilePane({
  * What `klef ask` asked for, above the editor: the key, the agent's reason
  * (its own words, shown as text), and what saving does.
  */
-function AskBanner({ ask, fileName }: { ask: AskLink; fileName: string }) {
+function AskBanner({ ask }: { ask: AskLink }) {
   return (
     <div
       role="status"
@@ -1292,8 +1286,7 @@ function AskBanner({ ask, fileName }: { ask: AskLink; fileName: string }) {
         ))}
         {ask.reason ? <span className="text-muted-foreground"> ({ask.reason})</span> : null}.{" "}
         <span className="text-muted-foreground">
-          Type {ask.names.length === 1 ? "its value" : "their values"} below, then Save version.{" "}
-          {ask.names.length === 1 ? "It's" : "They're"} saved to this file and to {fileName} on your machine; the agent only learns that {ask.names.length === 1 ? "it's" : "they're"} set.
+          Type {ask.names.length === 1 ? "its value" : "their values"} below, then Save version.
         </span>
       </p>
     </div>
@@ -1317,8 +1310,7 @@ function WhitespaceWarning({
     <div className="border-warning/30 bg-warning/10 text-warning flex items-center gap-2 border-b px-3 py-2 text-xs">
       <TriangleAlert className="size-3.5 shrink-0" />
       <span className="flex-1">
-        {message}. Some parsers keep that space as part of the value, so it's
-        safest to remove it.
+        {message}. Some parsers keep it in the value.
       </span>
       <Button
         variant="ghost"

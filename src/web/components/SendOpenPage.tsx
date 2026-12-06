@@ -151,7 +151,6 @@ export function SendOpenPage({
                 <Eye />
                 {page.state === "opening" ? "Opening..." : "Reveal"}
               </Button>
-              <span className="text-muted-foreground -mt-1 text-xs text-pretty">Reveal it when you are ready to copy it.</span>
             </>
           )}
           {page.state === "passphrase" && (
@@ -166,7 +165,6 @@ export function SendOpenPage({
                 <KeyRound className="size-3.5" aria-hidden="true" />
                 Passphrase
               </Label>
-              <span className="text-muted-foreground -mt-1 text-xs text-pretty">The sender gave it to you separately.</span>
               <PasswordInput id="send-passphrase" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoFocus />
               {page.error && <span className="text-destructive text-sm">{page.error}</span>}
               <Button type="submit" disabled={!passphrase}>

@@ -123,7 +123,7 @@ export function Onboarding({ email }: { email: string }) {
                 <form onSubmit={onCreate} noValidate>
                   <StepHeader
                     title="Create your vault passphrase"
-                    description="Your env files are encrypted with it in this browser before anything is sent. It is separate from your login, and Klef never sees it."
+                    description="Encrypts your files in this browser. Klef never sees it."
                   />
                   <FieldGroup className="mt-6">
                     <Field>
@@ -207,7 +207,7 @@ export function Onboarding({ email }: { email: string }) {
                 <div>
                   <StepHeader
                     title="Save your recovery key"
-                    description="Shown once. If you forget your passphrase, this is the only way back into your vault."
+                    description="Shown once. Your only way back in if you forget your passphrase."
                   />
                   <div className="mt-6 flex flex-col gap-4">
                     <div
@@ -215,12 +215,8 @@ export function Onboarding({ email }: { email: string }) {
                       className="border-warning/30 bg-warning/10 flex gap-2.5 rounded-lg border p-3"
                     >
                       <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
-                      <p className="text-sm text-pretty">
-                        <strong className="font-medium">
-                          Klef cannot reset your passphrase.
-                        </strong>{" "}
-                        Lose both it and this key, and your data is gone for
-                        good.
+                      <p className="text-sm font-medium text-pretty">
+                        Klef cannot reset your passphrase.
                       </p>
                     </div>
                     <RecoveryKeyPanel
@@ -229,8 +225,7 @@ export function Onboarding({ email }: { email: string }) {
                       onSaved={() => setSaved(true)}
                     />
                     <p className="text-muted-foreground text-xs text-pretty">
-                      A password manager is a good home for it. Copy or Download
-                      ticks the box below for you.
+                      Store it in a password manager.
                     </p>
                     <label className="flex items-center gap-2 text-sm">
                       <Checkbox

@@ -1241,7 +1241,7 @@ export function VaultHome({
             <NextStep
               icon={<FolderPlus />}
               title="No projects yet"
-              description="A team admin adds projects; they show up here when they do."
+              description="A team admin adds them."
             />
           ) : projects.length === 0 ? (
             <NextStep
