@@ -9,7 +9,7 @@ They are good team products that serve secrets to machines and CI, which needs a
 
 ## Can Klef, or whoever runs the server, read my env files?
 
-No. Files are encrypted on your device before upload, with a key derived from a passphrase the server never receives. The server sees ciphertext, plus the names of your workspaces, projects and files. See [End-to-end encryption](/docs/concepts/encryption/).
+No. Files are encrypted on your device before upload, with a key unlocked by your passkey or passphrase, neither of which the server ever receives. The server sees ciphertext, plus the names of your workspaces, projects and files. See [End-to-end encryption](/docs/concepts/encryption/).
 
 ## What can a coding agent see?
 
@@ -17,7 +17,7 @@ Key names, file names and counts. No Klef command prints a value, and the agent 
 
 ## I forgot my passphrase.
 
-Use your recovery key: on the unlock screen, choose "Forgot your passphrase? Use your recovery key", then set a new passphrase. See [Passphrase, passkeys and recovery key](/docs/concepts/unlocking/).
+Use your recovery key: on the unlock screen, choose "Forgot your passphrase? Use your recovery key", then set a new passphrase. The same works if you lose your passkey: choose "Use your recovery key". See [Passkeys, passphrase and recovery key](/docs/concepts/unlocking/).
 
 ## I lost my passphrase and my recovery key.
 

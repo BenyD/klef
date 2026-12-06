@@ -25,6 +25,16 @@ before upload. The server stores only ciphertext, salts, nonces, and KDF
 parameters, none of which reveal a secret. See
 [the crypto contract](src/shared/BLOB_FORMAT.md) for the full design.
 
+The key hierarchy: one random 256-bit data key (DEK) per account encrypts
+every value, and the server stores it only wrapped. It is always wrapped under
+the recovery key (HKDF, `klef/recovery-kek/v1`); under each passkey enrolled
+for unlock (HKDF over the passkey's WebAuthn PRF output, `klef/passkey-kek/v1`,
+computed in the browser only); and, when the account has one, under the master
+passphrase (Argon2id). A new vault is set up with a passkey and has no
+passphrase wrap until one is added; older vaults keep theirs. Every vault keeps
+at least one passkey or passphrase wrap: the server refuses to delete the last
+one (turning passkey unlock off, or deleting the passkey through Better Auth).
+
 Everything that runs Klef is in this repository, so every claim here can be
 checked against the code: the server, the web app, the CLI and the encryption
 core in `src/shared`, all under AGPL-3.0-or-later. The server is open source
@@ -40,9 +50,12 @@ that could exfiltrate keys from the browser.
 
 - A compromised client device: a keylogger, a malicious browser extension, or
   malware that reads browser memory while the vault is unlocked.
-- A weak passphrase brute-forced offline against the wrapped DEK.
-- Loss of **both** the passphrase and the recovery key: data is then
-  permanently unrecoverable, which is what zero-knowledge means.
+- A weak passphrase brute-forced offline against the wrapped DEK (for a
+  vault that has one; a vault set up with a passkey has no passphrase wrap
+  until one is added).
+- Loss of **every** way to unlock (passkeys and passphrase) **and** the
+  recovery key: data is then permanently unrecoverable, which is what
+  zero-knowledge means.
 - Plaintext written to disk by `klef pull`. That is the point of the command;
   the file is written `0600` and the CLI will tell you if it is tracked by git,
   but after that it is an ordinary file on your machine.
@@ -68,7 +81,7 @@ Klef has two gates and they are remembered separately.
   spare a database lookup on every request, a signed copy of the session is
   cached in a second cookie for 5 minutes, so a session revoked from another
   device keeps working on this one for up to 5 minutes.
-- **Unlock** needs the passphrase or an enrolled passkey. To spare a prompt on
+- **Unlock** needs an enrolled passkey or the passphrase. To spare a prompt on
   every reload, the browser keeps the unwrapped data key in IndexedDB as a
   non-extractable `CryptoKey`: page scripts can ask it to decrypt but cannot
   read its bytes, and it is scoped to the signed-in user. It is restored only
@@ -93,8 +106,8 @@ memory for that long without use, up to 7 days, and never on disk.
 
 The CLI holds an **access token**, which is an auth credential and nothing
 more. It reaches ciphertext and the plaintext names Klef stores anyway. It
-cannot decrypt: that needs the passphrase-derived key, which is never
-transmitted and never stored.
+cannot decrypt: that needs a key derived from a passkey's PRF secret, the
+passphrase or the recovery key, none of which is ever transmitted or stored.
 
 So a stolen Klef token is not a stolen secret. That is a real difference from
 a conventional secrets manager, where a leaked service token yields plaintext

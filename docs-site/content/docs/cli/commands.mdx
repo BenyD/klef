@@ -73,7 +73,7 @@ JSON `data`: `{ signedIn, email, linked: { workspace, project, files }, agentFil
 
 ### klef login
 
-Shows a code, opens klef.sh to approve it, and waits. On the approval page, **Approve and unlock** asks once for your passkey or passphrase and sends the vault key to this terminal, sealed so only it can open it. The CLI keeps that key in the OS keychain, so pull, push and sync never ask for the passphrase on this device. To sign a machine in without handing it the key, such as a shared computer, choose **Shared computer? Ask for my passphrase every time** instead; commands there then ask for the passphrase. See [Unlocked once per device](/docs/concepts/sessions/#the-cli-unlocked-once-per-device).
+Shows a code, opens klef.sh to approve it, and waits. On the approval page, **Approve and unlock** asks once for your passkey or passphrase and sends the vault key to this terminal, sealed so only it can open it. The CLI keeps that key in the OS keychain, so pull, push and sync never ask for the passphrase on this device. To sign a machine in without handing it the key, such as a shared computer, choose **Shared computer? Ask for my passphrase every time** instead; commands there then ask for the passphrase. A vault with no passphrase shows **Shared computer? Sign in without keeping the key**; that terminal is unlocked later by approving another `klef login`. See [Unlocked once per device](/docs/concepts/sessions/#the-cli-unlocked-once-per-device).
 
 The token is stored the same way. Login reads it back from the keychain before saying so; if it can't, it keeps the token in a private file (0600) instead and says that. On its own the token reaches ciphertext and names only: it cannot decrypt anything.
 
@@ -339,7 +339,7 @@ JSON `data`: `{ files: [ { file, source, variables } ], variables, exitCode, red
 
 ### klef unlock
 
-Unlocks this device with the passphrase, for when the browser did not unlock it at login. The passphrase is read from the terminal only, never a flag, pipe or variable, so whatever ran klef cannot supply or see it. The key is then kept in the OS keychain, as after a browser unlock, and later commands never ask.
+Unlocks this device with the passphrase, for when the browser did not unlock it at login. A vault set up with a passkey has no passphrase unless you add one in Settings; `klef unlock` then stops with `locked` (exit 4) and points at `klef login`, approved in the browser with one passkey touch. The passphrase is read from the terminal only, never a flag, pipe or variable, so whatever ran klef cannot supply or see it. The key is then kept in the OS keychain, as after a browser unlock, and later commands never ask.
 
 With `--for`, or with remembering turned off, a background agent holds the key in memory instead and forgets it after that long without use (15 minutes by default). The agent is not available on Windows yet.
 
