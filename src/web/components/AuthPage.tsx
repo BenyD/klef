@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowLeft, CircleAlert, Fingerprint } from "lucide-react";
+import { ArrowLeft, Fingerprint } from "lucide-react";
 import { KlefMark } from "./KlefMark.tsx";
 import { CanvasField } from "./PixelField.tsx";
 import {
@@ -13,6 +13,7 @@ import { Input } from "./ui/input.tsx";
 import { isPasskeyCancel } from "../lib/passkey-cancel.ts";
 import { useReturnPath } from "../lib/return-path.ts";
 import { Button, buttonVariants } from "./ui/button.tsx";
+import { Callout } from "./ui/callout.tsx";
 import {
   Card,
   CardContent,
@@ -135,13 +136,9 @@ export function AuthPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {error && (
-            <div
-              role="alert"
-              className="border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm"
-            >
-              <CircleAlert className="mt-0.5 size-4 shrink-0" />
-              <span>{error}</span>
-            </div>
+            <Callout tone="destructive" role="alert">
+              {error}
+            </Callout>
           )}
           <div className="flex flex-col gap-2">
             <Button

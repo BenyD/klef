@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { useNavigate } from "react-router";
-import { ArrowRight, Check, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { signOut } from "../auth.ts";
@@ -15,6 +15,7 @@ import { useFieldValidation } from "../lib/use-field-validation.ts";
 import { useVault } from "../vault-context.ts";
 import { Button } from "./ui/button.tsx";
 import { Checkbox } from "./ui/checkbox.tsx";
+import { Callout } from "./ui/callout.tsx";
 import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
 import { KlefMark } from "./KlefMark.tsx";
@@ -210,15 +211,9 @@ export function Onboarding({ email }: { email: string }) {
                     description="Shown once. Your only way back in if you forget your passphrase."
                   />
                   <div className="mt-6 flex flex-col gap-4">
-                    <div
-                      role="note"
-                      className="border-warning/30 bg-warning/10 flex gap-2.5 rounded-lg border p-3"
-                    >
-                      <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
-                      <p className="text-sm font-medium text-pretty">
-                        Klef cannot reset your passphrase.
-                      </p>
-                    </div>
+                    <Callout tone="warning" className="font-medium">
+                      Klef cannot reset your passphrase.
+                    </Callout>
                     <RecoveryKeyPanel
                       recoveryKey={recoveryKey}
                       email={email}

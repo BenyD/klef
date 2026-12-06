@@ -22,7 +22,6 @@ import {
   Save,
   Send,
   Table2,
-  TriangleAlert,
   UnfoldVertical,
   X,
 } from "lucide-react";
@@ -128,6 +127,7 @@ import { useDelayedLoading } from "../lib/use-delayed-loading.ts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 import { IconButton } from "./ui/icon-button.tsx";
+import { Callout } from "./ui/callout.tsx";
 import { SendSecretDialog, type SendInitial } from "./SendSecretDialog.tsx";
 import { isSendFileName } from "../../shared/send.ts";
 
@@ -760,9 +760,13 @@ export function FilePane({
       {noKey?.distrusted ? (
         // A key was there, but from a sender this account cannot trust: the
         // server may have swapped a key. Say so, never "waiting".
-        <div role="alert" className="border-destructive/30 bg-destructive/10 text-destructive border-b px-4 py-2 text-sm text-pretty">
+        <Callout
+          tone="destructive"
+          role="alert"
+          className="rounded-none border-x-0 border-t-0 px-4 py-2"
+        >
           {noKey.message}
-        </div>
+        </Callout>
       ) : (noKey || readOnly) && (
         <div role="status" className="bg-muted-subtle text-muted-foreground border-b px-4 py-2 text-sm text-pretty">
           {noKey
@@ -1305,21 +1309,19 @@ function WhitespaceWarning({
       : `${n} lines have trailing spaces`;
 
   return (
-    <div className="border-warning/30 bg-warning/10 text-warning flex items-center gap-2 border-b px-3 py-2 text-xs">
-      <TriangleAlert className="size-3.5 shrink-0" />
-      <span className="flex-1">
-        {message}. Some parsers keep it in the value.
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-warning hover:text-warning h-6 shrink-0 px-2"
-        onClick={onClean}
-      >
-        <Eraser className="size-3.5" />
-        Clean up
-      </Button>
-    </div>
+    // A strip across the editor, not a box inside it.
+    <Callout
+      tone="warning"
+      className="items-center rounded-none border-x-0 border-t-0 px-3 py-1.5"
+      action={
+        <Button variant="ghost" size="sm" onClick={onClean}>
+          <Eraser />
+          Clean up
+        </Button>
+      }
+    >
+      {message}. Some parsers keep it in the value.
+    </Callout>
   );
 }
 

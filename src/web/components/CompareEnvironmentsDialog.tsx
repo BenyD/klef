@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Columns3, Minus, TriangleAlert } from "lucide-react";
+import { Check, Columns3, Minus } from "lucide-react";
 import { cn } from "../lib/utils.ts";
 import {
   Empty,
@@ -29,6 +29,7 @@ import {
 } from "./ui/dialog.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs.tsx";
 import { Skeleton, SkeletonText } from "./ui/skeleton.tsx";
+import { Callout } from "./ui/callout.tsx";
 import { LoadingStatus } from "./ui/loading-status.tsx";
 
 // Compares the dotenv files in a project, all decrypted in the browser. The
@@ -113,13 +114,9 @@ export function CompareEnvironmentsDialog({
         </DialogHeader>
 
         {error ? (
-          <div
-            role="alert"
-            className="border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span className="text-pretty">{error}</span>
-          </div>
+          <Callout tone="destructive" role="alert">
+            {error}
+          </Callout>
         ) : !report ? (
           <CompareSkeleton files={project?.files ?? []} />
         ) : report.columns.length < 2 ? (

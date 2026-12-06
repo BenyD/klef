@@ -9,7 +9,6 @@ import {
 } from "react";
 import {
   Boxes,
-  CircleAlert,
   Fingerprint,
   MoreHorizontal,
   Pencil,
@@ -72,6 +71,7 @@ import { StrengthMeter } from "./StrengthMeter.tsx";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar.tsx";
 import { Button } from "./ui/button.tsx";
 import { IconButton } from "./ui/icon-button.tsx";
+import { Callout } from "./ui/callout.tsx";
 import {
   Dialog,
   DialogContent,
@@ -1427,16 +1427,9 @@ function RecoveryRow({ email }: { email: string }) {
           // Inline confirm step; settings is already a dialog, so the
           // warning must not stack another one on top.
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <div
-            role="alert"
-            className="border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm"
-          >
-            <CircleAlert className="mt-0.5 size-4 shrink-0" />
-            <span>
-              The old key stops working. Save the new one now; it's shown
-              once.
-            </span>
-          </div>
+          <Callout tone="destructive" role="alert">
+            The old key stops working. Save the new one now; it's shown once.
+          </Callout>
           <div className="grid gap-2">
             <Label htmlFor="settings-rotate-passphrase">
               Vault passphrase
