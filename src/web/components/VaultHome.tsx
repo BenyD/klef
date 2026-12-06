@@ -968,13 +968,15 @@ export function VaultHome({
       />
 
       <SidebarInset className="min-h-0 overflow-hidden">
-        {/* No stored dismissal: the real dismiss is saving a key (rotation or
-            the setup checkbox), which clears this across devices. */}
-        {waitingCount > 0 && !membersOpen && (
+        {/* One banner at a time, most urgent first: people waiting on you,
+            then your recovery key, then the passkey nudge. The recovery
+            banner has no stored dismissal: the real dismiss is saving a key
+            (rotation or the setup checkbox), which clears it across devices. */}
+        {waitingCount > 0 && !membersOpen ? (
           <Banner
             variant="info"
             action={
-              <button type="button" className="focus-ring rounded-sm underline underline-offset-4" onClick={() => setMembersOpen(true)}>
+              <button type="button" className={BANNER_ACTION} onClick={() => setMembersOpen(true)}>
                 Review
               </button>
             }
@@ -983,14 +985,13 @@ export function VaultHome({
               {waitingCount === 1 ? "1 person is" : `${waitingCount} people are`} waiting for access to {workspace?.name}.
             </span>
           </Banner>
-        )}
-        {!recoveryConfirmed && (
+        ) : !recoveryConfirmed ? (
           <Banner
             variant="info"
             action={
               <button
                 type="button"
-                className="hover:text-foreground cursor-pointer underline underline-offset-4"
+                className={BANNER_ACTION}
                 onClick={() => {
                   setSettingsTab("security");
                   scrollToSettingsSection("settings-recovery");
@@ -1001,17 +1002,15 @@ export function VaultHome({
             }
           >
             <span className="font-medium">Save your recovery key.</span>
-            <span className="text-muted-foreground max-sm:hidden"> If you forget your passphrase, it's the only way back in.</span>
           </Banner>
-        )}
-        {showPasskeyNudge({ recoveryConfirmed, unlockPasskeys: passkeyWraps.length }) && (
+        ) : showPasskeyNudge({ recoveryConfirmed, unlockPasskeys: passkeyWraps.length }) && (
           <Banner
             variant="info"
             id="passkey-unlock"
             action={
               <button
                 type="button"
-                className="hover:text-foreground cursor-pointer underline underline-offset-4"
+                className={BANNER_ACTION}
                 onClick={() => {
                   setSettingsTab("security");
                   scrollToSettingsSection("settings-passkeys");
@@ -1443,10 +1442,14 @@ function SidebarShortcutKeys() {
   );
 }
 
+// A banner's text action: 24px tall so it is a real target, still reads as a link.
+const BANNER_ACTION =
+  "hover:text-foreground focus-ring inline-flex h-6 cursor-pointer items-center rounded-sm underline underline-offset-4";
+
 function Crumb({ className }: { className?: string }) {
   return (
     <ChevronRight
-      className={cn("text-muted-foreground/60 size-3.5 shrink-0", className)}
+      className={cn("text-muted-foreground size-3.5 shrink-0", className)}
       aria-hidden="true"
     />
   );
