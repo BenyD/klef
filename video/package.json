@@ -8,7 +8,7 @@
     "still": "remotion still src/index.ts Launch"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.300",
+    "@remotion/cli": "^4.0.548",
     "@remotion/google-fonts": "^4.0.300",
     "@remotion/transitions": "^4.0.300",
     "react": "^19.1.0",
