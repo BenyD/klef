@@ -560,7 +560,7 @@ function PassphraseRow() {
               <button
                 type="button"
                 onClick={lock}
-                className="text-foreground underline underline-offset-2"
+                className="text-foreground focus-ring rounded-sm underline underline-offset-2"
               >
                 Lock your vault
               </button>{" "}

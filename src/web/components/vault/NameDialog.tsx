@@ -364,7 +364,7 @@ export function NameDialogView({
             {iconUpload && (
               <button
                 type="button"
-                className="text-muted-foreground hover:text-foreground self-start text-xs underline underline-offset-2"
+                className="text-muted-foreground hover:text-foreground focus-ring self-start rounded-sm text-xs underline underline-offset-2"
                 onClick={() => setIconUpload(null)}
               >
                 Remove uploaded icon

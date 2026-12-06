@@ -10,6 +10,7 @@ import { UnlockScreen } from "./components/UnlockScreen.tsx";
 import { VaultHome } from "./components/VaultHome.tsx";
 import { AppShellSkeleton } from "./components/AppShellSkeleton.tsx";
 import { PageTitle } from "./components/ui/page-title.tsx";
+import { Button } from "./components/ui/button.tsx";
 
 export function VaultArea({
   userId,
@@ -80,13 +81,7 @@ function VaultLoadError() {
           Check your connection and try again. Nothing was changed.
         </p>
       </div>
-      <button
-        type="button"
-        onClick={retryLoad}
-        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center rounded-lg px-4 text-sm font-medium transition-colors"
-      >
-        Try again
-      </button>
+      <Button onClick={retryLoad}>Try again</Button>
     </div>
   );
 }

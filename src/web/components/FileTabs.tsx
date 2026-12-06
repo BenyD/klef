@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import type { ProjectNode } from "../../shared/api-types.ts";
-import { isMacPlatform } from "../lib/auto-lock.ts";
+import { shortcutKeys } from "../lib/shortcuts.ts";
 import { othersOf, rightOf, tabGroups } from "../lib/file-tabs.ts";
 import { cn } from "../lib/utils.ts";
 import type { SelectedFile } from "../vault-types.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
+import { ShortcutKeys } from "./ShortcutKeys.tsx";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -58,7 +59,6 @@ export function FileTabs({
   const refs = useRef(new Map<string, HTMLDivElement>());
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
-  const opt = isMacPlatform() ? "⌥" : "Alt";
 
   function toggleGroup(projectId: string) {
     setCollapsed((prev) => {
@@ -128,7 +128,7 @@ export function FileTabs({
                 }
               }}
               className={cn(
-                "group/tab relative flex h-7 max-w-56 shrink-0 items-center rounded-md transition-interactive has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring",
+                "group/tab relative flex h-7 max-w-56 shrink-0 items-center rounded-md transition-interactive",
                 active
                   ? "bg-background text-foreground shadow-raised ring-1 ring-border"
                   : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
@@ -147,7 +147,7 @@ export function FileTabs({
             aria-selected={active}
             title={`${f.project} / ${f.name}`}
             onClick={() => onSelect(f)}
-            className="flex h-full min-w-0 items-center gap-1.5 rounded-md pr-1 pl-2.5 font-mono text-xs outline-none"
+            className="focus-ring-inset flex h-full min-w-0 items-center gap-1.5 rounded-md pr-1 pl-2.5 font-mono text-xs"
           >
             {project && (
               <span
@@ -175,7 +175,7 @@ export function FileTabs({
                   type="button"
                   aria-label={dirty ? `Close ${f.name} (unsaved)` : `Close ${f.name}`}
                   onClick={() => onClose([f.id])}
-                  className="text-muted-foreground hover:bg-muted hover:text-foreground mr-0.5 flex size-6 shrink-0 items-center justify-center rounded outline-none transition-interactive focus-visible:text-foreground"
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground focus-ring mr-0.5 flex size-6 shrink-0 items-center justify-center rounded-md transition-interactive"
                 />
               }
             >
@@ -183,17 +183,14 @@ export function FileTabs({
             </TooltipTrigger>
             <TooltipContent side="bottom">
               Close
-              <KbdGroup>
-                <Kbd>{opt}</Kbd>
-                <Kbd>W</Kbd>
-              </KbdGroup>
+              <ShortcutKeys id="tab-close" />
             </TooltipContent>
           </Tooltip>
         </ContextMenuTrigger>
         <ContextMenuContent className="min-w-56">
           <ContextMenuItem onClick={() => onClose([f.id])}>
             Close
-            <TabShortcut keys={[opt, "W"]} />
+            <TabShortcut keys={shortcutKeys("tab-close")} />
           </ContextMenuItem>
           <ContextMenuItem
             disabled={files.length < 2}

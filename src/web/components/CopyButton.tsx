@@ -18,6 +18,7 @@ export function CopyButton({ text, label, attr }: { text: string; label: string;
     }
   }
   return (
+    // ui-check: allow (marketing.css draws focus: .marketing :focus-visible)
     <button
       type="button"
       className="m-cmd-copy"

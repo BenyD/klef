@@ -14,7 +14,7 @@ const TOKEN_CLASS: Record<EnvToken["type"], string> = {
   eq: "text-muted-foreground",
   value: "text-foreground",
   string: "text-syntax-string",
-  "trailing-space": "rounded-[3px] bg-warning/25",
+  "trailing-space": "rounded-sm bg-warning/25",
   text: "text-foreground",
 };
 

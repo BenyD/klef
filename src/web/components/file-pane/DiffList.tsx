@@ -44,7 +44,7 @@ export function DiffList({
             key={ci}
             type="button"
             data-diff="gap"
-            className="text-muted-foreground hover:bg-accent hover:text-foreground flex w-full items-center gap-2 px-3 py-0.5 text-left"
+            className="text-muted-foreground hover:bg-accent hover:text-foreground focus-ring-inset flex w-full items-center gap-2 px-3 py-0.5 text-left"
             onClick={() =>
               setExpanded((prev) => new Set(prev).add(foldKey(chunk)))
             }

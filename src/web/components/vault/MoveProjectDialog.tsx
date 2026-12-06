@@ -43,7 +43,7 @@ export function MoveProjectDialog({
               key={w.id}
               type="button"
               onClick={() => project && onMove(project, w.id)}
-              className="hover:bg-muted flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors"
+              className="hover:bg-muted focus-ring flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-interactive"
             >
               <WorkspaceIcon workspace={w} />
               <span className="truncate font-medium">{w.name}</span>
