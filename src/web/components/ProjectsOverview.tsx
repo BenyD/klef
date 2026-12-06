@@ -40,6 +40,7 @@ import {
 } from "../lib/overview-view.ts";
 import { cn } from "../lib/utils.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
+import { FileCountBadge } from "./FileCountBadge.tsx";
 import { Button } from "./ui/button.tsx";
 import {
   DropdownMenu,
@@ -486,9 +487,7 @@ function Group({
             <span className="truncate text-sm font-medium">{group.label}</span>
             {/* Every header, project or environment, says what it counts,
                 in the same right-hand column. */}
-            <span className="text-muted-foreground ml-auto shrink-0 pl-2 text-xs whitespace-nowrap tabular-nums">
-              {fileCountLabel(group.rows.length)}
-            </span>
+            <FileCountBadge count={group.rows.length} className="ml-auto" />
           </button>
           </h2>
           {project && <ProjectMenu project={project} actions={actions} canManage={canManage} />}
@@ -612,11 +611,6 @@ function FileRow({
   );
 }
 
-/** "1 file", "4 files": a header count says what it counts. */
-function fileCountLabel(n: number): string {
-  return `${n} ${n === 1 ? "file" : "files"}`;
-}
-
 /** "Oct 12" this year, "Dec 2025" before it. */
 function shortDate(date: Date, now = new Date()): string {
   return date.getFullYear() === now.getFullYear()
@@ -653,12 +647,13 @@ function ProjectMenu({
             render={
               <Button
                 variant="ghost"
-                size="icon-xs"
+                size="xs"
                 aria-label={`New file in ${project.name}`}
-                className="text-muted-foreground hover:bg-accent hover:text-foreground dark:hover:bg-accent max-sm:size-8"
+                className="text-muted-foreground hover:text-foreground gap-1 px-2"
                 onClick={() => onNewFile(project)}
               >
                 <Plus />
+                <span className="max-sm:sr-only">New file</span>
               </Button>
             }
           />

@@ -23,6 +23,7 @@ import {
 import { envTag, environmentChoices } from "../lib/env-meta.ts";
 import { isMacPlatform } from "../lib/auto-lock.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
+import { FileCountBadge } from "./FileCountBadge.tsx";
 import { FRAMEWORK_LABELS } from "../lib/env-file-names.ts";
 import { ProjectTreeSkeleton } from "./skeletons.tsx";
 import { readLayoutHint, rememberLayout, treeHint } from "../lib/layout-hint.ts";
@@ -277,9 +278,10 @@ export function AppSidebar({
                           </span>
                           <span className="truncate">{project.name}</span>
                           {/* The count steps aside for the ⋯ menu on hover. */}
-                          <span className="text-muted-foreground ml-auto -mr-6 w-5 shrink-0 text-center text-xs tabular-nums group-hover/menu-item:opacity-0 group-has-[[data-popup-open]]/menu-item:opacity-0">
-                            {project.files.length}
-                          </span>
+                          <FileCountBadge
+                            count={project.files.length}
+                            className="ml-auto -mr-6 group-hover/menu-item:opacity-0 group-has-[[data-popup-open]]/menu-item:opacity-0"
+                          />
                         </SidebarMenuButton>
                         <ProjectMenu
                           project={project}

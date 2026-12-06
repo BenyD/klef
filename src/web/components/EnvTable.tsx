@@ -133,80 +133,74 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
 
   return (
     <div ref={rootRef} className="flex flex-col gap-3">
+      {/* One table: a header row that names the columns (and turns into
+          the bulk actions while rows are selected), the rows, then the add
+          row as its last line. */}
+      <div className="overflow-hidden rounded-lg border">
       {entries.length > 0 && (
-        <div className="flex h-7 items-center gap-3">
-          {selectable && <div className="flex items-center gap-2 pl-2.5">
+        <div className="bg-muted/40 text-muted-foreground flex h-9 items-center gap-2 border-b px-2 text-xs font-medium">
+          {selectable && (
             <Checkbox
               checked={allSelected}
               indeterminate={!allSelected && selectedRows.size > 0}
               onCheckedChange={(checked) => toggleAll(checked === true)}
               aria-label="Select all keys"
+              className="ml-0.5"
             />
-            <span className="text-muted-foreground text-xs">
-              {selectedRows.size > 0
-                ? `${selectedRows.size} selected`
-                : "Select all"}
-            </span>
-          </div>}
-          {selectedRows.size > 0 && onSendLines && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7"
-              onClick={() => onSendLines(pickEntries(text, selectedRows), selectedRows.size)}
-            >
-              <Send />
-              Send
-            </Button>
           )}
-          {selectedRows.size > 0 && !readOnly && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-destructive hover:text-destructive h-7"
-              onClick={() => onChange(removeLines(text, [...selectedRows]))}
-            >
-              <Trash2 />
-              Delete
-            </Button>
+          {selectedRows.size > 0 ? (
+            <div className="flex flex-1 items-center gap-1 pl-1.5">
+              <span className="text-foreground mr-2">{selectedRows.size} selected</span>
+              {onSendLines && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onSendLines(pickEntries(text, selectedRows), selectedRows.size)}
+                >
+                  <Send />
+                  Send
+                </Button>
+              )}
+              {!readOnly && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => onChange(removeLines(text, [...selectedRows]))}
+                >
+                  <Trash2 />
+                  Delete
+                </Button>
+              )}
+            </div>
+          ) : (
+            <>
+              <span className="w-2/5 max-w-56 shrink-0 px-1.5">Key</span>
+              <span className="flex-1 px-1.5">Value</span>
+            </>
           )}
           {baseline !== undefined && (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant={showDiff ? "secondary" : "ghost"}
-                    size="icon-sm"
-                    aria-label="Show changes"
-                    aria-pressed={showDiff}
-                    disabled={comparing}
-                    onClick={() => setDiffWanted((v) => !v)}
-                    className="text-muted-foreground relative ml-auto"
-                  >
-                    <Diff />
-                    {dirty && !showDiff && (
-                      <span
-                        className="bg-primary ring-background absolute top-0.5 right-0.5 size-2 rounded-full ring-2"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </Button>
-                }
-              />
-              <TooltipContent>
-                {comparing
-                  ? "Comparing a version"
-                  : showDiff
-                    ? "Hide changes"
-                    : "Show changes"}
-              </TooltipContent>
-            </Tooltip>
+            <Button
+              variant={showDiff ? "secondary" : "ghost"}
+              size="xs"
+              aria-label="Show changes"
+              aria-pressed={showDiff}
+              disabled={comparing}
+              onClick={() => setDiffWanted((v) => !v)}
+              className="relative ml-auto"
+            >
+              <Diff />
+              {comparing ? "Comparing" : "Changes"}
+              {dirty && !showDiff && (
+                <span className="bg-primary size-1.5 rounded-full" aria-label="unsaved changes" />
+              )}
+            </Button>
           )}
         </div>
       )}
       {(visible.length > 0 ||
         (showDiff && (rowDiff?.removed.length ?? 0) > 0)) && (
-        <div className="overflow-hidden rounded-md border">
+        <div>
           <ul className="divide-y">
             {visible.map((line) =>
               line.kind === "entry" ? (
@@ -275,8 +269,10 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
         <AddRow
           onAdd={(key, value) => onChange(appendEntry(text, key, value))}
           onPasteBlock={pasteBlock}
+          first={visible.length === 0}
         />
       )}
+      </div>
     </div>
   );
 }
@@ -372,7 +368,7 @@ function EntryRow({
       )}
       <div
         className={cn(
-          "flex items-center gap-2 px-2 py-1",
+          "group/row hover:bg-muted/30 flex items-center gap-2 px-2 py-1 transition-interactive",
           change && "bg-diff-add/5",
         )}
       >
@@ -394,12 +390,11 @@ function EntryRow({
           onKeyDown={onKeyDown}
           onPaste={onPaste}
           className={cn(
-            "h-7 w-2/5 max-w-56 shrink-0 border-transparent bg-transparent px-1.5 font-mono text-xs text-ellipsis shadow-none",
+            "h-7 w-2/5 max-w-56 shrink-0 border-transparent bg-transparent px-1.5 font-mono text-xs text-ellipsis shadow-none dark:bg-transparent",
             CELL_FOCUS,
             !keyValid && "text-destructive",
           )}
         />
-        <span className="text-muted-foreground/50 select-none">=</span>
         {/* Long values fade out with an ellipsis well before the row icons
             instead of clipping against them; the full text is there on focus. */}
         <Input
@@ -412,7 +407,7 @@ function EntryRow({
           onPaste={onPaste}
           placeholder="empty"
           className={cn(
-            "h-7 flex-1 border-transparent bg-transparent pr-4 pl-1.5 font-mono text-xs text-ellipsis shadow-none",
+            "h-7 flex-1 border-transparent bg-transparent pr-4 pl-1.5 font-mono text-xs text-ellipsis shadow-none dark:bg-transparent",
             CELL_FOCUS,
           )}
         />
@@ -421,8 +416,9 @@ function EntryRow({
             variant="ghost"
             size="icon-sm"
             aria-label={`Send ${entry.key} once, as a link`}
+            title="Send once, as a link"
             onClick={onSend}
-            className="text-muted-foreground"
+            className="text-muted-foreground opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
           >
             <Send />
           </Button>
@@ -432,8 +428,9 @@ function EntryRow({
             variant="ghost"
             size="icon-sm"
             aria-label={`Delete ${entry.key}`}
+            title="Delete key"
             onClick={onRemove}
-            className="text-muted-foreground hover:text-destructive"
+            className="text-muted-foreground hover:text-destructive opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
           >
             <Trash2 />
           </Button>
@@ -451,9 +448,12 @@ function EntryRow({
 function AddRow({
   onAdd,
   onPasteBlock,
+  first = false,
 }: {
   onAdd: (key: string, value: string) => void;
   onPasteBlock: (block: string) => boolean;
+  /** No rows above it: no rule on top. */
+  first?: boolean;
 }) {
   const [key, setKey] = useState("");
   const [value, setValue] = useState("");
@@ -489,7 +489,10 @@ function AddRow({
   return (
     <form
       onSubmit={submit}
-      className="focus-within:border-ring focus-within:bg-muted/40 flex items-center gap-2 rounded-md border border-dashed px-2 py-1 transition-interactive focus-within:border-solid"
+      className={cn(
+        "focus-within:bg-muted/40 flex items-center gap-2 px-2 py-1 transition-interactive",
+        !first && "border-t",
+      )}
     >
       <span
         className="text-muted-foreground ml-0.5 flex size-4 shrink-0 items-center justify-center"
@@ -510,7 +513,6 @@ function AddRow({
           ADD_FIELD_FOCUS,
         )}
       />
-      <span className="text-muted-foreground/50 select-none">=</span>
       <Input
         aria-label="New value"
         placeholder="value, or paste KEY=value"
