@@ -143,7 +143,6 @@ beforeEach(() => {
       workspace("w1", "One", [file("a1", ".env.one")]),
       workspace("w2", "Two", [file("b1", ".env.two")]),
     ],
-    teamsEnabled: true,
   };
   holder.api.createWorkspace.mockClear();
   holder.api.deleteFile.mockClear();

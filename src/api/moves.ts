@@ -8,7 +8,6 @@ import {
   isAdminRole,
   isUnchangedGuard,
   logEvent,
-  teamsDisabled,
   unchangedGuard,
   workspaceAccess,
 } from "./team-access.ts";
@@ -68,10 +67,6 @@ moves.post("/projects/:id/move", async (c) => {
   if (!isAdminRole(source.role)) return bad("Only a team admin can move this project", 403);
   if (!isAdminRole(target.role)) return bad("Only a team admin can move a project into this team", 403);
   if (!target.isTeam && target.ownerId !== userId) return bad("Not found", 404);
-  if (target.isTeam) {
-    const disabled = teamsDisabled(c);
-    if (disabled) return disabled;
-  }
 
   // Every version of every file in the project, as stored now.
   const stored = await c.env.DB.prepare(

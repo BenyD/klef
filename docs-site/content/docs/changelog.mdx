@@ -13,6 +13,7 @@ Klef's web app deploys continuously from `main`; the CLI is versioned on npm as 
 
 ## Unreleased
 
+- **Teams on self-hosted servers.** A self-hosted server is no longer limited to one account: it has teams like klef.sh and is invite-only, so after the owner's account, people join through a team invite. `KLEF_SIGNUP_DOMAINS` lets a whole email domain sign up, and `KLEF_SIGNUP=open` lets anyone in. With its own Resend key and `MAIL_FROM`, it emails invites too. See [Self-hosting](/docs/guides/self-hosting/#who-can-sign-up).
 - **Send a whole env file, or several keys.** Send file as a link in a file's toolbar, or Send on the rows you tick in its table, makes one link for those lines. The recipient sees the file's name with Copy and Download; the name is inside the encryption. The Sent list loads older links with Show more.
 - **More expiry choices for sends.** A send link can now last 15 minutes, 1 hour, 1 day, 3 days, 7 days or 30 days, picked with one click, and the dialog shows the exact time it stops working. The page a recipient opens says how many opens are left, when it expires and whether it needs a passphrase before they reveal it, tells them straight away if the link is already used, and keeps multi-line values on their lines.
 - **Copy agent prompt on every project.** Each project's menu, in the sidebar and on the projects page, and the toast after New project copy a prompt that has your coding agent set a repo up with that project.

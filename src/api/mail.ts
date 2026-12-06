@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Product email, rendered from the React Email templates in src/emails and
-// sent through Resend's HTTP API. Every send is best-effort: a missing key, a
-// self-hosted server or a Resend error never fails the request that caused
-// it, because no flow in Klef depends on an email arriving (invite links can
-// still be copied, keys are still handed out in the app).
+// sent through Resend's HTTP API. Every send is best-effort: a missing key or
+// a Resend error never fails the request that caused it, because no flow in
+// Klef depends on an email arriving (invite links can still be copied, keys
+// are still handed out in the app). A self-hosted server sends with its
+// owner's own RESEND_API_KEY, and only once MAIL_FROM names a sender on a
+// domain that key may send from; it never sends as klef.sh.
 
 import type { ReactElement } from "react";
 import { render, toPlainText } from "react-email";
@@ -36,7 +38,9 @@ const resend: Transport = async (env, message) => {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ ...message, reply_to: "hello@klef.sh" }),
+    // Replies reach klef.sh's inbox only from klef.sh; a self-hosted
+    // server's replies go to its own sender.
+    body: JSON.stringify(isSelfHosted(env) ? message : { ...message, reply_to: "hello@klef.sh" }),
   });
   if (!res.ok) console.error("Resend refused an email", res.status, (await res.text()).slice(0, 300));
   return res.ok;
@@ -51,9 +55,18 @@ export function setMailTransport(t: Transport | null): void {
 
 export const DEFAULT_FROM = "Klef <notifications@klef.sh>";
 
+/**
+ * Whether this server sends through Resend: it needs a key, and a
+ * self-hosted server also needs its own MAIL_FROM. Pure, for tests.
+ */
+export function mayUseResend(env: Env): boolean {
+  if (!env.RESEND_API_KEY) return false;
+  return !isSelfHosted(env) || Boolean(env.MAIL_FROM?.trim());
+}
+
 /** Sends one email if this server sends email at all; true once it went out. */
 export async function sendMail(env: Env, mail: Mail): Promise<boolean> {
-  const send = transport ?? (env.RESEND_API_KEY && !isSelfHosted(env) ? resend : null);
+  const send = transport ?? (mayUseResend(env) ? resend : null);
   if (!send) return false;
 
   if (mail.once) {
