@@ -8,9 +8,9 @@
 // database and redeploys. It signs Wrangler in if needed, creates the D1
 // database `<name>-db` the first time, writes dist/wrangler.self-host.json
 // (scripts/self-host-lib.ts) and deploys with the repository's own Wrangler.
-// The deployment is a self-hosted server (KLEF_SELF_HOSTED): one account, no
-// teams, no telemetry. It never reads a secret: it prints the commands that
-// set them, and you run them.
+// The deployment is a self-hosted server (KLEF_SELF_HOSTED): invite-only,
+// with teams, and no telemetry. It never reads a secret: it prints the
+// commands that set them, and you run them.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -21,6 +21,7 @@ import {
   isWorkerName,
   parseDatabaseId,
   parseDeployUrl,
+  optionalSteps,
   secretSteps,
   selfHostConfig,
   type BuiltConfig,
@@ -105,4 +106,10 @@ for (const step of secretSteps(url, name)) {
   console.log(`  ${step.command}`);
   console.log(`    ${step.hint}\n`);
 }
-console.log(`Then sign in at ${url} to create your account, and point the CLI at it with KLEF_API_URL=${url}`);
+console.log("Optional, any time later:\n");
+for (const step of optionalSteps(name)) {
+  console.log(`  ${step.command}`);
+  console.log(`    ${step.hint}\n`);
+}
+console.log(`Then sign in at ${url}: the first account is yours, and anyone else joins through a team invite.`);
+console.log(`Point the CLI at it with KLEF_API_URL=${url}`);

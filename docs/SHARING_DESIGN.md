@@ -705,12 +705,16 @@ workspace or project limits, and nothing in this design depends on billing.
 
 Available on every account; every recipient lands on a Klef page.
 
-### 12.2 Self-hosted servers: personal only
+### 12.2 Self-hosted servers: invite-only
 
-A self-hosted server (`KLEF_SELF_HOSTED=true`) is for one person: it holds
-one account. So teams and sharing are **off** there: creating a team,
-inviting and accepting invites answer `403 teams_disabled`, and the app hides
-the team UI.
+A self-hosted server (`KLEF_SELF_HOSTED=true`) has teams and sharing exactly
+as klef.sh does. What differs is who may create an account
+(`src/api/self-host-accounts.ts`): the first account is the owner's, and after
+that only an address with a pending, unexpired team invite, an address on a
+domain in `KLEF_SIGNUP_DOMAINS`, or anyone when `KLEF_SIGNUP=open`. The check
+runs before Better Auth creates the account; existing accounts are never
+locked out. Email goes out only with the server's own `RESEND_API_KEY` and
+`MAIL_FROM`; without them, invite links are copied by hand.
 ## 13. Later, and how it fits
 
 - **Service tokens for CI** (scoped to project and environment, read-only by
