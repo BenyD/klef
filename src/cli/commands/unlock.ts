@@ -22,7 +22,7 @@ import type { AgentHandoff } from "../agent.ts";
 import { NoTerminalError, promptSecret } from "../prompt.ts";
 import { requireVault } from "../common.ts";
 import { CliError, cmd, done, emit, note, uiMode } from "../ui.ts";
-import { WrongPassphraseError } from "../unlock.ts";
+import { requirePassphraseWrap, WrongPassphraseError } from "../unlock.ts";
 
 /**
  * Ask for the passphrase once and hand the key to a background agent, so the
@@ -55,8 +55,6 @@ export async function unlock(
 
   const api = await requireApi(env);
   const keyMaterial = await requireVault(api);
-  const { kdfParams, wrappedDek } = keyMaterial;
-  const fingerprint = await vaultFingerprint(wrappedDek);
 
   // Remembered on this device already, and no time limit asked for: nothing
   // to do. `--for` asks for a temporary unlock, which the agent gives.
@@ -67,6 +65,11 @@ export async function unlock(
     emit({ unlocked: true, alreadyUnlocked: true, remembered: true, locksInSeconds: null });
     return 0;
   }
+
+  // A vault set up with a passkey has no passphrase to type: say how to get
+  // in instead of prompting for one.
+  const { kdfParams, wrappedDek } = requirePassphraseWrap(keyMaterial);
+  const fingerprint = await vaultFingerprint(wrappedDek);
 
   // Absolute, because the agent runs from "/" and would resolve a relative
   // KLEF_AGENT_SOCK somewhere else entirely.

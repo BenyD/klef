@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { setupVault, encryptBlob, decryptBlob } from "../shared/crypto.ts";
-import { unlockVault, WrongPassphraseError } from "./unlock.ts";
+import { setupVault, setupVaultWithPasskey, encryptBlob, decryptBlob } from "../shared/crypto.ts";
+import { NoPassphraseError, requirePassphraseWrap, unlockVault, WrongPassphraseError } from "./unlock.ts";
 
 // Exercises the real crypto core in Node, which is the assumption the entire
 // CLI rests on: the same src/shared/crypto.ts the browser runs, unwrapping the
@@ -48,5 +48,42 @@ describe("unlockVault", () => {
 
     expect(dek.extractable).toBe(false);
     await expect(crypto.subtle.exportKey("raw", dek)).rejects.toThrow();
+  });
+});
+
+// A vault set up with a passkey has no passphrase wrap. Typing a passphrase
+// can't open it, so the CLI says how to get in instead of prompting.
+describe("a vault with no passphrase", () => {
+  async function passkeyOnly() {
+    const { wrappedDekRecovery } = await setupVaultWithPasskey(crypto.getRandomValues(new Uint8Array(32)));
+    // As GET /api/vault returns it.
+    return { kdfParams: null, wrappedDek: null, wrappedDekRecovery };
+  }
+
+  it("never prompts, and points at a browser-approved login", async () => {
+    let asked = false;
+    const prompt = () => {
+      asked = true;
+      return Promise.resolve("anything");
+    };
+    const err = await unlockVault(await passkeyOnly(), prompt).catch((e: unknown) => e);
+    expect(asked).toBe(false);
+    expect(err).toBeInstanceOf(NoPassphraseError);
+    expect(err).toMatchObject({ code: "locked" });
+    const message = `${(err as NoPassphraseError).message} ${(err as NoPassphraseError).hint}`;
+    expect(message).toContain("klef login");
+    expect(message).toContain("Settings > Security");
+    expect((err as NoPassphraseError).next.map((n) => n.command).join(" ")).toContain("login");
+  });
+
+  it("requirePassphraseWrap returns the wrap when there is one", async () => {
+    const vault = await setupVault(PASSPHRASE);
+    expect(requirePassphraseWrap(vault.keyMaterial)).toEqual({
+      kdfParams: vault.keyMaterial.kdfParams,
+      wrappedDek: vault.keyMaterial.wrappedDek,
+    });
+    expect(() => requirePassphraseWrap({ ...vault.keyMaterial, kdfParams: null, wrappedDek: null })).toThrow(
+      NoPassphraseError,
+    );
   });
 });
