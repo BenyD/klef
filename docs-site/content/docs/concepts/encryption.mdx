@@ -12,20 +12,20 @@ Klef has two separate gates.
 | Gate | Proves | With | Gets you |
 | --- | --- | --- | --- |
 | **Sign in** | Who you are | Google, GitHub or a passkey (browser); an access token (CLI) | Ciphertext, and the plaintext names of workspaces, projects and files |
-| **Unlock** | That you hold the key | Your master passphrase, an unlock passkey, or the recovery key | The decrypted contents |
+| **Unlock** | That you hold the key | An unlock passkey, your master passphrase, or the recovery key | The decrypted contents |
 
-A signed-in but locked app sees only ciphertext. Locking the vault, by hand, with <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> or on the auto-lock timer, forgets the key without signing you out. Signing in never needs the passphrase, and the passphrase never goes to the server.
+A signed-in but locked app sees only ciphertext. Locking the vault, by hand, with <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> or on the auto-lock timer, forgets the key without signing you out. Signing in never needs the passphrase, and neither the passphrase nor a passkey's unlock secret goes to the server.
 
 ## Envelope encryption
 
-Your files are not encrypted directly with your passphrase.
+Your files are not encrypted directly with your passphrase or passkey.
 
 1. When you create the vault, your browser generates a random 256-bit **data encryption key** (DEK). Every file version is encrypted with it.
-2. Your passphrase is stretched into a **key encryption key** (KEK). The KEK only ever encrypts the DEK.
-3. The server stores the DEK **wrapped** (encrypted) under the KEK.
-4. It also stores a second copy of the DEK, wrapped under a key derived from your **recovery key**.
+2. Each way to unlock turns into a **key encryption key** (KEK) that only ever encrypts the DEK: a passkey's PRF secret through HKDF, and your passphrase, if you have one, through Argon2id.
+3. The server stores the DEK **wrapped** (encrypted) under each KEK: one copy per unlock passkey, and one for the passphrase.
+4. It also stores a copy of the DEK wrapped under a key derived from your **recovery key**.
 
-Changing your passphrase re-wraps the DEK, one small operation. None of your files are re-encrypted.
+A vault set up with a passkey has no passphrase copy until you add one. Adding or changing a passphrase, or adding a passkey, wraps the DEK once more, one small operation. None of your files are re-encrypted.
 
 ## The algorithms
 
@@ -34,6 +34,7 @@ Changing your passphrase re-wraps the DEK, one small operation. None of your fil
 | Passphrase to KEK | Argon2id | 19 MiB memory, 2 passes, parallelism 1, 16-byte random salt per account, 32-byte output |
 | Fallback where WebAssembly is unavailable | PBKDF2-HMAC-SHA-256 | 600,000 iterations, 32-byte output |
 | Recovery key to its wrapping key | HKDF-SHA-256 | Info `klef/recovery-kek/v1`. The recovery key is already 128 random bits, so it needs no slow KDF. |
+| Passkey PRF secret to its wrapping key | HKDF-SHA-256 | Info `klef/passkey-kek/v1`. The 32-byte PRF output is already uniformly random. |
 | Files and wrapped keys | AES-256-GCM | A fresh random 96-bit nonce for every encryption, 128-bit tag |
 
 The KDF and its parameters are stored with your account, so the cost can be raised later without re-encrypting your files. Keys are held as non-extractable WebCrypto keys wherever the flow allows: code can ask them to encrypt or decrypt, but cannot read their bytes.
@@ -45,7 +46,7 @@ The KDF and its parameters are stored with your account, so the cost can be rais
 | Workspace, project and file names | Yes, by design, so it can list them |
 | Environment labels | Yes |
 | KDF parameters, salts, nonces | Yes, and none of them is secret |
-| Wrapped DEK (passphrase and recovery copies) | No, it needs your passphrase or recovery key |
+| Wrapped DEK (passkey, passphrase and recovery copies) | No, it needs your passkey, passphrase or recovery key |
 | File contents, every version | No, they need the DEK |
 
 Every stored blob carries a format version, so algorithms can change in future without breaking existing data. The full wire format is specified in [`BLOB_FORMAT.md`](https://github.com/BenyD/klef/blob/main/src/shared/BLOB_FORMAT.md), written so that it could be reimplemented in another language.
@@ -56,5 +57,5 @@ The plaintext Klef encrypts is the raw text of your env file, byte for byte. It 
 
 ## Next
 
-- [Passphrase, passkeys and recovery key](/docs/concepts/unlocking/)
+- [Passkeys, passphrase and recovery key](/docs/concepts/unlocking/)
 - [Security model](/docs/security/), including what Klef does not protect against

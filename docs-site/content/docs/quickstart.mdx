@@ -8,11 +8,11 @@ This takes about five minutes. You need a browser, and for the CLI, Node.js 22.1
 ## 1. Create your vault
 
 1. Go to [klef.sh](https://klef.sh) and sign in with Google or GitHub.
-2. Choose a **master passphrase**: at least 8 characters, and longer is better. It is what encrypts your data, and it is never sent to the server.
+2. Create a **passkey** to unlock your vault: one touch of Face ID, Touch ID, Windows Hello or a security key. It is what protects your data key, and its secret never leaves your device. If your browser can't unlock with a passkey, you choose a **master passphrase** (at least 8 characters) instead.
 3. Save your **recovery key**. It looks like `KLEF-XXXXX-XXXXX-...` and is shown exactly once. Copy it or download it as `klef-recovery-key.txt`, keep it somewhere safe, then tick "I've saved my recovery key."
 
 <Callout type="warn">
-The recovery key is the only way back in if you forget the passphrase. If you lose both, nobody can recover your data, because Klef never has the keys.
+The recovery key is the only way back in if you lose your passkey or forget the passphrase. If you lose both, nobody can recover your data, because Klef never has the keys.
 </Callout>
 
 You land in your vault with a first workspace ready.

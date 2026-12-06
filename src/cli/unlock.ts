@@ -10,7 +10,8 @@
 import { CliError } from "./ui.ts";
 import { dekBytesWithPassphrase, importAesKey } from "../shared/crypto.ts";
 import type { Bytes } from "../shared/encoding.ts";
-import type { VaultKeyMaterial } from "../shared/types.ts";
+import type { PassphraseWrap, VaultKeyMaterial } from "../shared/types.ts";
+import { command } from "./invocation.ts";
 import { promptSecret } from "./prompt.ts";
 
 export class VaultLockedError extends Error {}
@@ -18,6 +19,26 @@ export class WrongPassphraseError extends CliError {
   constructor() {
     super("wrong_passphrase", "That passphrase didn't unlock the vault.");
   }
+}
+
+/**
+ * The vault has no passphrase (it was set up with a passkey), so there is
+ * nothing to type here. The ways in: a `klef login` approved in the browser,
+ * which hands this device the key, or a passphrase added in the web app.
+ */
+export class NoPassphraseError extends CliError {
+  constructor() {
+    super("locked", "This vault has no passphrase, so it can't be unlocked by typing one.", {
+      hint: "Run klef login and approve it in the browser (one passkey touch), which unlocks this device. For a server or CI, add a passphrase in the web app under Settings > Security.",
+      next: [{ command: command("login"), description: "approve in the browser, which unlocks this device" }],
+    });
+  }
+}
+
+/** The passphrase wrap, or NoPassphraseError for a vault that has none. */
+export function requirePassphraseWrap(keyMaterial: VaultKeyMaterial): PassphraseWrap {
+  if (!keyMaterial.kdfParams || !keyMaterial.wrappedDek) throw new NoPassphraseError();
+  return { kdfParams: keyMaterial.kdfParams, wrappedDek: keyMaterial.wrappedDek };
 }
 
 /**
@@ -31,11 +52,14 @@ export async function unlockVaultBytes(
   // always uses the /dev/tty reader; nothing in the CLI passes anything else.
   prompt: (question: string) => Promise<string> = promptSecret,
 ): Promise<Bytes> {
+  // Checked before prompting: asking for a passphrase that doesn't exist
+  // would only end in "wrong passphrase".
+  const { kdfParams, wrappedDek } = requirePassphraseWrap(keyMaterial);
   const passphrase = await prompt("Master passphrase: ");
   if (!passphrase) throw new WrongPassphraseError();
 
   try {
-    return await dekBytesWithPassphrase(passphrase, keyMaterial.kdfParams, keyMaterial.wrappedDek);
+    return await dekBytesWithPassphrase(passphrase, kdfParams, wrappedDek);
   } catch {
     // AES-GCM authentication failed, which for a wrapped DEK means exactly one
     // thing: the derived KEK was wrong.

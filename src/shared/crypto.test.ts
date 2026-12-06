@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   changePassphrase,
   decryptBlob,
+  dekBytesWithPrfSecret,
   encryptBlob,
   enrollPasskeyWrap,
   formatRecoveryKey,
@@ -11,11 +12,16 @@ import {
   rewrapPasskeyDek,
   rotateRecoveryKey,
   setupVault,
+  setupVaultWithPasskey,
   unlockWithPassphrase,
   unlockWithPrfSecret,
   unlockWithRecoveryKey,
+  wrapDekWithNewRecoveryKey,
+  wrapDekWithPassphrase,
+  wrapDekWithPrfSecret,
 } from "./crypto.ts";
 import { RECOVERY_KEY } from "./constants.ts";
+import { bytesToBase64 } from "./encoding.ts";
 
 const SAMPLE_ENV = `# Klef sample
 DATABASE_URL=postgres://user:p@ss@localhost:5432/db
@@ -341,5 +347,65 @@ describe("passkey (PRF) unlock", () => {
     // Base64 of the raw secret must not appear anywhere in the material.
     const b64 = btoa(String.fromCharCode(...secret));
     expect(serialized).not.toContain(b64);
+  });
+});
+
+describe("passkey-first vault (no passphrase)", () => {
+  const prfSecret = () => crypto.getRandomValues(new Uint8Array(32));
+
+  it("sets up under a PRF secret and the recovery key, and both open the data", async () => {
+    const secret = prfSecret();
+    const { wrappedDekPasskey, wrappedDekRecovery, recoveryKey, dek } = await setupVaultWithPasskey(secret);
+    const blob = await encryptBlob(dek, "SECRET=1");
+
+    expect(await decryptBlob(await unlockWithPrfSecret(secret, wrappedDekPasskey), blob)).toBe("SECRET=1");
+    expect(await decryptBlob(await unlockWithRecoveryKey(recoveryKey, wrappedDekRecovery), blob)).toBe("SECRET=1");
+    await expect(unlockWithPrfSecret(prfSecret(), wrappedDekPasskey)).rejects.toThrow();
+  });
+
+  it("never embeds the PRF secret or the DEK in what the server stores", async () => {
+    const secret = prfSecret();
+    const { wrappedDekPasskey, wrappedDekRecovery } = await setupVaultWithPasskey(secret);
+    const stored = JSON.stringify({ wrappedDekPasskey, wrappedDekRecovery });
+    expect(stored).not.toContain(bytesToBase64(secret));
+  });
+
+  it("adds a passphrase from passkey-recovered DEK bytes", async () => {
+    const secret = prfSecret();
+    const { wrappedDekPasskey, dek } = await setupVaultWithPasskey(secret);
+    const blob = await encryptBlob(dek, "ADDED=passphrase");
+
+    const bytes = await dekBytesWithPrfSecret(secret, wrappedDekPasskey);
+    const wrap = await wrapDekWithPassphrase(bytes, "a new passphrase");
+    const viaPassphrase = await unlockWithPassphrase("a new passphrase", wrap.kdfParams, wrap.wrappedDek);
+    expect(await decryptBlob(viaPassphrase, blob)).toBe("ADDED=passphrase");
+    await expect(unlockWithPassphrase("not it", wrap.kdfParams, wrap.wrappedDek)).rejects.toThrow();
+  });
+
+  it("enrolls a second passkey and rotates the recovery key from passkey-recovered bytes", async () => {
+    const first = prfSecret();
+    const { wrappedDekPasskey, recoveryKey: oldRecovery, wrappedDekRecovery: oldWrap, dek } =
+      await setupVaultWithPasskey(first);
+    const blob = await encryptBlob(dek, "TWO=passkeys");
+    const bytes = await dekBytesWithPrfSecret(first, wrappedDekPasskey);
+
+    const second = prfSecret();
+    const secondWrap = await wrapDekWithPrfSecret(bytes, second);
+    expect(await decryptBlob(await unlockWithPrfSecret(second, secondWrap), blob)).toBe("TWO=passkeys");
+
+    const { recoveryKey, wrappedDekRecovery } = await wrapDekWithNewRecoveryKey(bytes);
+    expect(recoveryKey).not.toBe(oldRecovery);
+    expect(await decryptBlob(await unlockWithRecoveryKey(recoveryKey, wrappedDekRecovery), blob)).toBe("TWO=passkeys");
+    await expect(unlockWithRecoveryKey(oldRecovery, wrappedDekRecovery)).rejects.toThrow();
+    // The old wrap is only replaced once the server stores the new one.
+    expect(await decryptBlob(await unlockWithRecoveryKey(oldRecovery, oldWrap), blob)).toBe("TWO=passkeys");
+  });
+
+  it("recovers a passkey-first vault into a passphrase with the recovery key", async () => {
+    const { wrappedDekRecovery, recoveryKey, dek } = await setupVaultWithPasskey(prfSecret());
+    const blob = await encryptBlob(dek, "LOST=passkey");
+    const next = await resetPassphraseWithRecoveryKey(recoveryKey, "the new passphrase", wrappedDekRecovery);
+    const key = await unlockWithPassphrase("the new passphrase", next.kdfParams, next.wrappedDek);
+    expect(await decryptBlob(key, blob)).toBe("LOST=passkey");
   });
 });

@@ -20,10 +20,15 @@ import { Label } from "./ui/label.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
 import { StrengthMeter } from "./StrengthMeter.tsx";
 
+type Mode = "passphrase" | "recovery" | "passkey";
+
 export function UnlockScreen() {
-  const { unlock, recoverAndReset, passkeyWraps, unlockWithPasskey } =
+  const { unlock, recoverAndReset, passkeyWraps, unlockWithPasskey, hasPassphrase } =
     useVault();
-  const [mode, setMode] = useState<"passphrase" | "recovery">("passphrase");
+  // A vault set up with a passkey has no passphrase: lead with the passkey
+  // and offer the recovery key, with no empty passphrase field to stare at.
+  const home: Mode = hasPassphrase ? "passphrase" : "passkey";
+  const [mode, setMode] = useState<Mode>(home);
   const [value, setValue] = useState("");
   // Recovery implies the passphrase is lost, so that mode also collects its
   // replacement and both happen in one submit.
@@ -102,7 +107,7 @@ export function UnlockScreen() {
     }
   }
 
-  function switchMode(next: "passphrase" | "recovery") {
+  function switchMode(next: Mode) {
     setMode(next);
     setValue("");
     setNewPassphrase("");
@@ -124,10 +129,14 @@ export function UnlockScreen() {
           </CardTitle>
           <CardDescription>
             {mode === "recovery"
-              ? "Enter your recovery key and choose a new vault passphrase."
-              : passkeyFirst
-                ? "Use your passkey or your vault passphrase."
-                : "Enter your vault passphrase to decrypt your vault."}
+              ? hasPassphrase
+                ? "Enter your recovery key and choose a new vault passphrase."
+                : "Enter your recovery key and choose a vault passphrase."
+              : mode === "passkey"
+                ? "Use your passkey to decrypt your vault."
+                : passkeyFirst
+                  ? "Use your passkey or your vault passphrase."
+                  : "Enter your vault passphrase to decrypt your vault."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -150,112 +159,148 @@ export function UnlockScreen() {
               </div>
             </>
           )}
-          <form onSubmit={onSubmit} noValidate>
-            <FieldGroup>
-              <Field>
-                {/* Recovery adds two fields, so all three get marked. */}
-                <FieldLabel htmlFor="unlock" required={mode === "recovery"}>
-                  {mode === "passphrase" ? "Vault passphrase" : "Recovery key"}
-                </FieldLabel>
-                {mode === "passphrase" ? (
-                  <PasswordInput
-                    id="unlock"
-                    autoComplete="current-password"
-                    aria-invalid={!!error}
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                    autoFocus={!passkeyFirst}
-                  />
-                ) : (
-                  <Input
-                    id="unlock"
-                    type="text"
-                    spellCheck={false}
-                    autoComplete="off"
-                    aria-invalid={!!error}
-                    placeholder="KLEF-XXXXX-XXXXX"
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                    autoFocus
-                  />
-                )}
-                {error && <FieldError>{error}</FieldError>}
-              </Field>
-              {mode === "recovery" && (
-                <>
-                  <Field>
-                    <FieldLabel htmlFor="new-passphrase" required>
-                      New vault passphrase
-                    </FieldLabel>
-                    <PasswordInput
-                      id="new-passphrase"
-                      autoComplete="new-password"
-                      aria-invalid={!!fieldError}
-                      value={newPassphrase}
-                      onChange={(e) => setNewPassphrase(e.target.value)}
-                    />
-                    <StrengthMeter value={newPassphrase} />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="confirm-passphrase" required>
-                      Confirm passphrase
-                    </FieldLabel>
-                    <PasswordInput
-                      id="confirm-passphrase"
-                      autoComplete="new-password"
-                      aria-invalid={!!fieldError}
-                      value={confirm}
-                      onChange={(e) => setConfirm(e.target.value)}
-                    />
-                    {fieldError && <FieldError>{fieldError}</FieldError>}
-                  </Field>
-                </>
-              )}
-              {/* One line, and the label carries the caveat: an earlier
-                  tooltip opened over the passphrase field, and a second line
-                  of hint left the checkbox sitting awkwardly. */}
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="remember-device"
-                  checked={remember}
-                  onCheckedChange={(checked) => setRemember(checked === true)}
-                />
-                <Label htmlFor="remember-device" className="font-normal">
-                  Trust this device for 7 days
-                </Label>
-              </div>
+          {mode === "passkey" ? (
+            <div className="flex flex-col gap-4">
               <Button
-                type="submit"
-                variant={passkeyFirst ? "outline" : "default"}
+                type="button"
                 className="w-full"
-                loading={busy}
-                disabled={
-                  !value ||
-                  (mode === "recovery" && (!newPassphrase || !confirm))
-                }
+                loading={passkeyBusy}
+                onClick={() => void onPasskey()}
               >
-                {busy
-                  ? "Unlocking..."
-                  : mode === "passphrase"
-                    ? "Unlock"
-                    : "Reset passphrase and unlock"}
+                <Fingerprint />
+                {passkeyBusy ? "Waiting for your passkey..." : "Unlock with passkey"}
               </Button>
-            </FieldGroup>
-          </form>
+              {error && (
+                <p role="alert" className="text-destructive text-sm">
+                  {error}
+                </p>
+              )}
+              <RememberDevice remember={remember} onChange={setRemember} />
+            </div>
+          ) : (
+            <form onSubmit={onSubmit} noValidate>
+              <FieldGroup>
+                <Field>
+                  {/* Recovery adds two fields, so all three get marked. */}
+                  <FieldLabel htmlFor="unlock" required={mode === "recovery"}>
+                    {mode === "passphrase" ? "Vault passphrase" : "Recovery key"}
+                  </FieldLabel>
+                  {mode === "passphrase" ? (
+                    <PasswordInput
+                      id="unlock"
+                      autoComplete="current-password"
+                      aria-invalid={!!error}
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                      autoFocus={!passkeyFirst}
+                    />
+                  ) : (
+                    <Input
+                      id="unlock"
+                      type="text"
+                      spellCheck={false}
+                      autoComplete="off"
+                      aria-invalid={!!error}
+                      placeholder="KLEF-XXXXX-XXXXX"
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                      autoFocus
+                    />
+                  )}
+                  {error && <FieldError>{error}</FieldError>}
+                </Field>
+                {mode === "recovery" && (
+                  <>
+                    <Field>
+                      <FieldLabel htmlFor="new-passphrase" required>
+                        New vault passphrase
+                      </FieldLabel>
+                      <PasswordInput
+                        id="new-passphrase"
+                        autoComplete="new-password"
+                        aria-invalid={!!fieldError}
+                        value={newPassphrase}
+                        onChange={(e) => setNewPassphrase(e.target.value)}
+                      />
+                      <StrengthMeter value={newPassphrase} />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="confirm-passphrase" required>
+                        Confirm passphrase
+                      </FieldLabel>
+                      <PasswordInput
+                        id="confirm-passphrase"
+                        autoComplete="new-password"
+                        aria-invalid={!!fieldError}
+                        value={confirm}
+                        onChange={(e) => setConfirm(e.target.value)}
+                      />
+                      {fieldError && <FieldError>{fieldError}</FieldError>}
+                    </Field>
+                  </>
+                )}
+                <RememberDevice remember={remember} onChange={setRemember} />
+                <Button
+                  type="submit"
+                  variant={passkeyFirst ? "outline" : "default"}
+                  className="w-full"
+                  loading={busy}
+                  disabled={
+                    !value ||
+                    (mode === "recovery" && (!newPassphrase || !confirm))
+                  }
+                >
+                  {busy
+                    ? "Unlocking..."
+                    : mode === "passphrase"
+                      ? "Unlock"
+                      : hasPassphrase
+                        ? "Reset passphrase and unlock"
+                        : "Set passphrase and unlock"}
+                </Button>
+              </FieldGroup>
+            </form>
+          )}
           <Button
             variant="link"
             size="sm"
             className="text-muted-foreground mt-2 h-auto w-full font-normal"
-            onClick={() =>
-              switchMode(mode === "passphrase" ? "recovery" : "passphrase")
-            }
+            onClick={() => switchMode(mode === "recovery" ? home : "recovery")}
           >
             {mode === "passphrase"
               ? "Forgot your passphrase? Use your recovery key"
-              : "Use your passphrase instead"}
+              : mode === "passkey"
+                ? "Use your recovery key"
+                : hasPassphrase
+                  ? "Use your passphrase instead"
+                  : "Unlock with your passkey instead"}
           </Button>
         </CardContent>
       </Card>
     </AuthShell>
+  );
+}
+
+// One line, and the label carries the caveat: an earlier tooltip opened over
+// the passphrase field, and a second line of hint left the checkbox sitting
+// awkwardly.
+function RememberDevice({
+  remember,
+  onChange,
+}: {
+  remember: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Checkbox
+        id="remember-device"
+        checked={remember}
+        onCheckedChange={(checked) => onChange(checked === true)}
+      />
+      <Label htmlFor="remember-device" className="font-normal">
+        Trust this device for 7 days
+      </Label>
+    </div>
   );
 }

@@ -61,8 +61,11 @@ export async function sealVaultKeyForCli(
       result.secret.fill(0);
     }
   } else {
+    const { kdfParams, wrappedDek } = vault.keyMaterial;
+    // A vault set up with a passkey has no passphrase to check against.
+    if (!kdfParams || !wrappedDek) throw new Error("This vault has no passphrase. Use your passkey.");
     try {
-      bytes = await dekBytesWithPassphrase(method.passphrase, vault.keyMaterial.kdfParams, vault.keyMaterial.wrappedDek);
+      bytes = await dekBytesWithPassphrase(method.passphrase, kdfParams, wrappedDek);
     } catch {
       throw new WrongPassphraseForCliError();
     }

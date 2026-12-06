@@ -94,10 +94,14 @@ export async function openVault(
   const remembered = await loadRememberedKey(env, keyMaterial);
   if (remembered) return forgetOnFailure(localCipher(remembered.key, "remembered"), env);
 
-  const socketPath = agentSocketPath(env, homedir());
-  const status = await agentStatus(socketPath);
-  if (status && status.fingerprint === (await vaultFingerprint(keyMaterial.wrappedDek))) {
-    return agentCipher(socketPath);
+  // The agent is fed by `klef unlock`, from the passphrase wrap, so a vault
+  // with no passphrase never has one; unlockVaultBytes then says what to do.
+  if (keyMaterial.wrappedDek) {
+    const socketPath = agentSocketPath(env, homedir());
+    const status = await agentStatus(socketPath);
+    if (status && status.fingerprint === (await vaultFingerprint(keyMaterial.wrappedDek))) {
+      return agentCipher(socketPath);
+    }
   }
 
   const bytes = await unlockVaultBytes(keyMaterial, prompt);

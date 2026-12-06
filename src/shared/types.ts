@@ -51,15 +51,26 @@ export interface WrappedKey {
   ciphertext: string;
 }
 
-/**
- * Everything the server stores to let a browser unlock the vault. All fields
- * are opaque to the server; none can decrypt anything without the passphrase
- * or the recovery key.
- */
-export interface VaultKeyMaterial {
+/** The passphrase wrap: KDF params and the DEK under the passphrase-derived KEK. */
+export interface PassphraseWrap {
   kdfParams: KdfParams;
   /** DEK wrapped under the passphrase-derived KEK. */
   wrappedDek: WrappedKey;
+}
+
+/**
+ * Everything the server stores to let a browser unlock the vault. All fields
+ * are opaque to the server; none can decrypt anything without the passphrase,
+ * a passkey's PRF secret, or the recovery key.
+ *
+ * The passphrase is optional: a vault set up with a passkey has no passphrase
+ * wrap until one is added, so `kdfParams` and `wrappedDek` are both null (never
+ * one without the other). Passkey wraps travel separately (VaultPasskeyWrap).
+ */
+export interface VaultKeyMaterial {
+  kdfParams: KdfParams | null;
+  /** DEK wrapped under the passphrase-derived KEK; null when no passphrase is set. */
+  wrappedDek: WrappedKey | null;
   /** DEK wrapped under the recovery-key-derived key. */
   wrappedDekRecovery: WrappedKey;
 }

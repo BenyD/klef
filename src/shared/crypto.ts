@@ -5,8 +5,9 @@
 // Spec: ./BLOB_FORMAT.md. Parameters: ./constants.ts. Wire types: ./types.ts.
 //
 // Envelope model: env blobs are encrypted with a random per-account DEK; the
-// DEK is wrapped by a KEK derived from the passphrase, and also by a key derived
-// from the recovery key. Wrapping = AES-GCM-encrypting the raw DEK bytes (not
+// DEK is wrapped by a key derived from the recovery key, and by each day-to-day
+// unlock method: a KEK derived from the passphrase (optional) and a key
+// derived from each enrolled passkey's PRF secret. Wrapping = AES-GCM-encrypting the raw DEK bytes (not
 // SubtleCrypto.wrapKey), which lets both KEK and DEK stay non-extractable.
 
 import { argon2id } from "hash-wasm";
@@ -23,6 +24,7 @@ import {
 import type {
   EncryptedBlob,
   KdfParams,
+  PassphraseWrap,
   VaultKeyMaterial,
   WrappedKey,
 } from "./types.ts";
@@ -319,8 +321,8 @@ export async function unlockWithPrfSecret(
 // --- high-level vault operations ------------------------------------------
 
 export interface VaultSetupResult {
-  /** Everything the server stores. */
-  keyMaterial: VaultKeyMaterial;
+  /** Everything the server stores (a passphrase setup always has the passphrase wrap). */
+  keyMaterial: PassphraseWrap & Pick<VaultKeyMaterial, "wrappedDekRecovery">;
   /** Show this to the user exactly once. */
   recoveryKey: string;
   /** The live DEK for this session (non-extractable). */
@@ -349,6 +351,66 @@ export async function setupVault(passphrase: string): Promise<VaultSetupResult> 
     recoveryKey: recovery.display,
     dek,
   };
+}
+
+export interface PasskeyVaultSetupResult {
+  /** The DEK under the recovery key, for the server. */
+  wrappedDekRecovery: WrappedKey;
+  /** The DEK under the passkey's PRF-derived key, for the server's passkey wrap. */
+  wrappedDekPasskey: WrappedKey;
+  /** Show this to the user exactly once. */
+  recoveryKey: string;
+  /** The live DEK for this session (non-extractable). */
+  dek: CryptoKey;
+}
+
+/**
+ * First-run setup with a passkey instead of a passphrase: generate a DEK and
+ * wrap it under the passkey's PRF-derived key (klef/passkey-kek/v1, as
+ * enrollPasskeyWrap does) and the recovery key. There is no passphrase wrap;
+ * one can be added later with wrapDekWithPassphrase.
+ */
+export async function setupVaultWithPasskey(prfSecret: Bytes): Promise<PasskeyVaultSetupResult> {
+  const dekBytes = randomBytes(AES.keyBytes);
+  try {
+    const wrappedDekPasskey = await wrapKeyBytes(await derivePasskeyWrappingKey(prfSecret), dekBytes);
+
+    const recovery = generateRecoveryKey();
+    const wrappedDekRecovery = await wrapKeyBytes(await deriveRecoveryWrappingKey(recovery.bytes), dekBytes);
+
+    const dek = await importAesKey(dekBytes);
+    return { wrappedDekRecovery, wrappedDekPasskey, recoveryKey: recovery.display, dek };
+  } finally {
+    dekBytes.fill(0);
+  }
+}
+
+// --- re-wrapping DEK bytes already recovered ---------------------------------
+//
+// For a vault with no passphrase, the proof of access for a re-wrap is a
+// passkey: the caller recovers the DEK bytes with dekBytesWithPrfSecret, passes
+// them here, and zeroes them after. Each wraps the same DEK under one more
+// key; nothing else changes and no blobs are re-encrypted.
+
+/** Wrap the DEK under a new passphrase, with fresh KDF params (adding or setting one). */
+export async function wrapDekWithPassphrase(dekBytes: Bytes, passphrase: string): Promise<PassphraseWrap> {
+  const kdfParams = newKdfParams();
+  const kek = await deriveKek(passphrase, kdfParams);
+  return { kdfParams, wrappedDek: await wrapKeyBytes(kek, dekBytes) };
+}
+
+/** Wrap the DEK under a passkey's PRF-derived key (enrolling another passkey). */
+export async function wrapDekWithPrfSecret(dekBytes: Bytes, prfSecret: Bytes): Promise<WrappedKey> {
+  return wrapKeyBytes(await derivePasskeyWrappingKey(prfSecret), dekBytes);
+}
+
+/** Mint a fresh recovery key and wrap the DEK under it (rotating the recovery key). */
+export async function wrapDekWithNewRecoveryKey(
+  dekBytes: Bytes,
+): Promise<{ recoveryKey: string; wrappedDekRecovery: WrappedKey }> {
+  const recovery = generateRecoveryKey();
+  const wrappedDekRecovery = await wrapKeyBytes(await deriveRecoveryWrappingKey(recovery.bytes), dekBytes);
+  return { recoveryKey: recovery.display, wrappedDekRecovery };
 }
 
 /** Unlock with the passphrase: derive KEK, unwrap DEK, return the live DEK. */

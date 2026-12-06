@@ -30,7 +30,8 @@ export function RecoveryKeyPanel({
       [
         `Klef recovery key\n\n${recoveryKey}\n\n`,
         "Keep this somewhere safe and private. It's the only way back into your\n",
-        "vault if you forget your passphrase. Klef can't reset it for you.\n",
+        "vault if you forget your passphrase or lose your passkey. Klef can't\n",
+        "reset it for you.\n",
       ],
       { type: "text/plain" },
     );

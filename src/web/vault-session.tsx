@@ -9,17 +9,22 @@ import {
 } from "react";
 import {
   changePassphrase as changePassphraseWrap,
+  dekBytesWithPrfSecret,
   enrollPasskeyWrap,
   resetPassphraseWithRecoveryKey,
   rotateRecoveryKey,
   setupVault,
+  setupVaultWithPasskey,
   unlockWithPassphrase,
   unlockWithPrfSecret,
   rewrapPasskeyDek,
   unlockWithRecoveryKey,
+  wrapDekWithNewRecoveryKey,
+  wrapDekWithPassphrase,
+  wrapDekWithPrfSecret,
 } from "../shared/crypto.ts";
-import { base64ToBytes, bytesToBase64 } from "../shared/encoding.ts";
-import type { VaultKeyMaterial } from "../shared/types.ts";
+import { base64ToBytes, bytesToBase64, type Bytes } from "../shared/encoding.ts";
+import type { PassphraseWrap, VaultKeyMaterial } from "../shared/types.ts";
 import type { VaultPasskeyWrap } from "../shared/api-types.ts";
 import {
   confirmRecoverySaved,
@@ -29,6 +34,7 @@ import {
   updateVaultPasskey,
   updateVaultPassphrase,
   updateVaultRecovery,
+  type VaultStatus as VaultApiStatus,
 } from "./vault-api.ts";
 import { getPrfSecret, UNLOCK_PRF_SALT_B64, unlockPrfSalt } from "./lib/passkey-prf.ts";
 import { WrongPassphraseError } from "./vault-context.ts";
@@ -37,11 +43,20 @@ import { takePrefetchedVault } from "./app-prefetch.ts";
 import { rememberedKeyMaxAgeMs } from "./lib/auto-lock.ts";
 import { VaultContext, type VaultStatus } from "./vault-context.ts";
 import { setSessionKeys } from "./team-keyring.ts";
+import { vaultHasPassphrase } from "./lib/unlock-methods.ts";
 
 // Cross-tab lock propagation: "lock" must mean locked everywhere, so lock()
 // broadcasts and every other tab drops its in-memory DEK. Environments
 // without BroadcastChannel just lose the propagation, not local locking.
 const LOCK_CHANNEL = "klef:vault-lock";
+
+/** The passphrase wrap, or an error naming the missing passphrase. */
+function passphraseWrapOf(material: VaultKeyMaterial): PassphraseWrap {
+  if (!material.kdfParams || !material.wrappedDek) {
+    throw new WrongPassphraseError("This vault has no passphrase.");
+  }
+  return { kdfParams: material.kdfParams, wrappedDek: material.wrappedDek };
+}
 
 export function VaultProvider({
   userId,
@@ -59,6 +74,9 @@ export function VaultProvider({
   // Optimistic default so the nudge banner never flashes while loading.
   const [recoveryConfirmed, setRecoveryConfirmed] = useState(true);
   const [passkeyWraps, setPasskeyWraps] = useState<VaultPasskeyWrap[]>([]);
+  // Every vault had a passphrase before passkey-first setup, so that is the
+  // default until the server says otherwise.
+  const [hasPassphrase, setHasPassphrase] = useState(true);
   const keyMaterial = useRef<VaultKeyMaterial | null>(null);
   // DEK staged during setup, activated once the recovery key is confirmed saved.
   const pendingDek = useRef<CryptoKey | null>(null);
@@ -78,6 +96,7 @@ export function VaultProvider({
         }
         setRecoveryConfirmed(Boolean(res.recoveryConfirmedAt));
         setPasskeyWraps(res.passkeyWraps ?? []);
+        setHasPassphrase(vaultHasPassphrase(res));
         // Skip the unlock prompt if this user's DEK is still remembered from a
         // previous load (persisted non-extractable, never re-derived).
         const cached = await loadDek(userId, rememberedKeyMaxAgeMs());
@@ -120,14 +139,62 @@ export function VaultProvider({
     return () => window.clearInterval(id);
   }, [status, userId]);
 
+  // Mirrors the passkeyWraps state for callbacks that must not go stale.
+  const wrapsRef = useRef<VaultPasskeyWrap[]>([]);
+  wrapsRef.current = passkeyWraps;
+
+  /** Take in a fresh GET /api/vault: material, passkey wraps, passphrase or not. */
+  const applyVault = useCallback((res: VaultApiStatus) => {
+    keyMaterial.current = res.keyMaterial ?? null;
+    const wraps = res.passkeyWraps ?? [];
+    wrapsRef.current = wraps;
+    setPasskeyWraps(wraps);
+    if (res.exists) setHasPassphrase(vaultHasPassphrase(res));
+  }, []);
+
   const runSetup = useCallback(async (passphrase: string) => {
     const { keyMaterial: material, recoveryKey, dek: newDek } =
       await setupVault(passphrase);
     await createVault(material);
     keyMaterial.current = material;
+    setHasPassphrase(true);
     pendingDek.current = newDek;
     return recoveryKey;
   }, []);
+
+  // Passkey-first setup. The passkey was just registered (Better Auth); its
+  // PRF secret on the shared unlock salt wraps a fresh DEK, so sign-in with
+  // it can unlock in the same touch later (lib/passkey-sign-in.ts). Nothing is
+  // stored until the secret is in hand: a passkey with no PRF throws here and
+  // setup falls back to a passphrase.
+  const runPasskeySetup = useCallback(
+    async (passkey: { id: string; credentialId: string }, prfSecret?: Uint8Array) => {
+      let secret = prfSecret ? (new Uint8Array(prfSecret) as Bytes) : null;
+      if (!secret) {
+        const result = await getPrfSecret([{ credentialId: passkey.credentialId, salt: unlockPrfSalt() }]);
+        secret = result.secret;
+      }
+      try {
+        const setup = await setupVaultWithPasskey(secret);
+        const wrap: VaultPasskeyWrap = {
+          passkeyId: passkey.id,
+          credentialId: passkey.credentialId,
+          prfSalt: UNLOCK_PRF_SALT_B64,
+          wrappedDek: setup.wrappedDekPasskey,
+        };
+        await createVault({ wrappedDekRecovery: setup.wrappedDekRecovery, passkey: wrap });
+        keyMaterial.current = { kdfParams: null, wrappedDek: null, wrappedDekRecovery: setup.wrappedDekRecovery };
+        wrapsRef.current = [wrap];
+        setPasskeyWraps([wrap]);
+        setHasPassphrase(false);
+        pendingDek.current = setup.dek;
+        return setup.recoveryKey;
+      } finally {
+        secret.fill(0);
+      }
+    },
+    [],
+  );
 
   const finishSetup = useCallback(() => {
     const key = pendingDek.current;
@@ -148,24 +215,41 @@ export function VaultProvider({
   // Falls back to the cached copy only when the refetch itself fails.
   const freshMaterial = useCallback(async (): Promise<VaultKeyMaterial | null> => {
     try {
-      const res = await fetchVault();
-      keyMaterial.current = res.keyMaterial ?? null;
-      setPasskeyWraps(res.passkeyWraps ?? []);
+      applyVault(await fetchVault());
     } catch {
       // Offline or transient: better to try the cached material than nothing.
     }
     return keyMaterial.current;
-  }, []);
+  }, [applyVault]);
+
+  /**
+   * The DEK's raw bytes from a touch of any passkey that unlocks this vault:
+   * the proof of access for a re-wrap when there is no passphrase. The caller
+   * zeroes them. Throws PasskeyPrfError on cancel, or a plain Error when no
+   * passkey is set up for unlock.
+   */
+  const dekBytesViaPasskey = useCallback(async (): Promise<Bytes> => {
+    await freshMaterial();
+    const wraps = wrapsRef.current;
+    if (wraps.length === 0) throw new Error("No passkey is set up for unlock");
+    const result = await getPrfSecret(
+      wraps.map((w) => ({ credentialId: w.credentialId, salt: base64ToBytes(w.prfSalt) })),
+    );
+    try {
+      const wrap = wraps.find((w) => w.credentialId === result.credentialId);
+      if (!wrap) throw new Error("That passkey is not set up for unlock");
+      return await dekBytesWithPrfSecret(result.secret, wrap.wrappedDek);
+    } finally {
+      result.secret.fill(0);
+    }
+  }, [freshMaterial]);
 
   const unlock = useCallback(
     async (passphrase: string) => {
       const material = await freshMaterial();
       if (!material) throw new Error("No vault to unlock");
-      const key = await unlockWithPassphrase(
-        passphrase,
-        material.kdfParams,
-        material.wrappedDek,
-      );
+      const { kdfParams, wrappedDek } = passphraseWrapOf(material);
+      const key = await unlockWithPassphrase(passphrase, kdfParams, wrappedDek);
       setDek(key);
       await saveDek(userId, key);
       setStatus("unlocked");
@@ -173,9 +257,10 @@ export function VaultProvider({
     [userId, freshMaterial],
   );
 
-  // Recovery implies a forgotten passphrase, so the two happen as one step:
-  // prove the recovery key by unwrapping the DEK, persist the new wrapping,
-  // then unlock. Nothing unlocks until the server accepted the new material.
+  // Recovery implies a forgotten passphrase (or, for a vault without one, a
+  // lost passkey), so the two happen as one step: prove the recovery key by
+  // unwrapping the DEK, persist a passphrase wrap, then unlock. Nothing
+  // unlocks until the server accepted the new material.
   const recoverAndReset = useCallback(
     async (recoveryKey: string, newPassphrase: string) => {
       const material = await freshMaterial();
@@ -192,11 +277,12 @@ export function VaultProvider({
       );
       await updateVaultPassphrase(next.kdfParams, next.wrappedDek);
       keyMaterial.current = { ...material, ...next };
+      setHasPassphrase(true);
       setDek(key);
       await saveDek(userId, key);
       setStatus("unlocked");
     },
-    [userId],
+    [userId, freshMaterial],
   );
 
   // Regular change while unlocked; the wrong current passphrase fails the
@@ -205,11 +291,12 @@ export function VaultProvider({
     async (currentPassphrase: string, newPassphrase: string) => {
       const material = await freshMaterial();
       if (!material) throw new Error("No vault");
+      const { kdfParams, wrappedDek } = passphraseWrapOf(material);
       const next = await changePassphraseWrap(
         currentPassphrase,
         newPassphrase,
-        material.kdfParams,
-        material.wrappedDek,
+        kdfParams,
+        wrappedDek,
       );
       await updateVaultPassphrase(next.kdfParams, next.wrappedDek);
       keyMaterial.current = { ...material, ...next };
@@ -217,15 +304,41 @@ export function VaultProvider({
     [freshMaterial],
   );
 
+  // Adding a passphrase to a vault that has none: a passkey touch recovers
+  // the DEK bytes, which are wrapped under the new passphrase and zeroed.
+  const addPassphrase = useCallback(
+    async (newPassphrase: string) => {
+      const bytes = await dekBytesViaPasskey();
+      let next: PassphraseWrap;
+      try {
+        next = await wrapDekWithPassphrase(bytes, newPassphrase);
+      } finally {
+        bytes.fill(0);
+      }
+      await updateVaultPassphrase(next.kdfParams, next.wrappedDek);
+      if (keyMaterial.current) keyMaterial.current = { ...keyMaterial.current, ...next };
+      setHasPassphrase(true);
+    },
+    [dekBytesViaPasskey],
+  );
+
   const rotateRecovery = useCallback(
-    async (passphrase: string) => {
+    async (passphrase?: string) => {
       const material = await freshMaterial();
       if (!material) throw new Error("No vault");
-      const { recoveryKey, wrappedDekRecovery } = await rotateRecoveryKey(
-        passphrase,
-        material.kdfParams,
-        material.wrappedDek,
-      );
+      let rotated: { recoveryKey: string; wrappedDekRecovery: VaultKeyMaterial["wrappedDekRecovery"] };
+      if (passphrase !== undefined) {
+        const { kdfParams, wrappedDek } = passphraseWrapOf(material);
+        rotated = await rotateRecoveryKey(passphrase, kdfParams, wrappedDek);
+      } else {
+        const bytes = await dekBytesViaPasskey();
+        try {
+          rotated = await wrapDekWithNewRecoveryKey(bytes);
+        } finally {
+          bytes.fill(0);
+        }
+      }
+      const { recoveryKey, wrappedDekRecovery } = rotated;
       await updateVaultRecovery(wrappedDekRecovery);
       keyMaterial.current = { ...material, wrappedDekRecovery };
       // Rotating shows the new key with copy/download; the server stamps
@@ -233,7 +346,7 @@ export function VaultProvider({
       setRecoveryConfirmed(true);
       return recoveryKey;
     },
-    [freshMaterial],
+    [freshMaterial, dekBytesViaPasskey],
   );
 
   // Passkey unlock: run the PRF ceremony over every enrolled credential and
@@ -242,10 +355,8 @@ export function VaultProvider({
   const unlockWithPasskey = useCallback(async () => {
     let wraps = passkeyWraps;
     try {
-      const res = await fetchVault();
-      keyMaterial.current = res.keyMaterial ?? null;
-      wraps = res.passkeyWraps ?? [];
-      setPasskeyWraps(wraps);
+      applyVault(await fetchVault());
+      wraps = wrapsRef.current;
     } catch {
       // Offline or transient: try the wraps we already have.
     }
@@ -281,50 +392,56 @@ export function VaultProvider({
         () => {},
       );
     }
-  }, [userId, passkeyWraps]);
+  }, [userId, passkeyWraps, applyVault]);
 
-  // Enrollment: validate the passphrase before the passkey prompt (a wrong
-  // passphrase after a biometric ceremony would waste it), then derive the
-  // PRF secret and persist the new wrap.
+  // Enrollment: validate the proof of access before the new passkey's prompt
+  // (a wrong passphrase after a biometric ceremony would waste it), then
+  // derive the PRF secret and persist the new wrap. With no passphrase, a
+  // touch of a passkey that already unlocks is the proof.
   const enrollPasskey = useCallback(
     async (
-      passphrase: string,
+      passphrase: string | null,
       passkey: { id: string; credentialId: string },
     ) => {
       const material = await freshMaterial();
       if (!material) throw new Error("No vault");
-      try {
-        await unlockWithPassphrase(
-          passphrase,
-          material.kdfParams,
-          material.wrappedDek,
-        );
-      } catch {
-        throw new WrongPassphraseError("That passphrase didn't work.");
+      let dekBytes: Bytes | null = null;
+      let wrap: PassphraseWrap | null = null;
+      if (passphrase !== null) {
+        try {
+          wrap = passphraseWrapOf(material);
+          await unlockWithPassphrase(passphrase, wrap.kdfParams, wrap.wrappedDek);
+        } catch {
+          throw new WrongPassphraseError("That passphrase didn't work.");
+        }
+      } else {
+        dekBytes = await dekBytesViaPasskey();
       }
-      const prfSalt = unlockPrfSalt();
-      const result = await getPrfSecret([
-        { credentialId: passkey.credentialId, salt: prfSalt },
-      ]);
-      const wrappedDek = await enrollPasskeyWrap(
-        passphrase,
-        material.kdfParams,
-        material.wrappedDek,
-        result.secret,
-      );
-      const wrap: VaultPasskeyWrap = {
-        passkeyId: passkey.id,
-        credentialId: passkey.credentialId,
-        prfSalt: bytesToBase64(prfSalt),
-        wrappedDek,
-      };
-      await updateVaultPasskey(wrap);
-      setPasskeyWraps((prev) => [
-        ...prev.filter((w) => w.passkeyId !== passkey.id),
-        wrap,
-      ]);
+      try {
+        const prfSalt = unlockPrfSalt();
+        const result = await getPrfSecret([
+          { credentialId: passkey.credentialId, salt: prfSalt },
+        ]);
+        const wrappedDek = dekBytes
+          ? await wrapDekWithPrfSecret(dekBytes, result.secret)
+          : await enrollPasskeyWrap(passphrase!, wrap!.kdfParams, wrap!.wrappedDek, result.secret);
+        result.secret.fill(0);
+        const next: VaultPasskeyWrap = {
+          passkeyId: passkey.id,
+          credentialId: passkey.credentialId,
+          prfSalt: bytesToBase64(prfSalt),
+          wrappedDek,
+        };
+        await updateVaultPasskey(next);
+        setPasskeyWraps((prev) => [
+          ...prev.filter((w) => w.passkeyId !== passkey.id),
+          next,
+        ]);
+      } finally {
+        dekBytes?.fill(0);
+      }
     },
-    [freshMaterial],
+    [freshMaterial, dekBytesViaPasskey],
   );
 
   const removePasskeyUnlock = useCallback(async (passkeyId: string) => {
@@ -350,14 +467,17 @@ export function VaultProvider({
         status,
         dek,
         runSetup,
+        runPasskeySetup,
         finishSetup,
         unlock,
         recoverAndReset,
         changePassphrase,
+        addPassphrase,
         rotateRecovery,
         lock,
         retryLoad,
         recoveryConfirmed,
+        hasPassphrase,
         passkeyWraps,
         unlockWithPasskey,
         enrollPasskey,

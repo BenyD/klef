@@ -15,7 +15,7 @@ By design, and stated plainly:
 
 - **A compromised device.** A keylogger, a malicious browser extension, or malware that reads memory while the vault is unlocked.
 - **A weak passphrase.** Anyone with a copy of the database can try to guess it offline against your wrapped key. Argon2id makes each guess expensive, not impossible.
-- **Losing both the passphrase and the recovery key.** The data is then unrecoverable, which is what zero-knowledge means.
+- **Losing every way to unlock (passkeys and passphrase) and the recovery key.** The data is then unrecoverable, which is what zero-knowledge means.
 - **Plaintext written by `klef pull`.** Writing the file is the point of the command. It is written `0600`, but after that it is an ordinary file on your machine. Keep env files out of git.
 - **Anything running as you on an unlocked device.** Once you unlock the CLI on a device (at `klef login` or with `klef unlock`), the vault key is kept in that device's OS keychain until `klef lock`, so any process running as your user there can decrypt your vault. That is the reach it already has over the `.env` files `klef pull` wrote there. A leaked access token, or a copy of Klef's database, still decrypts nothing. `klef login --no-remember` keeps no key, and `klef unlock --for` holds one only in memory, for a while.
 - **A teammate who already saw a value.** Removing someone rotates the keys they held, so nothing saved afterwards is readable to them, but what they already decrypted stays with them. Rotate those values at their providers.
