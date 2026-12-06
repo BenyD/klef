@@ -24,7 +24,7 @@ const buttonVariants = cva(
           // dark surfaces); under white button text it is too pale, so the
           // solid button keeps the deeper light-mode red there.
           "bg-destructive text-white hover:bg-destructive/90 focus-ring dark:bg-[oklch(0.55_0.2_25)] dark:hover:bg-[oklch(0.5_0.2_25)]",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-brand underline-offset-4 hover:underline",
       },
       size: {
         default:

@@ -78,16 +78,25 @@ describe("UnlockScreen passkey auto-prompt", () => {
     expect(value.unlockWithPasskey).toHaveBeenCalledOnce();
   });
 
+  it("leads with the passkey, the passphrase form below as the fallback", async () => {
+    renderUnlock({ passkeyWraps: [WRAP] });
+    const passkey = await screen.findByRole("button", { name: /Waiting for your passkey/ });
+    const unlock = screen.getByRole("button", { name: "Unlock" });
+    expect(passkey.compareDocumentPosition(unlock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(unlock.className).not.toContain("bg-primary");
+    expect(passkey.className).toContain("bg-primary");
+  });
+
   it("stays quiet when no passkey is enrolled for unlock", () => {
     const value = renderUnlock({ passkeyWraps: [] });
     expect(value.unlockWithPasskey).not.toHaveBeenCalled();
-    expect(screen.queryByText("Unlock with a passkey")).toBeNull();
+    expect(screen.queryByText("Unlock with passkey")).toBeNull();
   });
 });
 
 describe("UnlockScreen keep unlocked on this device", () => {
   function submitPassphrase() {
-    fireEvent.change(screen.getByLabelText("Master passphrase"), {
+    fireEvent.change(screen.getByLabelText("Vault passphrase"), {
       target: { value: "correct horse" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
