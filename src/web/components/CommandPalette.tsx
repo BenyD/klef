@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { isMacPlatform } from "../lib/auto-lock.ts";
-import { cn } from "../lib/utils.ts";
 import { effectiveEnvLabel, envTag } from "../lib/env-meta.ts";
 import { getRecentFileIds, sortByRecency } from "../lib/recent-files.ts";
 import {
@@ -107,8 +106,8 @@ type Entry =
       id: string;
       fields: SearchField[];
       key: string;
-      project: ProjectNode;
-      file: EnvFileNode;
+      /** Every file holding the key, most recently opened first. */
+      hits: { project: ProjectNode; file: EnvFileNode }[];
     }
   | { kind: "project"; id: string; fields: SearchField[]; project: ProjectNode }
   | {
@@ -116,9 +115,6 @@ type Entry =
       id: string;
       fields: SearchField[];
       label: string;
-      hint?: string;
-      /** The hint is a command, so it sets in mono. */
-      mono?: boolean;
       icon: ReactNode;
       shortcut?: ReactNode;
       run: () => void;
@@ -213,22 +209,26 @@ export function CommandPalette({
     );
   }, [projects, open]);
 
-  const keys = useMemo(
-    () =>
-      files.flatMap(({ project, file }) =>
-        (keyNames.get(file.id) ?? []).map(
-          (key): Entry => ({
+  // One row per key name, however many files hold it: the same key in
+  // .env.local and .env.production is one thing to find, not two rows.
+  const keys = useMemo(() => {
+    const byName = new Map<string, Extract<Entry, { kind: "key" }>>();
+    for (const { project, file } of files) {
+      for (const key of keyNames.get(file.id) ?? []) {
+        const entry = byName.get(key);
+        if (entry) entry.hits.push({ project, file });
+        else
+          byName.set(key, {
             kind: "key",
-            id: `key:${file.id}:${key}`,
+            id: `key:${key}`,
             fields: [{ text: key }],
             key,
-            project,
-            file,
-          }),
-        ),
-      ),
-    [files, keyNames],
-  );
+            hits: [{ project, file }],
+          });
+      }
+    }
+    return [...byName.values()];
+  }, [files, keyNames]);
 
   const projectEntries = useMemo(
     () =>
@@ -249,9 +249,8 @@ export function CommandPalette({
       ? [
           action({
             id: "new-file",
-            label: "New file",
+            label: `New file in ${fileTarget.name}`,
             keywords: "create env",
-            hint: `in ${fileTarget.name}`,
             icon: <FilePlus2 />,
             run: () => run(() => onNewFile(fileTarget)),
           }),
@@ -271,8 +270,7 @@ export function CommandPalette({
     action({
       id: "find-key",
       label: "Find a key",
-      keywords: "search variable all workspaces",
-      hint: "in every workspace",
+      keywords: "search variable all workspaces every",
       icon: <KeyRound />,
       run: () => run(onSearchKeys),
     }),
@@ -280,8 +278,6 @@ export function CommandPalette({
       id: "copy-setup",
       label: "Copy setup command",
       keywords: "cli agent npx terminal claude cursor",
-      hint: SETUP_COMMAND,
-      mono: true,
       icon: <Clipboard />,
       run: () =>
         run(() => {
@@ -343,6 +339,7 @@ export function CommandPalette({
     }),
   ];
 
+  const manyProjects = projects.length > 1;
   const q = query.trim();
   const searching = q !== "";
   // "#" switches to key names only: "#stripe", or "#" alone to browse them.
@@ -370,7 +367,7 @@ export function CommandPalette({
           results: searchItems(projectEntries, q).slice(0, LIMIT.projects),
         },
         {
-          heading: "Actions",
+          heading: "Commands",
           results: searchItems(actions, q).slice(0, LIMIT.actions),
         },
       ]
@@ -394,20 +391,22 @@ export function CommandPalette({
               indices={highlights[0]}
             />
             <RowTrail
-              project={entry.project}
+              project={manyProjects ? entry.project : null}
               projectIndices={highlights[1]}
               file={entry.file}
               environmentIndices={highlights[2]}
             />
           </CommandItem>
         );
-      case "key":
-        // Names only: a key row never shows, or even has, the value.
+      case "key": {
+        // Names only: a key row never shows, or even has, the value. Enter
+        // opens the most recently used file that holds it.
+        const first = entry.hits[0]!;
         return (
           <CommandItem
             key={entry.id}
             value={entry.id}
-            onSelect={() => run(() => onSelectFile(entry.project, entry.file))}
+            onSelect={() => run(() => onSelectFile(first.project, first.file))}
           >
             <KeyRound className="text-muted-foreground" />
             <Marked
@@ -415,12 +414,12 @@ export function CommandPalette({
               text={entry.key}
               indices={highlights[0]}
             />
-            <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">
-              {entry.file.name}
-            </span>
-            <RowTrail project={entry.project} file={entry.file} />
+            <CommandShortcut className="min-w-0 shrink truncate font-mono tracking-normal">
+              {whereKey(entry.hits, manyProjects)}
+            </CommandShortcut>
           </CommandItem>
         );
+      }
       case "project":
         return (
           <CommandItem
@@ -464,7 +463,7 @@ export function CommandPalette({
         <CommandInput
           value={query}
           onValueChange={setQuery}
-          placeholder="Search files, keys, and actions. Type # for keys only"
+          placeholder="Search files, keys and commands"
         />
         <CommandList>
           {searching ? (
@@ -501,7 +500,7 @@ export function CommandPalette({
                   {files.slice(0, RECENT_LIMIT).map((f) => renderEntry(f))}
                 </CommandGroup>
               )}
-              <CommandGroup heading="Actions">
+              <CommandGroup heading="Commands">
                 {actions.map((a) => renderEntry(a))}
               </CommandGroup>
             </>
@@ -520,6 +519,10 @@ export function CommandPalette({
           <span className="flex items-center gap-1.5">
             <Kbd>↵</Kbd>
             Open
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Kbd>#</Kbd>
+            Keys only
           </span>
           <span className="ml-auto flex items-center gap-1.5">
             {searching && showKeysLoading && (
@@ -545,8 +548,6 @@ function action(a: {
   id: string;
   label: string;
   keywords: string;
-  hint?: string;
-  mono?: boolean;
   icon: ReactNode;
   shortcut?: ReactNode;
   run: () => void;
@@ -556,8 +557,6 @@ function action(a: {
     id: `action:${a.id}`,
     fields: [{ text: a.label }, { text: a.keywords, weight: 0.5 }],
     label: a.label,
-    hint: a.hint,
-    mono: a.mono,
     icon: a.icon,
     shortcut: a.shortcut,
     run: a.run,
@@ -577,16 +576,6 @@ function ActionItem({
         {action.icon}
       </span>
       <Marked className="min-w-0 truncate" text={action.label} indices={indices} />
-      {action.hint && (
-        <span
-          className={cn(
-            "text-muted-foreground min-w-0 truncate text-xs",
-            action.mono && "font-mono",
-          )}
-        >
-          {action.hint}
-        </span>
-      )}
       {action.shortcut && <CommandShortcut>{action.shortcut}</CommandShortcut>}
     </CommandItem>
   );
@@ -623,30 +612,46 @@ function Marked({
   );
 }
 
-// The right end of a file or key row: the project (logo and name), then the
-// environment, but only when the file's name doesn't already say it.
+// Where a key lives, at the right of its row: the file, or the files when a
+// few hold it, or a count past that. Project names only when there are
+// several projects to tell apart.
+function whereKey(
+  hits: { project: ProjectNode; file: EnvFileNode }[],
+  manyProjects: boolean,
+): string {
+  const name = (h: (typeof hits)[number]) =>
+    manyProjects ? `${h.project.name}/${h.file.name}` : h.file.name;
+  if (hits.length <= 2) return hits.map(name).join(" · ");
+  return `${name(hits[0]!)} +${hits.length - 1}`;
+}
+
+// The right end of a file row: the project (logo and name) when there are
+// several, then the environment, but only when the name doesn't say it.
 function RowTrail({
   project,
   projectIndices,
   file,
   environmentIndices,
 }: {
-  project: ProjectNode;
+  project: ProjectNode | null;
   projectIndices?: readonly number[];
   file: EnvFileNode;
   environmentIndices?: readonly number[];
 }) {
   const tag = envTag(file.name, file.environment);
+  if (!project && !tag) return null;
   return (
     <CommandShortcut className="flex min-w-0 shrink items-center gap-3 tracking-normal">
-      <span className="flex min-w-0 items-center gap-1.5">
-        <ProjectIcon project={project} size="sm" />
-        <Marked
-          className="min-w-0 truncate"
-          text={project.name}
-          indices={projectIndices}
-        />
-      </span>
+      {project && (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <ProjectIcon project={project} size="sm" />
+          <Marked
+            className="min-w-0 truncate"
+            text={project.name}
+            indices={projectIndices}
+          />
+        </span>
+      )}
       {/* A shown tag is the explicit label, the same text the search field
           holds, so the match marks still line up. */}
       {tag && <Marked text={tag} indices={environmentIndices} />}

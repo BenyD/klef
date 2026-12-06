@@ -8,11 +8,11 @@ import {
 import { flushSync } from "react-dom";
 import {
   ChevronLeft,
+  ChevronRight,
   Code,
   Copy,
   Download,
   Eraser,
-  GitCompare,
   History,
   Import,
   PanelRight,
@@ -601,83 +601,70 @@ export function FilePane({
     </>
   );
 
-  // A timeline, newest on top: filled dot = current, connecting rail matches
-  // the onboarding stepper language.
+  // Newest first, grouped by day. A row is one target: it opens that
+  // version beside the current one, where it can be loaded. No per-row
+  // buttons, so the list reads as a list of moments, not a toolbar.
   const historyList = !history ? (
     <HistorySkeleton />
   ) : history.length === 0 ? (
     <Empty>
       <EmptyHeader>
         <EmptyTitle>No versions yet</EmptyTitle>
-        <EmptyDescription>Saved versions will appear here.</EmptyDescription>
+        <EmptyDescription>Each save adds one here.</EmptyDescription>
       </EmptyHeader>
     </Empty>
   ) : (
-    <ol className="flex flex-col">
-      {history.map((v, i) => {
-        const last = i === history.length - 1;
-        const created = new Date(v.createdAt);
-        return (
-          <li key={v.id} className="flex gap-3">
-            <div className="flex flex-col items-center">
-              <span
-                className={cn(
-                  "mt-1.5 size-2.5 shrink-0 rounded-full border-2",
-                  v.isCurrent
-                    ? "border-primary bg-primary"
-                    : "border-border bg-background",
-                )}
-                aria-hidden="true"
-              />
-              {!last && <span className="bg-border my-1 w-px flex-1" />}
-            </div>
-            <div
-              className={cn(
-                "flex min-w-0 flex-1 items-center gap-3",
-                !last && "pb-4",
-              )}
-            >
-              <div className="flex min-w-0 flex-col">
-                <span className="flex items-center gap-2 text-sm font-medium">
-                  <time dateTime={created.toISOString()}>
-                    {relativeTime(created)}
+    <div className="flex flex-col gap-4">
+      {groupByDay(history).map(({ day, versions }) => (
+        <section key={day} className="flex flex-col gap-0.5">
+          <h3 className="text-muted-foreground px-2 pb-1 text-xs font-medium">
+            {day}
+          </h3>
+          <ul className="flex flex-col gap-0.5">
+            {versions.map((v) => {
+              const created = new Date(v.createdAt);
+              const when = (
+                <>
+                  <time
+                    dateTime={created.toISOString()}
+                    title={absoluteTime(created)}
+                    className="tabular-nums"
+                  >
+                    {timeOfDay(created)}
                   </time>
-                  {v.isCurrent && (
-                    <Badge variant="outline">Current</Badge>
+                  <span className="text-muted-foreground truncate text-xs">
+                    {relativeTime(created)}
+                  </span>
+                </>
+              );
+              return (
+                <li key={v.id}>
+                  {v.isCurrent ? (
+                    <div className="flex h-9 items-center gap-2.5 rounded-md px-2 text-sm">
+                      <span className="bg-primary size-2 shrink-0 rounded-full" aria-hidden="true" />
+                      {when}
+                      <span className="text-primary ml-auto shrink-0 text-xs font-medium">
+                        Current
+                      </span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void openCompare(v)}
+                      className="hover:bg-muted focus-ring group/version flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm transition-interactive"
+                    >
+                      <span className="border-border size-2 shrink-0 rounded-full border-2" aria-hidden="true" />
+                      {when}
+                      <ChevronRight className="text-muted-foreground group-hover/version:text-foreground ml-auto size-4 shrink-0" />
+                    </button>
                   )}
-                </span>
-                <time
-                  dateTime={created.toISOString()}
-                  className="text-muted-foreground text-xs"
-                >
-                  {absoluteTime(created)}
-                </time>
-              </div>
-              {!v.isCurrent && (
-                <div className="ml-auto flex shrink-0 gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void openCompare(v)}
-                  >
-                    <GitCompare />
-                    Compare
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => requestLoadVersion(v.id)}
-                  >
-                    <Import />
-                    Load
-                  </Button>
-                </div>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 
   // Read-only diff of an older version against the current saved version,
@@ -746,14 +733,10 @@ export function FilePane({
   );
 
   const compareFooter = compare && (
-    <div className="flex justify-end gap-2 border-t p-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => requestLoadVersion(compare.id)}
-      >
+    <div className="flex justify-end border-t p-2">
+      <Button size="sm" onClick={() => requestLoadVersion(compare.id)}>
         <Import />
-        Load into editor
+        Load this version
       </Button>
     </div>
   );
@@ -846,12 +829,6 @@ export function FilePane({
               <PanelRight className="text-muted-foreground size-3.5" />
             </Button>
           )}
-          {/* History is the one action used often enough to keep a label in
-              the bar; the rest live in one menu, each with its name. */}
-          <Button variant="ghost" size="sm" onClick={openHistory} disabled={loading} className="text-muted-foreground">
-            <History />
-            History
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -893,6 +870,18 @@ export function FilePane({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+          {/* History is the one action used often enough to keep a label in
+              the bar; the rest live in the menu beside it. */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={openHistory}
+            disabled={loading}
+            aria-expanded={activePanel === "history"}
+          >
+            <History />
+            History
+          </Button>
           <Tooltip>
             <TooltipTrigger
               render={
@@ -1068,13 +1057,15 @@ export function FilePane({
                           ? "Review changes"
                           : "Version history"}
                       </span>
-                      {activePanel === "review" ? (
-                        diffStatsLine
-                      ) : (
-                        <span className="text-muted-foreground truncate font-mono text-xs">
-                          {file.name}
-                        </span>
-                      )}
+                      {activePanel === "review"
+                        ? diffStatsLine
+                        : history &&
+                          history.length > 0 && (
+                            <span className="text-muted-foreground text-xs tabular-nums">
+                              {history.length}{" "}
+                              {history.length === 1 ? "version" : "versions"}
+                            </span>
+                          )}
                     </>
                   )}
                   <Button
@@ -1096,7 +1087,7 @@ export function FilePane({
                 <div
                   className={cn(
                     "min-h-0 flex-1 overflow-y-auto",
-                    activePanel === "history" && !compare && "p-3",
+                    activePanel === "history" && !compare && "p-2",
                   )}
                 >
                   {activePanel === "review" ? (
@@ -1425,27 +1416,52 @@ function SaveShortcutKeys() {
   );
 }
 
-/** The history timeline's rows: rail dot, a 20px and a 16px line, pb-4 apart. */
+/** The history list's shape: a day label over three rows. */
 function HistorySkeleton() {
   return (
-    <ol className="flex flex-col" aria-busy="true">
+    <div className="flex flex-col gap-0.5" aria-busy="true">
       <LoadingStatus>Loading versions</LoadingStatus>
+      <span className="px-2 pb-1 text-xs">
+        <SkeletonText className="w-16" />
+      </span>
       {[0, 1, 2].map((i) => (
-        <li key={i} className="flex gap-3">
-          <div className="flex flex-col items-center">
-            <Skeleton className="mt-1.5 size-2.5 shrink-0 rounded-full" />
-            {i < 2 && <span className="bg-border my-1 w-px flex-1" />}
-          </div>
-          <div className={cn("flex min-w-0 flex-1 flex-col", i < 2 && "pb-4")}>
-            <span className="text-sm">
-              <SkeletonText className="w-24" />
-            </span>
-            <span className="text-xs">
-              <SkeletonText className="w-36" />
-            </span>
-          </div>
-        </li>
+        <div key={i} className="flex h-9 items-center gap-2.5 px-2">
+          <Skeleton className="size-2 shrink-0 rounded-full" />
+          <SkeletonText className="w-14 text-sm" />
+          <SkeletonText className="w-20 text-xs" />
+        </div>
       ))}
-    </ol>
+    </div>
   );
+}
+
+/** "2:32 PM", in the reader's locale. */
+function timeOfDay(date: Date): string {
+  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+/** "Today", "Yesterday", else a short date; the year only when it differs. */
+function dayLabel(date: Date, now = new Date()): string {
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((start(now) - start(date)) / 86_400_000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return date.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+}
+
+/** Versions (newest first) in runs that share a day label. */
+function groupByDay(versions: VersionSummary[]) {
+  const groups: { day: string; versions: VersionSummary[] }[] = [];
+  for (const v of versions) {
+    const day = dayLabel(new Date(v.createdAt));
+    const last = groups.at(-1);
+    if (last?.day === day) last.versions.push(v);
+    else groups.push({ day, versions: [v] });
+  }
+  return groups;
 }
