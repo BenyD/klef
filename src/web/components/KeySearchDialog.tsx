@@ -306,7 +306,11 @@ export function KeySearchDialog({
                 only appears when the key lives in more than one project, so
                 a one-project vault never repeats the project on every row. */}
             <CommandGroup className="p-1">
-              {results.map(({ group, highlight }) => {
+              {/* Keys missing from a file first: that is usually why you
+                  opened this. Order within each half is kept. */}
+              {[...results]
+                .sort((a, b) => Number(b.group.gaps > 0) - Number(a.group.gaps > 0))
+                .map(({ group, highlight }) => {
                 const many = group.projects.length > 1;
                 const first = group.projects[0];
                 const open = first?.present[0] ?? first?.missing[0];
@@ -342,7 +346,7 @@ export function KeySearchDialog({
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       {group.projects.map((p) => (
-                        <span key={p.projectId} className="flex min-w-0 flex-wrap items-center gap-1">
+                        <span key={p.projectId} className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5">
                           {(many || showWorkspace) && (
                             <span className="text-muted-foreground mr-1 truncate text-xs">
                               {p.project}
@@ -435,10 +439,10 @@ function FileChip({
         onOpen(file.fileId);
       }}
       className={cn(
-        "hover:bg-muted inline-flex h-5 items-center gap-1.5 rounded-[5px] border px-1.5 font-mono text-xs transition-interactive",
-        missing
-          ? "text-warning border-dashed border-current/40"
-          : "text-muted-foreground hover:text-foreground",
+        // Plain text, not a boxed chip: the files read as a quiet list
+        // and only a missing one stands out.
+        "inline-flex items-center gap-1.5 font-mono text-xs transition-interactive hover:underline underline-offset-2 not-last:after:text-muted-foreground/60 not-last:after:content-['·'] not-last:after:ml-1",
+        missing ? "text-warning" : "text-muted-foreground hover:text-foreground",
       )}
     >
       {file.fileName}
