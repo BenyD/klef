@@ -44,7 +44,7 @@ export function Why() {
                 Klef is free and{" "}
                 <a
                   href="https://github.com/BenyD/klef"
-                  data-attr="github"
+                 
                   target="_blank"
                   rel="noreferrer"
                 >

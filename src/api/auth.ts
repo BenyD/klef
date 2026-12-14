@@ -6,7 +6,6 @@ import { assertCanCreateAccount } from "./self-host-accounts.ts";
 import { lastUnlockMethodRefusal } from "./unlock-methods.ts";
 import { prepareAccountDeletion } from "./team-access.ts";
 import { sendWelcome } from "./account-mail.ts";
-import { trackMilestone } from "./telemetry.ts";
 
 /**
  * Inputs that differ between the runtime (Cloudflare D1) and offline schema
@@ -171,9 +170,7 @@ export function createAuth(env: Env) {
         clientSecret: env.GITHUB_CLIENT_SECRET,
       },
       beforeCreateUser: (user) => assertCanCreateAccount(env, user.email),
-      afterCreateUser: async (user) => {
-        await Promise.all([sendWelcome(env, user), trackMilestone(env, { event: "account_created" })]);
-      },
+      afterCreateUser: (user) => sendWelcome(env, user),
       beforeDeletePasskey: (userId, passkeyId) => lastUnlockMethodRefusal(env.DB, userId, passkeyId),
       beforeDeleteUser: async (userId) => {
         const refusal = await prepareAccountDeletion(env.DB, userId);

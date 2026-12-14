@@ -16,7 +16,7 @@ export interface BuiltConfig {
  * in dist/ (paths are relative to it). Built from the build's own config, so
  * the Worker runs exactly as it does on klef.sh, minus what is klef.sh's
  * alone: its domain, its database and its rate limits.
- * KLEF_SELF_HOSTED makes it an invite-only server with no telemetry
+ * KLEF_SELF_HOSTED makes it an invite-only server
  * (src/api/self-hosted.ts).
  */
 export function selfHostConfig(built: BuiltConfig, opts: { name: string; databaseId: string }): object {

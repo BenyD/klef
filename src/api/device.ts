@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { requestCtx, sendMailLater } from "./mail.ts";
 import { newDeviceMail } from "./account-mail.ts";
-import { trackLater } from "./telemetry.ts";
 import type { AuthVariables } from "./middleware.ts";
 import { generateToken, hashToken, tokenDisplayPrefix } from "./access-token.ts";
 import {
@@ -322,7 +321,6 @@ device.post("/approve", async (c) => {
   await sendMailLater(requestCtx(c), c.env, [
     newDeviceMail(c.env, { email: c.get("user").email, deviceName: tokenNameForLogin(row.label), unlocked: vaultKeySealed !== null, at: new Date(now) }),
   ]);
-  trackLater(c, { event: "cli_signed_in", unlocked: vaultKeySealed !== null });
 
   return c.json({ ok: true });
 });

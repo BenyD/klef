@@ -27,7 +27,6 @@ import {
   type FileRow,
   type TeamRole,
 } from "./team-access.ts";
-import { trackLater } from "./telemetry.ts";
 
 // Workspaces / projects / env files (plaintext names). Auth is applied where
 // these are mounted (index.ts), so the module stays unit-testable with a stub
@@ -821,17 +820,6 @@ structure.post("/files/:id/versions", async (c) => {
     }
     return c.json({ ok: false, error: "The key changed; fetch it again", code: "key_rotated" }, 409);
   }
-
-  // A token is the CLI (or the MCP server); a browser session is the web app.
-  const versions = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM env_versions WHERE env_file_id = ?")
-    .bind(file.id)
-    .first<{ n: number }>();
-  trackLater(c, {
-    event: "file_saved",
-    client: c.get("tokenId") ? "cli" : "web",
-    first_version: (versions?.n ?? 0) <= 1,
-    team: file.team_key_gen != null,
-  });
 
   return c.json({ id, createdAt }, 201);
 });

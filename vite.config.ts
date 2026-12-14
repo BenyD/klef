@@ -57,14 +57,4 @@ export default defineConfig({
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "./src/web") },
   },
-  environments: {
-    // Source maps for the browser bundle only when the deploy asks
-    // (KLEF_SOURCEMAPS=1): it uploads them to PostHog for readable stack
-    // traces and deletes them before the assets go live. Hidden, so no
-    // chunk points at a map. Any other build (CI, pnpm self-host) has
-    // none to leak.
-    client: {
-      build: { sourcemap: process.env.KLEF_SOURCEMAPS === "1" ? "hidden" : false },
-    },
-  },
 });

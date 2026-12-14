@@ -5,8 +5,7 @@ import { Check, Copy } from "lucide-react";
 // Styled by .m-cmd-copy in marketing.css.
 
 /** A copy glyph that turns into a check for two seconds once the copy lands. */
-/** `attr` tags the button for analytics (PostHog autocapture reads data-attr). */
-export function CopyButton({ text, label, attr }: { text: string; label: string; attr?: string }) {
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
@@ -25,7 +24,6 @@ export function CopyButton({ text, label, attr }: { text: string; label: string;
       onClick={() => void copy()}
       aria-label={copied ? "Copied" : label}
       data-copied={copied || undefined}
-      data-attr={attr}
     >
       <span key={copied ? "check" : "copy"} className="m-copy-glyph">
         {copied ? <Check /> : <Copy />}

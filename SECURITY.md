@@ -348,7 +348,7 @@ A send is one value, a note or a file, for someone who may have no account.
   64 MiB and 10 passes).
 - Sends are created in the browser only. An access token cannot create or list
   them, so a coding agent cannot mint a link to a value it could then open.
-- The page that opens a send loads no analytics.
+- Klef has no analytics, so nothing else sees the page that opens a send.
 
 ## Handling rules the code follows
 

@@ -16,12 +16,9 @@ export function CopyPromptButton({
   prompt,
   className,
   children,
-  attr,
 }: {
   prompt: AgentPrompt;
   className?: string;
-  /** Tags the button for analytics (PostHog autocapture reads data-attr). */
-  attr?: string;
   children?: ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
@@ -46,7 +43,6 @@ export function CopyPromptButton({
       type="button"
       onClick={() => void copy()}
       className={className}
-      data-attr={attr}
       aria-label={copied ? "Copied" : `Copy the ${prompt.label} prompt`}
       data-copied={copied || undefined}
     >
@@ -73,16 +69,14 @@ const AGENT_MARKS: { icon: SimpleIcon; label: string; own?: boolean }[] = [
  */
 export function OnboardAgentPill() {
   return (
-    <AgentPill prompt={DEFAULT_PROMPT} attr="copy-agent-prompt">
-      Onboard your agent
-    </AgentPill>
+    <AgentPill prompt={DEFAULT_PROMPT}>Onboard your agent</AgentPill>
   );
 }
 
 /** The agent marks and a label on a pill that copies `prompt`: the landing hero's. */
-export function AgentPill({ prompt, attr, children }: { prompt: AgentPrompt; attr: string; children: ReactNode }) {
+export function AgentPill({ prompt, children }: { prompt: AgentPrompt; children: ReactNode }) {
   return (
-    <CopyPromptButton prompt={prompt} className="m-agent-pill" attr={attr}>
+    <CopyPromptButton prompt={prompt} className="m-agent-pill">
       <span className="m-agent-marks" aria-hidden="true">
         {AGENT_MARKS.map((m) => (
           <span key={m.label} className="m-agent-mark" style={m.own ? { color: `#${m.icon.hex}` } : undefined}>

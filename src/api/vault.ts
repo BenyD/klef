@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import type { AuthVariables } from "./middleware.ts";
 import type { VaultKeyMaterial, WrappedKey } from "../shared/types.ts";
 import type { VaultPasskeyWrap } from "../shared/api-types.ts";
-import { trackLater } from "./telemetry.ts";
 import { lastUnlockMethodRefusal } from "./unlock-methods.ts";
 
 // These routes assume a session is already established and `user` is set — the
@@ -239,7 +238,6 @@ vault.post("/", async (c) => {
   }
 
   await c.env.DB.batch(statements);
-  trackLater(c, { event: "vault_created" });
 
   return c.json({ ok: true }, 201);
 });
