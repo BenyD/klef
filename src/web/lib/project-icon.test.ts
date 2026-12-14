@@ -3,11 +3,11 @@ import { nameFromLink, resolveIconUrl, settleIcon } from "./project-icon.ts";
 
 describe("resolveIconUrl", () => {
   it("derives a favicon URL from a site URL or bare domain", () => {
-    expect(resolveIconUrl("https://dineeasy.app")).toBe(
-      "https://dineeasy.app/favicon.ico",
+    expect(resolveIconUrl("https://acme.app")).toBe(
+      "https://acme.app/favicon.ico",
     );
-    expect(resolveIconUrl("dineeasy.app/pricing?x=1")).toBe(
-      "https://dineeasy.app/favicon.ico",
+    expect(resolveIconUrl("acme.app/pricing?x=1")).toBe(
+      "https://acme.app/favicon.ico",
     );
   });
 
@@ -30,8 +30,8 @@ describe("resolveIconUrl", () => {
   });
 
   it("upgrades http to https", () => {
-    expect(resolveIconUrl("http://dineeasy.app")).toBe(
-      "https://dineeasy.app/favicon.ico",
+    expect(resolveIconUrl("http://acme.app")).toBe(
+      "https://acme.app/favicon.ico",
     );
   });
 
@@ -100,7 +100,7 @@ describe("nameFromLink", () => {
 
   it("takes a site's own name, skipping www and the TLD", () => {
     expect(nameFromLink("https://www.lensdrop.app/pricing")).toBe("lensdrop");
-    expect(nameFromLink("app.dineeasy.de")).toBe("dineeasy");
+    expect(nameFromLink("app.acme.de")).toBe("acme");
   });
 
   it("takes the subdomain on hosting platforms", () => {

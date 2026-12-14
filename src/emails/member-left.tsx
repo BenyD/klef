@@ -47,10 +47,10 @@ export default function MemberLeft(p: MemberLeftProps) {
 
 MemberLeft.PreviewProps = {
   memberName: "Ada Lovelace",
-  teamName: "Maxapp",
+  teamName: "Acme",
   how: "left",
   couldRead: "12 values in 2 development files",
   rotated: false,
-  teamUrl: "https://klef.sh/maxapp",
+  teamUrl: "https://klef.sh/acme",
   origin: "https://klef.sh",
 } satisfies MemberLeftProps;
