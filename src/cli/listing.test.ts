@@ -14,13 +14,13 @@ const TREE: VaultTree = {
   workspaces: [
     {
       id: "w1",
-      name: "Maxapp GmbH",
+      name: "Acme GmbH",
       icon: null,
       createdAt: "2026-01-01",
       projects: [
         {
           id: "p1",
-          name: "Ewig",
+          name: "Storefront",
           framework: null,
           icon: null,
           createdAt: "2026-01-01",
@@ -57,8 +57,8 @@ const EMPTY: VaultTree = { workspaces: [] };
 describe("listFiles", () => {
   it("flattens every file in tree order", () => {
     expect(listFiles(TREE).map((e) => `${e.project}/${e.file}`)).toEqual([
-      "Ewig/.env.local",
-      "Ewig/.env.production",
+      "Storefront/.env.local",
+      "Storefront/.env.production",
       "klef/.dev.vars",
     ]);
   });
@@ -80,7 +80,7 @@ describe("listFiles", () => {
 
 describe("linkArgs", () => {
   it("produces a pasteable argument list", () => {
-    expect(linkArgs(listFiles(TREE)[0]!)).toBe("'Maxapp GmbH' Ewig .env.local");
+    expect(linkArgs(listFiles(TREE)[0]!)).toBe("'Acme GmbH' Storefront .env.local");
   });
 });
 
@@ -89,8 +89,8 @@ describe("listingJson", () => {
     const json = listingJson(TREE);
     expect(json.files).toHaveLength(3);
     expect(json.files[0]).toEqual({
-      workspace: "Maxapp GmbH",
-      project: "Ewig",
+      workspace: "Acme GmbH",
+      project: "Storefront",
       file: ".env.local",
       environment: "development",
       hasVersion: true,
@@ -105,7 +105,7 @@ describe("formatListing", () => {
 
   it("groups files under workspace / project", () => {
     const out = render(TREE);
-    expect(out).toContain("  Maxapp GmbH / Ewig");
+    expect(out).toContain("  Acme GmbH / Storefront");
     expect(out).toContain("  Personal / klef");
   });
 
@@ -179,13 +179,13 @@ describe("formatListing", () => {
         },
         {
           id: "w2",
-          name: "Maxapp GmbH",
+          name: "Acme GmbH",
           icon: null,
           createdAt: "2026-01-01",
           projects: [
             {
               id: "p2",
-              name: "Ewig",
+              name: "Storefront",
               framework: null,
               icon: null,
               createdAt: "2026-01-01",
@@ -195,7 +195,7 @@ describe("formatListing", () => {
         },
       ],
     };
-    expect(render(mixed)).toContain("klef link 'Maxapp GmbH' Ewig .env.local");
+    expect(render(mixed)).toContain("klef link 'Acme GmbH' Storefront .env.local");
   });
 
   it("still quotes correctly when every candidate needs it", () => {
@@ -247,7 +247,7 @@ describe("formatListing", () => {
   });
 
   it("takes the first pullable entry when none needs an escape", () => {
-    expect(render(TREE)).toContain("klef link 'Maxapp GmbH' Ewig .env.local");
+    expect(render(TREE)).toContain("klef link 'Acme GmbH' Storefront .env.local");
   });
 
   it("points at the machine-readable form", () => {
