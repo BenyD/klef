@@ -37,9 +37,9 @@ export default function MemberJoined(p: MemberJoinedProps) {
 
 MemberJoined.PreviewProps = {
   memberName: "Ada Lovelace",
-  memberEmail: "ada@maxapp.dev",
-  teamName: "Maxapp",
+  memberEmail: "ada@acme.dev",
+  teamName: "Acme",
   access: "Developer",
-  teamUrl: "https://klef.sh/maxapp",
+  teamUrl: "https://klef.sh/acme",
   origin: "https://klef.sh",
 } satisfies MemberJoinedProps;

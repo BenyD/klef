@@ -30,8 +30,8 @@ export default function AccessGiven(p: AccessGivenProps) {
 
 AccessGiven.PreviewProps = {
   adminName: "Beny Dishon",
-  teamName: "Maxapp",
+  teamName: "Acme",
   environments: ["development", "staging"],
-  teamUrl: "https://klef.sh/maxapp",
+  teamUrl: "https://klef.sh/acme",
   origin: "https://klef.sh",
 } satisfies AccessGivenProps;

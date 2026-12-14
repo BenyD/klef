@@ -30,7 +30,7 @@ describe("shellQuote", () => {
 describe("hasAwkwardQuoting", () => {
   it("flags only names that need the escape", () => {
     expect(hasAwkwardQuoting("Beny's Team")).toBe(true);
-    expect(hasAwkwardQuoting("Maxapp GmbH")).toBe(false);
-    expect(hasAwkwardQuoting("Ewig")).toBe(false);
+    expect(hasAwkwardQuoting("Acme GmbH")).toBe(false);
+    expect(hasAwkwardQuoting("Storefront")).toBe(false);
   });
 });

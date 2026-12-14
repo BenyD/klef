@@ -37,7 +37,7 @@ export default function TeamInvite(p: TeamInviteProps) {
 
 TeamInvite.PreviewProps = {
   inviterName: "Beny Dishon",
-  teamName: "Maxapp",
+  teamName: "Acme",
   access: "Developer",
   accessDetail: "Edits every environment except production",
   inviteUrl: "https://klef.sh/invite/C4_wj-9OTqYo2mGI1ULKqn9URXeNJr",
