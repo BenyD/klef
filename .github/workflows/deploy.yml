@@ -9,11 +9,6 @@ name: Deploy
 # The token needs Account: Workers Scripts: Edit and D1: Edit, and Zone:
 # Workers Routes: Edit on klef.sh. Without the last, the Worker uploads and
 # goes live but the step fails when wrangler syncs the klef.sh routes.
-#
-# Readable stack traces in PostHog error tracking: add the secret
-# POSTHOG_CLI_API_KEY, a personal API key with the error tracking write and
-# organization read scopes. Without it the deploy still runs, and the source
-# maps are deleted unused.
 on:
   workflow_run:
     workflows: [CI]
@@ -50,9 +45,6 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
-      POSTHOG_CLI_PROJECT_ID: "333552"
-      POSTHOG_CLI_HOST: https://eu.posthog.com
     steps:
       # The exact commit CI checked, not whatever main is by the time this runs.
       - uses: actions/checkout@v7
@@ -81,35 +73,8 @@ jobs:
 
       # The same build CI ran: app, prerendered marketing pages, docs. CI
       # typechecked this exact commit before this could run.
-      # KLEF_SOURCEMAPS: hidden source maps for the browser bundle
-      # (vite.config.ts), for the next step.
       - name: Build
         run: pnpm build:app
-        env:
-          KLEF_SOURCEMAPS: "1"
-
-      # Tags each chunk with an id PostHog matches errors on, then uploads
-      # the maps and deletes them. The CLI's npm package fetches its binary
-      # in a postinstall script, which pnpm's policy here refuses, so it runs
-      # through npx, pinned.
-      - name: Upload source maps to PostHog
-        if: env.POSTHOG_CLI_API_KEY != ''
-        env:
-          RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
-        run: |
-          npx -y @posthog/cli@0.19.0 sourcemap inject --directory dist/client/assets --release-name klef-web --release-version "$RELEASE"
-          npx -y @posthog/cli@0.19.0 sourcemap upload --directory dist/client/assets --release-name klef-web --release-version "$RELEASE" --delete-after
-
-      # Never served: the source is on GitHub, and maps only bloat the deploy. Whatever the step above left
-      # (or all of them, without the key) goes, and the deploy stops if any
-      # map is still there.
-      - name: Remove source maps from the assets
-        run: |
-          find dist/client -name '*.map' -delete
-          if [ -n "$(find dist/client -name '*.map' -print -quit)" ]; then
-            echo "Source maps are still in dist/client" >&2
-            exit 1
-          fi
 
       # Before the Worker: new code may need a table the old schema lacks.
       # For the few seconds until the new Worker is live, the old one runs

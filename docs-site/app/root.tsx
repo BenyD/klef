@@ -1,10 +1,6 @@
-import { useEffect, useRef } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from "react-router";
+import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { RootProvider } from "fumadocs-ui/provider/react-router";
 import SearchDialog from "@/components/search";
-// The app's own telemetry module, so the docs pass through the same privacy
-// filter as every other page. It loads PostHog on klef.sh only.
-import { startTelemetry, trackPage } from "../../src/web/lib/telemetry.ts";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -31,13 +27,5 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const { pathname } = useLocation();
-  const loaded = useRef(false);
-  useEffect(() => {
-    // startTelemetry sends the first page view itself; each later route sends its own.
-    if (loaded.current) return trackPage(pathname);
-    loaded.current = true;
-    void startTelemetry();
-  }, [pathname]);
   return <Outlet />;
 }

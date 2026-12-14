@@ -4,11 +4,10 @@ import { KlefMark } from "./KlefMark.tsx";
 import { CanvasField } from "./PixelField.tsx";
 import { Button } from "./ui/button.tsx";
 import { PageTitle } from "./ui/page-title.tsx";
-import { reportError } from "../lib/telemetry.ts";
 
 interface ErrorBoundaryState {
   error: Error | null;
-  /** Correlation id shown to the user and attached to telemetry. */
+  /** Correlation id shown to the user and logged to the console. */
   digest: string | null;
   /** React component stack of the crash; rendered on screen in dev only. */
   componentStack: string | null;
@@ -34,11 +33,8 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // Boundary-caught errors never reach window.onerror, so the error
-    // tracker is called from here. The digest correlates what the user sees
-    // with the captured event.
+    // The digest correlates what the user sees with the console line.
     const digest = crypto.randomUUID().slice(0, 8);
-    reportError(error, { digest });
     this.setState({ digest, componentStack: info.componentStack ?? null });
     console.error(`[${digest}]`, error, info.componentStack ?? "");
   }

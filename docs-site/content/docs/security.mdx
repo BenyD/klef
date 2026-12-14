@@ -90,7 +90,7 @@ A token also cannot mint or revoke tokens, approve a CLI sign-in, rewrite vault 
 - Encryption keys exist only on the client during an unlocked session: in memory, and in IndexedDB as a non-extractable key until auto-lock.
 - No key material, passphrase or plaintext is ever sent to the server or logged.
 - Locking clears keys from memory, in the browser and in the CLI's unlock agent; in the CLI it also forgets the key kept in the keychain.
-- The web app loads no third-party scripts. Its anonymous analytics (PostHog) is bundled in, records nothing inside the vault, and never loads on a page that opens a sent secret; see the [privacy policy](https://klef.sh/privacy).
+- The web app loads no third-party scripts and has no analytics; see the [privacy policy](https://klef.sh/privacy).
 
 ## Can I trust the client code?
 

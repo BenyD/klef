@@ -39,7 +39,7 @@ Key facts:
   checkout on a new machine; `audit` compares key names on Vercel, GitHub and
   Cloudflare with local files, read-only. No command prints a secret value,
   and the passphrase is read only from the terminal.
-- No ads or third-party scripts. Anonymous analytics and error tracking (PostHog), never inside the vault.
+- No ads, analytics or third-party scripts.
 - Runs on Cloudflare Workers with D1. Self-hosting is free: clone the
   repository and deploy it to your own Cloudflare account.
 - Built by Beny Dishon K (https://beny.one).

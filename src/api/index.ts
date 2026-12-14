@@ -13,8 +13,6 @@ import { moves } from "./moves.ts";
 import { openSend, sends } from "./sends.ts";
 
 import { HTTPException } from "hono/http-exception";
-import { reportServerError } from "./telemetry.ts";
-import { relay, RELAY_PREFIX } from "./relay.ts";
 
 const app = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -156,9 +154,6 @@ app.get("/s/:id", async (c) => {
 app.use("/api/icon", requireAuth);
 app.route("/api/icon", icon);
 
-// The web app's analytics, relayed to PostHog from klef.sh only (relay.ts).
-app.route(RELAY_PREFIX, relay);
-
 // Any other /api path we haven't defined.
 app.all("/api/*", (c) => c.json({ ok: false, error: "Not found" }, 404));
 
@@ -184,17 +179,11 @@ app.on(["GET", "HEAD"], "/", async (c) => {
 
 // The Worker: requests go to the app. `request` stays for tests, which call
 // the app directly.
-// Unhandled errors: logged as before (Workers observability), and reported
-// to PostHog from klef.sh (telemetry.ts). The response is Hono's own.
+// Unhandled errors are logged (Workers observability). The response is
+// Hono's own.
 app.onError((err, c) => {
   if (err instanceof HTTPException) return err.getResponse();
   console.error(err);
-  const report = reportServerError(c.env, c.req.url, err, c.req.routePath, c.req.method);
-  try {
-    c.executionCtx.waitUntil(report);
-  } catch {
-    // No execution context (tests): the report still runs, unawaited.
-  }
   return c.text("Internal Server Error", 500);
 });
 

@@ -64,7 +64,7 @@ function Hero() {
         <div className="m-hero-copy">
           <a
             href="https://github.com/BenyD/klef"
-            data-attr="github"
+           
             target="_blank"
             rel="noreferrer"
             className="m-label m-eyebrow m-beat"
@@ -84,7 +84,7 @@ function Hero() {
             coding agents can sync without seeing a secret.
           </p>
           <div className="m-actions-row m-beat">
-            <Link to="/auth" data-attr="cta-get-started" className="m-btn m-btn-ink">
+            <Link to="/auth" className="m-btn m-btn-ink">
               Get started free
               <ArrowRight className="m-arrow" />
             </Link>
@@ -537,7 +537,7 @@ function Agents() {
                   <p>The Klef skill in every project, and /klef:setup to link a repo.</p>
                   <span className="m-plugin-cmd">
                     <code>{CLAUDE_PLUGIN_INSTALL}</code>
-                    <CopyButton text={CLAUDE_PLUGIN_INSTALL} label="Copy the Claude Code install command" attr="copy-claude-plugin" />
+                    <CopyButton text={CLAUDE_PLUGIN_INSTALL} label="Copy the Claude Code install command" />
                   </span>
                 </div>
               </div>
@@ -573,7 +573,7 @@ function ManualSetup() {
       or set up manually
       <span className="m-manual-cmd">
         <code>{SETUP}</code>
-        <CopyButton text={SETUP} label="Copy the setup command" attr="copy-setup" />
+        <CopyButton text={SETUP} label="Copy the setup command" />
       </span>
     </span>
   );
@@ -615,7 +615,7 @@ function Showcase() {
               version.
             </p>
           </div>
-          <Link to="/auth" data-attr="cta-get-started" className="m-btn m-btn-soft">
+          <Link to="/auth" className="m-btn m-btn-soft">
             <LayoutGrid />
             Open the app
           </Link>

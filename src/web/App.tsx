@@ -12,7 +12,6 @@ import { AppShellSkeleton } from "./components/AppShellSkeleton.tsx";
 import { NotFound } from "./components/NotFound.tsx";
 import { TooltipProvider } from "./components/ui/tooltip.tsx";
 import { Toaster } from "./components/ui/sonner.tsx";
-import { trackPage } from "./lib/telemetry.ts";
 
 // Each page is its own chunk, so the landing page doesn't download the vault
 // and /app doesn't download the marketing site. main.tsx preloads the current
@@ -176,17 +175,9 @@ function RouteFallback() {
   return <AppShellSkeleton />;
 }
 
-/** A page view per route, and replay on public pages only (lib/telemetry.ts). */
-function TrackPage() {
-  const { pathname } = useLocation();
-  useEffect(() => trackPage(pathname), [pathname]);
-  return null;
-}
-
 export function App() {
   return (
     <TooltipProvider delay={200}>
-      <TrackPage />
       <RouteTitle />
       <OwnColorScheme />
       <ThemeFavicon />

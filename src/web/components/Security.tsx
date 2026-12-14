@@ -306,7 +306,7 @@ const sections: DocSection[] = [
           encryption the web app runs is the{" "}
           <a
             href="https://github.com/BenyD/klef"
-            data-attr="github"
+           
             target="_blank"
             rel="noreferrer"
           >
@@ -340,7 +340,7 @@ export function Security() {
       sections={sections}
     >
       <div className="marketing-page-cta">
-        <Link to="/auth" data-attr="cta-get-started" className="m-btn m-btn-ink">
+        <Link to="/auth" className="m-btn m-btn-ink">
           Get started free
         </Link>
         <a
