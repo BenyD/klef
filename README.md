@@ -127,7 +127,7 @@ pnpm self-host
 `pnpm self-host` builds the app, creates the D1 database, applies the
 migrations, deploys, and prints the `wrangler secret put` commands for you to
 run (it never reads a secret itself). Run it again to update. A self-hosted
-server has teams and no limits, sends no analytics, and is invite-only: the
+server has teams and no limits, and is invite-only: the
 first account is yours, and `KLEF_SIGNUP_DOMAINS` or `KLEF_SIGNUP=open` loosen
 that. Point the CLI at it with `KLEF_API_URL`.
 

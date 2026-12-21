@@ -63,28 +63,6 @@ const sections: DocSection[] = [
           a hash of each token with its name, when it was created and when it
           was last used. The token itself is shown once and never stored.
         </li>
-        <li>
-          <strong>Usage and errors.</strong> On klef.sh, the browser sends
-          PostHog anonymous page views and any errors the app hits. On the
-          public pages (the home page, security, the docs and the like), it
-          also sends clicks, scrolling, how fast the page loaded and a session
-          recording, with what you type in forms masked. Inside the app, nothing but page views and
-          errors is sent, and every app address is reduced to the same{" "}
-          <code>/:app</code>, so no workspace, project or file name leaves
-          your browser. Pages that open a sent secret send nothing at all.
-          Error messages are scrubbed of anything shaped like a key before
-          they are sent. None of it is tied to your account, and nothing is
-          stored on your device for it: no cookie, no local storage.
-        </li>
-        <li>
-          <strong>Milestone counts.</strong> The klef.sh server tells PostHog
-          when an account or vault is created, a file version is saved (and
-          whether from the web app or the CLI), or the CLI is signed in. Each
-          count carries only that, under a fresh random id: no
-          account id, email, or workspace, project or file name, so no two
-          counts can be linked to each other or to you. The CLI itself still
-          sends nothing.
-        </li>
       </ul>
     ),
   },
@@ -95,12 +73,8 @@ const sections: DocSection[] = [
       <p>
         To run the service you signed up for: signing you in, syncing and
         sharing your files, delivering the links you send, and showing your
-        vault.
-        The anonymous usage and error data is there to find and fix bugs, to
-        see which pages help people understand Klef, and to count how many
-        people get as far as actually using it. That is the whole
-        list. Klef has no advertising or profiling, so there is no other use
-        to describe.
+        vault. That is the whole list. Klef has no advertising, analytics or
+        profiling, so there is no other use to describe.
       </p>
     ),
   },
@@ -109,13 +83,11 @@ const sections: DocSection[] = [
     heading: "What Klef does not do",
     body: (
       <ul>
-        <li>No ads, no profiles, and no analytics tied to who you are.</li>
         <li>
-          No third-party scripts or CDN fonts; assets are self-hosted. The
-          analytics code is bundled with the app, and only its events go to
-          PostHog.
+          No ads, no profiles and no analytics: no page views, session
+          recordings or error tracking.
         </li>
-        <li>No recording of anything inside your vault.</li>
+        <li>No third-party scripts or CDN fonts; assets are self-hosted.</li>
         <li>No selling, sharing or mining of your data.</li>
         <li>No plaintext secrets on the server, ever, by construction.</li>
         <li>
@@ -139,12 +111,6 @@ const sections: DocSection[] = [
         <li>
           <strong>Google and GitHub</strong> handle sign-in when you choose
           them, under their own privacy terms.
-        </li>
-        <li>
-          <strong>PostHog</strong> (EU cloud, data held in the EU) receives
-          the anonymous usage and error data described above. It reaches
-          PostHog through klef.sh, which passes on neither your IP address
-          nor your cookies. A self-hosted Klef server sends PostHog nothing.
         </li>
         <li>
           <strong>Resend</strong> sends Klef&apos;s email: a welcome, a

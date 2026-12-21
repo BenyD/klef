@@ -8,7 +8,6 @@ import "./styles/global.css";
 // Global rather than imported by MarketingLayout: a page chunk's CSS arrives
 // with its JS, which would leave the prerendered markup unstyled until then.
 import "./styles/marketing.css";
-import { startTelemetry } from "./lib/telemetry.ts";
 
 // Hold the first render until the current route's chunk is in, so a
 // prerendered page stays on screen instead of flashing to blank.
@@ -34,7 +33,3 @@ void preloadRoute(window.location.pathname).then(() =>
     </StrictMode>,
   ),
 );
-
-// After the first render, so analytics never delays a page. A no-op off
-// klef.sh and on send links.
-void startTelemetry();

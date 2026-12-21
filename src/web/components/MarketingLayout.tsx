@@ -86,11 +86,11 @@ function SiteHeader() {
         </nav>
 
         <div className="m-actions">
-          <a href={GITHUB} data-attr="github" target="_blank" rel="noreferrer" className="m-btn m-btn-line m-hide-sm">
+          <a href={GITHUB} target="_blank" rel="noreferrer" className="m-btn m-btn-line m-hide-sm">
             <GitHubIcon />
             GitHub
           </a>
-          <Link to="/auth" data-attr="cta-get-started" className="m-btn m-btn-ink">
+          <Link to="/auth" className="m-btn m-btn-ink">
             Get started free
             <ArrowRight className="m-arrow" />
           </Link>
@@ -115,11 +115,11 @@ function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          <a href={GITHUB} data-attr="github" target="_blank" rel="noreferrer" onClick={close}>
+          <a href={GITHUB} target="_blank" rel="noreferrer" onClick={close}>
             GitHub
           </a>
           <div className="m-menu-actions">
-            <Link to="/auth" data-attr="cta-get-started" className="m-btn m-btn-ink" onClick={close}>
+            <Link to="/auth" className="m-btn m-btn-ink" onClick={close}>
               Get started free
             </Link>
           </div>
@@ -206,7 +206,7 @@ function SiteFooter() {
       <div className="m-wrap m-footer-base">
         <span className="m-footer-copy">
           &copy; {new Date().getFullYear()} Klef. The CLI and encryption are{" "}
-          <a href={GITHUB} data-attr="github" target="_blank" rel="noreferrer">
+          <a href={GITHUB} target="_blank" rel="noreferrer">
             open source under MIT
           </a>
           .

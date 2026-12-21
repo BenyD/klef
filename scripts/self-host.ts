@@ -9,7 +9,7 @@
 // database `<name>-db` the first time, writes dist/wrangler.self-host.json
 // (scripts/self-host-lib.ts) and deploys with the repository's own Wrangler.
 // The deployment is a self-hosted server (KLEF_SELF_HOSTED): invite-only,
-// with teams, and no telemetry. It never reads a secret: it prints the
+// with teams. It never reads a secret: it prints the
 // commands that set them, and you run them.
 
 import { spawnSync } from "node:child_process";

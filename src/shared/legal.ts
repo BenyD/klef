@@ -14,7 +14,7 @@ export const LEGAL = {
 } as const;
 
 /** The date shown on Terms and Privacy. */
-export const LEGAL_UPDATED = "December 6, 2026";
+export const LEGAL_UPDATED = "December 14, 2026";
 
 /** Whether any placeholder above is still unfilled. */
 export function hasPlaceholders(): boolean {

@@ -31,10 +31,10 @@ export function Closing() {
             $
           </span>
           <code>{SETUP}</code>
-          <CopyButton text={SETUP} label="Copy the setup command" attr="copy-setup" />
+          <CopyButton text={SETUP} label="Copy the setup command" />
         </span>
         <div className="m-closing-links">
-          <Link to="/auth" data-attr="cta-get-started" className="m-btn m-btn-ink">
+          <Link to="/auth" className="m-btn m-btn-ink">
             Get started free
             <ArrowRight className="m-arrow" />
           </Link>

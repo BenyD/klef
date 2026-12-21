@@ -127,15 +127,13 @@ const sections: DocSection[] = [
   },
   {
     id: "your-data",
-    heading: "Your data and analytics",
+    heading: "Your data",
     body: (
       <p>
         Your secrets are encrypted on your device and we cannot read them.
-        To find bugs and improve the site, klef.sh sends PostHog anonymous
-        page views and errors, plus clicks and session recordings on the
-        public pages only, never inside your vault. The{" "}
-        <Link to="/privacy">privacy policy</Link> lists exactly what is sent
-        and what is not.
+        Klef has no analytics. The{" "}
+        <Link to="/privacy">privacy policy</Link> lists exactly what is
+        stored and what is not.
       </p>
     ),
   },
