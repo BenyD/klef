@@ -17,7 +17,6 @@ import {
   Copy,
   Download,
   History,
-  KeyRound,
   LayoutGrid,
   Lock,
   PanelLeft,
@@ -61,7 +60,7 @@ export function WorkspaceSwitcherSkeleton() {
 
 /**
  * The project rows of AppSidebar's tree, as list items for its SidebarMenu:
- * a 28px row per project and, under an expanded one, its files
+ * a 32px row per project and, under an expanded one, its files
  * (SidebarMenuSub / SidebarMenuSubButton).
  */
 export function ProjectTreeSkeleton({
@@ -71,7 +70,7 @@ export function ProjectTreeSkeleton({
 }) {
   return hint.files.map((files, i) => (
     <li key={i} className="relative">
-      <div className="flex h-7 items-center gap-2 rounded-md px-2">
+      <div className="flex h-8 items-center gap-2 rounded-md px-2">
         <Skeleton className="size-4 shrink-0 rounded-sm" />
         <span className="min-w-0 text-sm">
           <SkeletonText className={pick(NAME_WIDTHS, i)} />
@@ -110,12 +109,12 @@ function UserMenuSkeleton() {
 
 /**
  * AppSidebar (variant="inset") with its data drawn as placeholders. The fixed
- * parts (search, the two nav rows, the Projects label) are drawn for real:
+ * parts (search, All projects, the Projects label) are drawn for real:
  * they never change, so they never need to load.
  */
 function SidebarSkeleton({ hint }: { hint: LayoutHint }) {
   const row =
-    "flex h-7 w-full items-center gap-2 rounded-md px-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0";
+    "flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0";
   return (
     // Sidebar's gap + container: 15rem wide, p-2 around the inner column.
     <div className="text-sidebar-foreground hidden w-60 shrink-0 md:block">
@@ -123,7 +122,7 @@ function SidebarSkeleton({ hint }: { hint: LayoutHint }) {
         {/* SidebarHeader className="gap-2 pb-1" */}
         <div className="flex flex-col gap-2 p-2 pb-1">
           <WorkspaceSwitcherSkeleton />
-          <div className="bg-background text-muted-foreground shadow-raised flex h-8 w-full items-center gap-2 rounded-md border px-2 text-sm">
+          <div className="bg-background text-muted-foreground shadow-raised flex h-8 w-full items-center gap-2 rounded-lg border px-2 text-sm">
             <Search className="size-3.5 shrink-0" />
             <span>Search</span>
             <span className="ml-auto text-xs tracking-wide">
@@ -135,15 +134,11 @@ function SidebarSkeleton({ hint }: { hint: LayoutHint }) {
               className={cn(
                 row,
                 !hint.fileOpen &&
-                  "bg-sidebar-accent text-sidebar-accent-foreground font-medium",
+                  "bg-sidebar-active shadow-raised ring-sidebar-border text-sidebar-accent-foreground font-medium ring-1 ring-inset",
               )}
             >
               <LayoutGrid />
               <span>All projects</span>
-            </li>
-            <li className={row}>
-              <KeyRound />
-              <span>Find a key</span>
             </li>
           </ul>
         </div>
@@ -244,37 +239,48 @@ function ContentHeaderSkeleton({ fileOpen }: { fileOpen: boolean }) {
   );
 }
 
-/** ProjectsOverview: the heading, then a bordered group per project. */
-export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files"> }) {
+/** ProjectsOverview: the title bar, the Recent row it last had, then a card per project. */
+export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files" | "recent"> }) {
   return (
-    <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-8 sm:py-8">
-      <div className="mb-5 flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="text-xl">
-            <SkeletonText className="w-40" />
-          </div>
-          <div className="text-sm">
-            <SkeletonText className="w-28" />
+    <div className="@container flex w-full flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-5 pb-3 sm:px-6 @2xl:pt-7">
+        <div className="mr-auto text-xl font-semibold">Projects</div>
+        <Skeleton className="h-7 w-full rounded-lg @max-2xl:order-last @2xl:w-56" />
+        <Skeleton className="h-7 w-44 shrink-0 rounded-lg @max-md:w-20" />
+      </div>
+      {hint.recent > 0 && (
+        <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-3 sm:px-6">
+          <div className="text-muted-foreground pb-2 text-xs font-medium">Recent</div>
+          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+            {Array.from({ length: hint.recent }, (_, i) => (
+              <div
+                key={i}
+                className="bg-card shadow-raised flex min-w-0 items-center gap-2.5 rounded-xl border p-2.5"
+              >
+                <Skeleton className="size-8 shrink-0 rounded-md" />
+                <span className="flex min-w-0 flex-col text-xs">
+                  <SkeletonText className={pick(FILE_WIDTHS, i)} />
+                  <SkeletonText className={pick(NAME_WIDTHS, i)} />
+                </span>
+              </div>
+            ))}
           </div>
         </div>
-        {/* Button size="sm" "New project" */}
-        <Skeleton className="h-7 w-[7.1875rem] shrink-0 rounded-lg" />
-      </div>
-
-      <div className="flex flex-col gap-4">
+      )}
+      <div className="mx-auto grid w-full max-w-6xl gap-3 px-4 pt-2 pb-8 sm:px-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {hint.files.map((files, i) => (
-          <div key={i} className="overflow-hidden rounded-lg border">
-            <div className="bg-muted-subtle flex h-10 items-center gap-2.5 border-b px-3 text-sm">
-              <Skeleton className="size-5 shrink-0 rounded-sm" />
+          <div key={i} className="bg-card shadow-raised min-w-0 rounded-xl border p-1.5">
+            <div className="flex h-11 items-center gap-2.5 px-1.5 text-sm">
+              <Skeleton className="size-8 shrink-0 rounded-md" />
               <SkeletonText className={pick(NAME_WIDTHS, i)} />
             </div>
-            <ul className="divide-y">
-              {/* An empty project still has its "New file" row. */}
-              {Array.from({ length: Math.max(1, files) }, (_, j) => (
-                // box-content: the row is 36px plus its divider, like the
-                // real <li> around an h-9 button.
-                <li key={j} className="box-content flex h-9 items-center gap-2.5 px-3 text-xs">
-                  <Skeleton className="size-3.5 shrink-0 rounded-sm" />
+            <ul className="flex flex-col gap-0.5 pt-1">
+              {/* Its files, then the "New file" row. */}
+              {Array.from({ length: files + 1 }, (_, j) => (
+                <li key={j} className="flex h-8 items-center gap-2.5 px-1.5 text-xs">
+                  <span className="flex w-8 shrink-0 justify-center">
+                    <Skeleton className="size-3.5 rounded-sm" />
+                  </span>
                   <SkeletonText className={pick(FILE_WIDTHS, i + j)} />
                 </li>
               ))}
@@ -440,7 +446,7 @@ export function ShellSkeleton({ hint }: { hint: LayoutHint }) {
     <div className="bg-sidebar flex h-svh w-full overflow-hidden">
       <SidebarSkeleton hint={hint} />
       {/* SidebarInset, variant="inset" */}
-      <div className="bg-background relative flex min-w-0 flex-1 flex-col overflow-hidden md:m-2 md:ml-0 md:rounded-lg md:border md:shadow-raised">
+      <div className="bg-background relative flex min-w-0 flex-1 flex-col overflow-hidden md:m-2 md:ml-0 md:rounded-xl md:border md:shadow-raised">
         <ContentHeaderSkeleton fileOpen={hint.fileOpen} />
         <div className="flex flex-1 flex-col overflow-hidden">
           <ContentSkeleton hint={hint} />

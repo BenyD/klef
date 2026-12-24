@@ -669,7 +669,7 @@ function LoadingSamples() {
         <EditorSkeleton />
       </div>
       <div className="flex rounded-lg border">
-        <OverviewSkeleton hint={{ files: [2, 1] }} />
+        <OverviewSkeleton hint={{ files: [2, 1], recent: 2 }} />
       </div>
     </>
   );

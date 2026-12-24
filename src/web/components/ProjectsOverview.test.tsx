@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EnvFileNode, ProjectNode } from "../../shared/api-types.ts";
 import {
@@ -157,5 +157,34 @@ describe("ProjectsOverview", () => {
     expect(screen.queryByRole("button", { name: /^api/ })).toBeNull();
     expect(fileRows()).toHaveLength(3);
     expect(fileRows().some((t) => t.includes("web"))).toBe(true);
+  });
+
+  it("offers the files opened last, and hides them while filtering", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) =>
+        key === "klef.recent-files" ? JSON.stringify(["c", "a"]) : null,
+      setItem: () => {},
+      removeItem: () => {},
+    });
+    try {
+      const onSelect = overview();
+      const recent = screen.getByRole("region", { name: "Recent" });
+      const cards = within(recent).getAllByRole("button");
+      expect(cards.map((b) => b.textContent)).toEqual([
+        ".env.developmentweb",
+        ".env.productionapi",
+      ]);
+      fireEvent.click(cards[0]!);
+      expect(onSelect).toHaveBeenCalledWith(WEB, WEB.files[0]);
+      fireEvent.change(filter(), { target: { value: "local" } });
+      expect(screen.queryByRole("region", { name: "Recent" })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("leaves Recent out until there is something to pick from", () => {
+    overview();
+    expect(screen.queryByRole("region", { name: "Recent" })).toBeNull();
   });
 });

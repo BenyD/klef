@@ -9,12 +9,15 @@ const KEY = "klef.layout-hint";
 const MAX_PROJECTS = 12;
 const MAX_FILES = 12;
 const MAX_TABS = 8;
+const MAX_RECENT = 4;
 
 export interface LayoutHint {
   /** File count per project, in sidebar order. */
   files: number[];
   /** Whether each project is expanded in the sidebar, same order. */
   expanded: boolean[];
+  /** Cards in the overview's Recent row (0 when it has none). */
+  recent: number;
   /** Open file tabs (0 for none). */
   tabs: number;
   /** A file was in view rather than the overview. */
@@ -25,6 +28,7 @@ export interface LayoutHint {
 export const DEFAULT_LAYOUT_HINT: LayoutHint = {
   files: [3, 2, 2],
   expanded: [false, false, false],
+  recent: 0,
   tabs: 0,
   fileOpen: false,
 };
@@ -45,7 +49,8 @@ export function parseLayoutHint(raw: string | null): LayoutHint {
       (_, i) => Array.isArray(v.expanded) && v.expanded[i] === true,
     );
     const tabs = count(v.tabs, MAX_TABS);
-    return { files, expanded, tabs, fileOpen: tabs > 0 && v.fileOpen === true };
+    const recent = count(v.recent, MAX_RECENT);
+    return { files, expanded, recent, tabs, fileOpen: tabs > 0 && v.fileOpen === true };
   } catch {
     return DEFAULT_LAYOUT_HINT;
   }

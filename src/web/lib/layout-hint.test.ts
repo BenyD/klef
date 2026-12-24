@@ -31,6 +31,7 @@ describe("parseLayoutHint", () => {
       JSON.stringify({
         files: [2, -1, 99, 1.7, "x"],
         expanded: [true, "yes"],
+        recent: 9,
         tabs: 3,
         fileOpen: true,
       }),
@@ -38,6 +39,7 @@ describe("parseLayoutHint", () => {
     expect(hint).toEqual({
       files: [2, 0, 12, 1, 0],
       expanded: [true, false, false, false, false],
+      recent: 4,
       tabs: 3,
       fileOpen: true,
     });
@@ -59,10 +61,12 @@ describe("parseLayoutHint", () => {
 describe("rememberLayout", () => {
   it("merges each half without losing the other", () => {
     rememberLayout(treeHint([{ id: "a", files: [1, 2] }, { id: "b", files: [] }], new Set(["b"])));
+    rememberLayout({ recent: 3 });
     rememberLayout({ tabs: 2, fileOpen: true });
     expect(readLayoutHint()).toEqual({
       files: [2, 0],
       expanded: [false, true],
+      recent: 3,
       tabs: 2,
       fileOpen: true,
     });
