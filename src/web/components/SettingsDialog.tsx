@@ -75,14 +75,14 @@ export function SettingsDialog({
   // page brings its own sticky heading and padding (settings-layout.tsx).
   const panelClass = "min-w-0 max-h-[65svh] overflow-y-auto sm:max-h-none";
   // Linear-style settings: a quiet nav column on the canvas colour, the
-  // section filling the rest. Rows fill when active instead of growing a bar.
+  // section filling the rest. The active row lifts off it, as in the sidebar.
   const navItem =
-    "h-7 flex-none justify-start gap-2 px-2 font-normal text-muted-foreground after:hidden hover:bg-sidebar-hover data-active:bg-sidebar-accent! data-active:font-medium data-active:text-foreground sm:w-full";
+    "h-8 flex-none rounded-lg justify-start gap-2 px-2 font-normal text-muted-foreground after:hidden hover:bg-sidebar-hover data-active:bg-sidebar-active! data-active:shadow-raised! data-active:border-border! data-active:font-medium data-active:text-foreground sm:w-full";
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         // The close button rides above each page's sticky header.
-        className="gap-0 overflow-hidden p-0 sm:max-w-3xl [&>[data-slot=dialog-close]]:z-20 [&>[data-slot=dialog-close]]:right-5"
+        className="gap-0 overflow-hidden p-0 sm:max-w-3xl [&>[data-slot=dialog-close]]:z-20 [&>[data-slot=dialog-close]]:top-3 [&>[data-slot=dialog-close]]:right-4 sm:[&>[data-slot=dialog-close]]:top-4"
       >
         <Tabs
           orientation={isMobile ? "horizontal" : "vertical"}

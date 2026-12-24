@@ -617,7 +617,7 @@ export function FilePane({
             the KV lens over it. Non-dotenv files have no table, so we show
             their detected format instead. */}
         {dotenv ? (
-          <TabsList>
+          <TabsList className="group-data-horizontal/tabs:h-7">
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -785,7 +785,7 @@ export function FilePane({
             <TabsContent
               value="table"
               keepMounted
-              className="h-full overflow-y-auto p-3 sm:p-4"
+              className="h-full overflow-y-auto p-3"
             >
               {/* Rows normally diff against the saved version; while a version
                   is open in the compare panel, they diff against that instead,
@@ -922,7 +922,7 @@ export function FilePane({
                 </SheetDescription>
               </SheetHeader>
               <div className="flex-1 overflow-y-auto px-4">
-                <div className="rounded-md border">
+                <div className="rounded-lg border">
                   <DiffList ops={ops} note={newlineNote} />
                 </div>
               </div>

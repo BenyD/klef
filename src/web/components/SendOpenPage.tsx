@@ -7,6 +7,7 @@ import { cn } from "../lib/utils.ts";
 import { openStoredSend, sendStatus, type OpenedSend, type SendStatus, type SendStatusResult } from "../sends-api.ts";
 import { expiryTime, untilTime } from "../lib/sent-list.ts";
 import { KlefMark } from "./KlefMark.tsx";
+import { CanvasField } from "./PixelField.tsx";
 import { Button } from "./ui/button.tsx";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card.tsx";
 import { Skeleton } from "./ui/skeleton.tsx";
@@ -105,7 +106,8 @@ export function SendOpenPage({
   }
 
   return (
-    <div className="bg-sidebar flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-10">
+    <div className="klef-screen klef-canvas bg-sidebar flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-10">
+      <CanvasField />
       <a href="/" className="text-foreground focus-ring rounded-sm" aria-label="Klef">
         <KlefMark className="size-9" />
       </a>

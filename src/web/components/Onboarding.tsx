@@ -29,6 +29,7 @@ import { PageTitle } from "./ui/page-title.tsx";
 import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
 import { KlefMark } from "./KlefMark.tsx";
+import { CanvasField } from "./PixelField.tsx";
 import { RecoveryKeyPanel } from "./RecoveryKeyPanel.tsx";
 import { StrengthMeter } from "./StrengthMeter.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
@@ -162,20 +163,17 @@ export function Onboarding({ email }: { email: string }) {
   }
 
   return (
-    <div className="klef-screen relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-4 py-10">
-      <WorkbenchBackdrop />
-      <div className="bg-sidebar/80 absolute inset-0" aria-hidden="true" />
-
-      <div className="absolute top-4 right-4 z-20">
+    <div className="klef-screen klef-canvas bg-sidebar flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-10">
+      <CanvasField />
+      <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
 
-      <div className="relative z-10 flex w-full max-w-md flex-col gap-4">
-        <div className="bg-background shadow-overlay rounded-xl border p-6 sm:p-8">
+      <KlefMark className="text-foreground size-9" />
+
+      <div className="flex w-full max-w-md flex-col gap-4">
+        <div className="bg-card shadow-raised ring-foreground/10 rounded-xl p-5 ring-1 sm:p-6">
           <div className="mb-6 flex items-center gap-3">
-            <div className="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-lg">
-              <KlefMark className="size-4" />
-            </div>
             <ol
               aria-label="Setup progress"
               className="flex flex-1 items-center gap-1.5"
@@ -444,30 +442,6 @@ function StepHeader({
     <div className="flex flex-col gap-2">
       <PageTitle>{title}</PageTitle>
       <p className="text-muted-foreground text-sm">{description}</p>
-    </div>
-  );
-}
-
-// Decorative, blurred hint of the workbench behind the modal, so onboarding
-// feels like the last step before entering the app. Non-interactive.
-function WorkbenchBackdrop() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 select-none opacity-40 blur-sm"
-    >
-      <div className="flex h-14 items-center gap-2 border-b px-4">
-        <div className="bg-primary/80 size-6 rounded-md" />
-        <div className="bg-muted h-6 w-24 rounded-md" />
-        <div className="text-muted-foreground">/</div>
-        <div className="bg-muted h-6 w-20 rounded-md" />
-        <div className="text-muted-foreground">/</div>
-        <div className="bg-muted h-6 w-16 rounded-md" />
-        <div className="ml-auto flex gap-2">
-          <div className="bg-muted size-6 rounded-md" />
-          <div className="bg-muted size-6 rounded-md" />
-        </div>
-      </div>
     </div>
   );
 }

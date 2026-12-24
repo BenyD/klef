@@ -28,7 +28,7 @@ dark mode. Cards and popovers step up from there.
 | `--background`              | Content panel                                  |
 | `--card` `--popover`        | Raised surfaces, menus and dialogs             |
 | `--muted`                   | Hover and quiet fills                          |
-| `--muted-subtle`            | Half a step: table headers, dialog footers, quiet wells and chips |
+| `--muted-subtle`            | Half a step: table headers, quiet wells and chips |
 | `--accent`                  | Active and selected rows, pressed toggles      |
 | `--skeleton`                | Loading placeholders (a step past muted, so they read on white) |
 | `--sidebar-hover` `--sidebar-accent` | The same two steps on the canvas      |
@@ -52,7 +52,8 @@ wrong. Everything else is `outline`, `secondary` or `ghost`.
 
 **Ember means act or focus.** `--primary` fills the primary action, and the
 focus ring is ember; nothing else is. Selection and pressed state are
-`bg-accent`, never an ember border or tint. Ember as text or an icon is
+`bg-accent`, never an ember border or tint. A primary button that is not
+ready yet goes quiet grey, never washed-out ember; a busy one keeps its colour. Ember as text or an icon is
 `text-brand` (`text-primary` fails contrast on white).
 
 **Warning means missing or at risk**: a key missing from a file, a token
@@ -138,8 +139,9 @@ nothing in between:
 | `1`   | 4  | Icon to keycap, chip internals                            |
 | `2`   | 8  | Icon to label, padding inside rows and menus              |
 | `3`   | 12 | Between sidebar sections; toolbar gutters                 |
-| `4`   | 16 | Between groups on a page; dialog padding; phone gutters   |
-| `6`   | 24 | Page heading to content; dialog body on wide screens      |
+| `4`   | 16 | Between groups on a page; phone gutters                   |
+| `5`   | 20 | Dialog and card padding, and between their parts          |
+| `6`   | 24 | Page heading to content                                   |
 | `8`   | 32 | Page gutters from `sm`, page top                          |
 
 - **Rows never touch.** Any stack of hoverable rows (sidebar menus and the
@@ -192,6 +194,11 @@ these is a bug.
   `warning` (a risk to read first), `destructive` (what can't be undone, or
   an error), `info`. The tone colours the tint, edge and icon; the text
   stays foreground. `Banner` is for the app shell, toasts for news.
+- **Toasts** are a menu's white card: only the icon carries the type's
+  colour, and the action is an outline button, because the page behind
+  already has its one ember action.
+- **A row's own actions** (Send, Delete in the key table) show on hover or
+  focus, keep their space, and always show on touch.
 - **`Empty`** for every list or view with nothing in it: icon, title, one
   line of description, then the action. A no-match state names the query in
   mono and offers to clear it.
@@ -354,7 +361,7 @@ Inter for the interface, JetBrains Mono for anything the user pasted.
 - Muted text is `text-muted-foreground`, never `text-foreground/60` or an
   opacity on top of muted: opacity drops a pair below 4.5:1 without the
   contrast table noticing. Decorative glyphs (the `=` in the key table,
-  breadcrumb chevrons) are the only exception.
+  breadcrumb chevrons, editor line numbers) are the only exception.
 - `truncate` sits on line heights of at least 1.25, so descenders on g, j,
   p and y are never clipped.
 - Headings pull tracking in to `-0.014em` and use `text-wrap: balance`; body

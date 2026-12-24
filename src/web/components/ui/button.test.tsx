@@ -47,4 +47,12 @@ describe("Button loading", () => {
     render(<Button disabled>Save</Button>);
     expect(screen.getByRole("button")).toHaveProperty("disabled", true);
   });
+
+  it("goes grey when it is not ready, and keeps its colour while busy", () => {
+    render(<Button disabled>Save</Button>);
+    // Both states are disabled; only the one that is not busy matches the grey.
+    const button = screen.getByRole("button");
+    expect(button.className).toContain("disabled:not-aria-busy:bg-secondary");
+    expect(button.getAttribute("aria-busy")).toBeNull();
+  });
 });

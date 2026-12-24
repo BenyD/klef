@@ -9,13 +9,10 @@
 // one from a real component, the comment names it; change both together.
 
 import {
-  Bot,
-  ChevronDown,
   ChevronRight,
   ChevronsUpDown,
   Code,
-  Copy,
-  Download,
+  Ellipsis,
   History,
   LayoutGrid,
   Lock,
@@ -23,7 +20,6 @@ import {
   Plus,
   Save,
   Search,
-  Send,
   Table2,
 } from "lucide-react";
 import { cn } from "../lib/utils.ts";
@@ -296,14 +292,11 @@ export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files" | "r
 function FileTabsSkeleton({ tabs }: { tabs: number }) {
   return (
     <div className="bg-sidebar/50 flex h-10 shrink-0 items-center border-b">
-      <div className="flex h-full min-w-0 flex-1 items-center gap-1 overflow-hidden px-1.5">
+      <div className="flex h-full min-w-0 flex-1 items-center gap-1 overflow-hidden px-3">
         {Array.from({ length: tabs }, (_, i) => (
           <Skeleton key={i} className="h-7 w-32 shrink-0" />
         ))}
       </div>
-      <span className="text-muted-foreground mx-1.5 flex size-7 items-center justify-center">
-        <ChevronDown className="size-4" />
-      </span>
     </div>
   );
 }
@@ -341,12 +334,12 @@ export function EditorSkeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "overflow-hidden px-4 py-3 font-mono text-sm leading-relaxed",
+        "overflow-hidden py-3 pr-4 pl-12 font-mono text-sm leading-relaxed",
         className,
       )}
     >
       {EDITOR_LINES.map((line, i) => (
-        <div key={i} className="flex items-center whitespace-pre">
+        <div key={i} className="flex h-[1lh] items-center whitespace-pre">
           {line === null ? (
             " "
           ) : "comment" in line ? (
@@ -367,13 +360,13 @@ export function EditorSkeleton({ className }: { className?: string }) {
 }
 
 // FilePane's toolbar controls as they look while the file decrypts: drawn
-// for real and disabled (opacity-50), the way FilePane itself draws them, so
-// the hand-over changes nothing. Class strings copy TabsTrigger and Button
-// (variant outline, size icon-sm, inside a ButtonGroup); change both together.
+// for real and disabled, the way FilePane itself draws them, so the hand-over
+// changes nothing. Class strings copy TabsTrigger and Button (size sm);
+// change both together.
 const VIEW_TAB =
-  "inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center rounded-md border border-transparent px-1.5 py-0.5 opacity-50 [&>svg]:size-4";
-const ICON_ACTION =
-  "border-border bg-background text-muted-foreground dark:border-input dark:bg-input/30 flex size-7 items-center justify-center border border-l-0 bg-clip-padding first:rounded-l-lg first:border-l last:rounded-r-lg [&>svg]:size-4";
+  "inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2.5 py-0.5 text-sm font-medium opacity-50 [&>svg]:size-4";
+const TOOLBAR_BUTTON =
+  "flex h-7 items-center gap-1 rounded-lg border px-2.5 text-sm font-medium whitespace-nowrap [&>svg]:size-3.5";
 
 /** FilePane's toolbar over the editor, before the pane itself has mounted. */
 function FilePaneSkeleton() {
@@ -381,7 +374,7 @@ function FilePaneSkeleton() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-11 shrink-0 items-center gap-2 border-b px-3 py-1.5">
         {/* TabsList: Code (selected) / Table */}
-        <div className="bg-muted text-muted-foreground inline-flex h-8 w-fit items-center rounded-lg p-[3px]">
+        <div className="bg-muted text-muted-foreground inline-flex h-7 w-fit items-center rounded-lg p-[3px]">
           <span
             className={cn(
               VIEW_TAB,
@@ -389,34 +382,25 @@ function FilePaneSkeleton() {
             )}
           >
             <Code />
+            Code
           </span>
           <span className={VIEW_TAB}>
             <Table2 />
+            Table
           </span>
         </div>
         <div className="ml-auto flex items-center gap-1">
-          {/* ButtonGroup of IconActions */}
-          <div className="flex opacity-50">
-            <span className={ICON_ACTION}>
-              <Copy />
-            </span>
-            <span className={ICON_ACTION}>
-              <Download />
-            </span>
-            <span className={ICON_ACTION}>
-              <Send />
-            </span>
-            <span className={ICON_ACTION}>
-              <Bot />
-            </span>
-            <span className={ICON_ACTION}>
-              <History />
-            </span>
-          </div>
-          {/* Button size="sm" "Save version", disabled until there is a change */}
-          <span className="bg-primary text-primary-foreground flex h-7 items-center gap-1 rounded-lg border border-transparent px-2.5 text-sm font-medium whitespace-nowrap opacity-50">
-            <Save className="size-3.5" />
+          <span className={cn(TOOLBAR_BUTTON, "border-border bg-background dark:border-input dark:bg-input/30 opacity-50")}>
+            <History />
+            History
+          </span>
+          {/* "Save version", disabled until there is a change */}
+          <span className={cn(TOOLBAR_BUTTON, "bg-secondary text-muted-foreground border-transparent")}>
+            <Save />
             Save version
+          </span>
+          <span className="flex size-7 items-center justify-center opacity-50">
+            <Ellipsis className="size-4" />
           </span>
         </div>
       </div>

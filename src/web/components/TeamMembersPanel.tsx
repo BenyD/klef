@@ -137,7 +137,7 @@ export function TeamMembersPanel({
         <h3 className="text-sm font-medium">
           People <span className="text-muted-foreground font-normal tabular-nums">{roster.members.length + invites.length}</span>
         </h3>
-        <ul className="divide-y rounded-lg border">
+        <ul className="bg-card shadow-raised divide-y rounded-xl border">
           {roster.members.map((m) => {
             const me = m.email.toLowerCase() === myEmail.toLowerCase();
             const manage = !me && canManage(roster.role, m.role);
@@ -214,7 +214,7 @@ export function TeamMembersPanel({
                 ) : (
                   <Tooltip>
                     <TooltipTrigger
-                      render={<span className="text-muted-foreground w-32 cursor-default text-right text-sm" />}
+                      render={<span className="text-muted-foreground cursor-default text-sm sm:w-32 sm:text-right" />}
                     >
                       {accessLabel(m.role, m.preset)}
                     </TooltipTrigger>

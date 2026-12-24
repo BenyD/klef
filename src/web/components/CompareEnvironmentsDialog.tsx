@@ -278,7 +278,7 @@ function DriftHead({
   return (
     <thead>
       <tr>
-        <th className="bg-background sticky top-0 z-10 border-b px-3 py-2 text-left font-medium">
+        <th className="bg-popover sticky top-0 z-10 border-b px-3 py-2 text-left font-medium">
           Key
         </th>
         {columns.map((col) => {
@@ -286,7 +286,7 @@ function DriftHead({
           return (
             <th
               key={col.id}
-              className="bg-background sticky top-0 z-10 border-b px-3 py-2 text-center font-medium whitespace-nowrap"
+              className="bg-popover sticky top-0 z-10 border-b px-3 py-2 text-center font-medium whitespace-nowrap"
             >
               <span className="flex flex-col items-center">
                 {envLabel(col.label)}

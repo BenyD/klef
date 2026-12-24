@@ -52,6 +52,11 @@ interface Props {
 const CELL_FOCUS =
   "focus-visible:ring-0 focus-visible:border-ring aria-invalid:ring-0";
 
+// A row's own actions show for the row you are on. They keep their place, so
+// nothing shifts, and touch screens, which cannot hover, always show them.
+const ROW_ACTION =
+  "opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 pointer-coarse:opacity-100";
+
 // The add-key row lights up as a whole when either field has focus, so the
 // field itself adds no second border: a white fill says which side you're in.
 const ADD_FIELD_FOCUS =
@@ -136,7 +141,7 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
       {/* One table: a header row that names the columns (and turns into
           the bulk actions while rows are selected), the rows, then the add
           row as its last line. */}
-      <div className="overflow-hidden rounded-lg border">
+      <div className="bg-card shadow-raised overflow-hidden rounded-xl border">
       {entries.length > 0 && (
         <div className="bg-muted-subtle text-muted-foreground flex h-9 items-center gap-2 border-b px-2 text-xs font-medium">
           {selectable && (
@@ -191,7 +196,9 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
               disabled={comparing}
               onClick={() => setDiffWanted((v) => !v)}
               className={cn(
-                "relative aria-pressed:bg-accent aria-pressed:text-foreground",
+                "relative",
+                // Filled only while it has something to show.
+                (dirty || comparing) && "aria-pressed:bg-accent aria-pressed:text-foreground",
                 selectedRows.size === 0 && "ml-auto",
               )}
             >
@@ -226,7 +233,7 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
               ) : (
                 <li
                   key={`${line.index}:${line.raw}`}
-                  className="text-muted-foreground px-3 py-1.5 font-mono text-xs whitespace-pre-wrap"
+                  className="bg-muted-subtle text-muted-foreground px-3 py-1.5 font-mono text-xs whitespace-pre-wrap"
                 >
                   {line.raw || "\u{a0}"}
                 </li>
@@ -403,7 +410,7 @@ function EntryRow({
           <IconButton
             label={`Send ${entry.key} as link`}
             onClick={onSend}
-            className="text-muted-foreground hover:text-foreground focus-visible:text-foreground"
+            className={cn("text-muted-foreground hover:text-foreground focus-visible:text-foreground", ROW_ACTION)}
           >
             <Send />
           </IconButton>
@@ -412,7 +419,7 @@ function EntryRow({
           <IconButton
             label={`Delete ${entry.key}`}
             onClick={onRemove}
-            className="text-muted-foreground hover:text-destructive focus-visible:text-foreground"
+            className={cn("text-muted-foreground hover:text-destructive focus-visible:text-foreground", ROW_ACTION)}
           >
             <Trash2 />
           </IconButton>

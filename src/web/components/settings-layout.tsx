@@ -76,7 +76,7 @@ export function SettingsSection({
       </div>
       <div
         className={cn(
-          "bg-card divide-y overflow-hidden rounded-lg border",
+          "bg-card shadow-raised divide-y overflow-hidden rounded-xl border",
         )}
       >
         {children}
