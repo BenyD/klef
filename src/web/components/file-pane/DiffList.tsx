@@ -37,7 +37,7 @@ export function DiffList({
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(NO_FOLDS_OPEN);
 
   return (
-    <div className="font-mono text-sm leading-relaxed">
+    <div className="py-1.5 font-mono text-sm leading-relaxed">
       {chunks.map((chunk, ci) =>
         chunk.type === "gap" && !expanded.has(foldKey(chunk)) ? (
           <button

@@ -24,6 +24,10 @@ export type SettingsTab =
   | "workspace"
   | "members";
 
+/** On phones the tabs scroll sideways; keep the active one on screen. */
+const revealTab = (tab: HTMLElement | null) =>
+  tab?.scrollIntoView?.({ block: "nearest", inline: "center" });
+
 interface SettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -78,6 +82,11 @@ export function SettingsDialog({
   // section filling the rest. The active row lifts off it, as in the sidebar.
   const navItem =
     "h-8 flex-none rounded-lg justify-start gap-2 px-2 font-normal text-muted-foreground after:hidden hover:bg-sidebar-hover data-active:bg-sidebar-active! data-active:shadow-raised! data-active:border-border! data-active:font-medium data-active:text-foreground sm:w-full";
+  const tabProps = (value: SettingsTab) => ({
+    value,
+    className: navItem,
+    ref: value === current ? revealTab : undefined,
+  });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -100,24 +109,24 @@ export function SettingsDialog({
               variant="line"
               className="no-scrollbar w-full justify-start gap-0.5 overflow-x-auto p-0 sm:flex-col sm:items-stretch"
             >
-              <TabsTrigger value="profile" className={navItem}>
+              <TabsTrigger {...tabProps("profile")}>
                 <UserRound />
                 Profile
               </TabsTrigger>
-              <TabsTrigger value="preferences" className={navItem}>
+              <TabsTrigger {...tabProps("preferences")}>
                 <SlidersHorizontal />
                 Preferences
               </TabsTrigger>
-              <TabsTrigger value="security" className={navItem}>
+              <TabsTrigger {...tabProps("security")}>
                 <ShieldCheck />
                 Security
               </TabsTrigger>
-              <TabsTrigger value="workspace" className={navItem}>
+              <TabsTrigger {...tabProps("workspace")}>
                 <Boxes />
                 Workspace
               </TabsTrigger>
               {team && (
-                <TabsTrigger value="members" className={navItem}>
+                <TabsTrigger {...tabProps("members")}>
                   <Users />
                   Members
                 </TabsTrigger>

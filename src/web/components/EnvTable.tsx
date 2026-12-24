@@ -187,7 +187,8 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
               <span className="flex-1 px-1.5">Value</span>
             </>
           )}
-          {baseline !== undefined && (
+          {/* Only while there is something to show; an unedited file has none. */}
+          {baseline !== undefined && (dirty || comparing) && (
             <Button
               variant="ghost"
               size="sm"
@@ -196,9 +197,7 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
               disabled={comparing}
               onClick={() => setDiffWanted((v) => !v)}
               className={cn(
-                "relative",
-                // Filled only while it has something to show.
-                (dirty || comparing) && "aria-pressed:bg-accent aria-pressed:text-foreground",
+                "relative aria-pressed:bg-accent aria-pressed:text-foreground",
                 selectedRows.size === 0 && "ml-auto",
               )}
             >

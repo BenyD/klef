@@ -66,6 +66,8 @@ export function SendOpenPage({
   // when the check failed for a reason other than the link being gone.
   const [info, setInfo] = useState<SendStatus | null>(null);
   const [passphrase, setPassphrase] = useState("");
+  // Deriving the key from a passphrase takes a moment, so its button says so.
+  const [unlocking, setUnlocking] = useState(false);
 
   useEffect(() => {
     if (!fragmentKey) return;
@@ -113,9 +115,24 @@ export function SendOpenPage({
       </a>
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Someone sent you a secret</CardTitle>
-          <CardDescription>Encrypted in their browser, opened only in yours.</CardDescription>
+          {page.state === "error" ? (
+            <>
+              <CardTitle className="flex items-center gap-2">
+                <TriangleAlert className="text-warning size-4 shrink-0" aria-hidden="true" />
+                This link did not open
+              </CardTitle>
+              <CardDescription role="alert" className="text-pretty">
+                {page.message}
+              </CardDescription>
+            </>
+          ) : (
+            <>
+              <CardTitle>Someone sent you a secret</CardTitle>
+              <CardDescription>Encrypted in their browser, opened only in yours.</CardDescription>
+            </>
+          )}
         </CardHeader>
+        {page.state !== "error" && (
         <CardContent className="flex flex-col gap-4">
           {(page.state === "checking" || page.state === "ready" || page.state === "opening") && (
             <>
@@ -149,7 +166,11 @@ export function SendOpenPage({
                   <li className="text-muted-foreground text-pretty">The link may not open again after you reveal it.</li>
                 )}
               </ul>
-              <Button disabled={page.state !== "ready"} onClick={() => void reveal()}>
+              <Button
+                loading={page.state === "opening"}
+                disabled={page.state !== "ready"}
+                onClick={() => void reveal()}
+              >
                 <Eye />
                 {page.state === "opening" ? "Opening..." : "Reveal"}
               </Button>
@@ -157,33 +178,35 @@ export function SendOpenPage({
           )}
           {page.state === "passphrase" && (
             <form
-              className="flex flex-col gap-2"
+              className="flex flex-col gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                void decrypt(page.stored, page.viewsLeft, passphrase);
+                setUnlocking(true);
+                void decrypt(page.stored, page.viewsLeft, passphrase).finally(() => setUnlocking(false));
               }}
             >
               <Label htmlFor="send-passphrase" className="flex items-center gap-1.5">
                 <KeyRound className="size-3.5" aria-hidden="true" />
                 Passphrase
               </Label>
-              <PasswordInput id="send-passphrase" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoFocus />
-              {page.error && <span className="text-destructive text-sm">{page.error}</span>}
-              <Button type="submit" disabled={!passphrase}>
-                Open
+              <PasswordInput
+                id="send-passphrase"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                aria-invalid={!!page.error}
+                autoFocus
+              />
+              {page.error && <span role="alert" className="text-destructive text-sm">{page.error}</span>}
+              <Button type="submit" loading={unlocking} disabled={!passphrase}>
+                {unlocking ? "Opening..." : "Open"}
               </Button>
               {/* The view is already taken; reloading would lose it. */}
               <span className="text-muted-foreground text-xs text-pretty">Keep this tab open. The link has already been used.</span>
             </form>
           )}
           {page.state === "shown" && <Shown text={page.text} viewsLeft={page.viewsLeft} />}
-          {page.state === "error" && (
-            <p role="alert" className="text-destructive flex items-start gap-2 text-sm text-pretty">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {page.message}
-            </p>
-          )}
         </CardContent>
+        )}
       </Card>
       <p className="text-muted-foreground max-w-md text-center text-xs text-pretty">
         Sent with Klef, the end-to-end encrypted .env vault your coding agent can use but cannot read.{" "}

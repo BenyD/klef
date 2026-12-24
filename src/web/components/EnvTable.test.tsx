@@ -151,6 +151,8 @@ describe("EnvTable inline diff (on by default, toggleable)", () => {
     render(<EnvTable text={TEXT} onChange={() => {}} baseline={TEXT} />);
     expect(screen.queryByRole("button", { name: "Revert value" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Restore key" })).toBeNull();
+    // Nothing to show, so no button that would show it.
+    expect(screen.queryByRole("button", { name: "Show changes" })).toBeNull();
   });
 
   it("stays on and disabled while comparing a version", () => {

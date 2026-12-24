@@ -190,10 +190,11 @@ these is a bug.
   required and is both the accessible name and the tooltip; `shortcut`
   adds keycaps. No native `title=` on a control: `title` is for truncated
   text only. An icon nobody can name doesn't ship.
-- **`Callout`** for a notice inside a surface, in the Banner's tones:
+- **`Callout`** for a notice inside a surface, on a tint of its tone:
   `warning` (a risk to read first), `destructive` (what can't be undone, or
   an error), `info`. The tone colours the tint, edge and icon; the text
-  stays foreground. `Banner` is for the app shell, toasts for news.
+  stays foreground. `Banner` is for the app shell: plain, like a toast, with
+  only its icon in colour. Toasts are for news.
 - **Toasts** are a menu's white card: only the icon carries the type's
   colour, and the action is an outline button, because the page behind
   already has its one ember action.
@@ -275,6 +276,9 @@ Rules:
   properties.
 - **Nothing past 300ms.** Longer stops reading as feedback and starts reading
   as waiting. Even the theme reveal and the screen hand-off run at `slow`.
+- **Reduced motion keeps the fade.** Dialogs, menus, tooltips and sheets
+  appear without a zoom or slide. One rule in `global.css` covers them all;
+  a new animation outside them needs its own `motion-reduce:`.
 - **Never animate a keyboard action.** The command palette and lock shortcut
   open instantly, on purpose.
 - Durations are used as `duration-(--duration-base)` in classes -

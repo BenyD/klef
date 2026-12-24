@@ -7,7 +7,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { EASE_OUT } from "../lib/motion.ts";
+import { DURATION_BASE, EASE_OUT } from "../lib/motion.ts";
 import { KlefMark } from "./KlefMark.tsx";
 import { IconButton } from "./ui/icon-button.tsx";
 
@@ -108,7 +108,7 @@ export function Banner({
       /* fill holds the collapsed end state through the gap between the
          animation finishing and React unmounting; without it the strip
          snaps back to full height for a frame. */
-      { duration: 250, easing: EASE_OUT, fill: "forwards" },
+      { duration: DURATION_BASE, easing: EASE_OUT, fill: "forwards" },
     );
     anim.onfinish = () => setDismissed(true);
   }
@@ -118,17 +118,17 @@ export function Banner({
       ref={ref}
       role="status"
       className={cn(
-        /* A faint wash of the accent, nothing more: the icon carries the
+        /* The panel's own surface, like a toast: only the icon carries the
            colour, so the strip reads as a notice without shouting. */
-        "relative flex w-full shrink-0 items-center justify-center gap-2 border-b bg-[color-mix(in_oklab,var(--background),var(--banner-accent)_6%)] px-10 py-1.5 text-sm",
+        "relative flex w-full shrink-0 items-center justify-center gap-2 border-b bg-background px-10 py-1.5 text-sm",
         ACCENTS[variant],
         className,
       )}
     >
       {/* Pinned to the first text line (not the block's center), so the strip
           still reads right when the message wraps to two lines. */}
-      <span className="mt-px inline-flex shrink-0 items-center self-start rounded-sm border border-(--banner-accent)/25 bg-(--banner-accent)/10 p-0.5 text-(--banner-accent)">
-        <Icon className="size-3" />
+      <span className="mt-0.5 inline-flex shrink-0 self-start text-(--banner-accent)">
+        <Icon className="size-4" />
       </span>
       <div className="min-w-0 text-left text-pretty">{children}</div>
       {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}

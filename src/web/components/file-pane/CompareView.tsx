@@ -64,13 +64,17 @@ export function CompareAgainstSelect({
   history: VersionSummary[] | null;
   onChoose: (id: string | null) => void;
 }) {
+  // Named here, not left to SelectValue, which would show the version's id.
+  const against = history?.find((v) => v.id === againstId);
   return (
     <Select
       value={againstId ?? "current"}
       onValueChange={(v) => onChoose(v === "current" ? null : v)}
     >
       <SelectTrigger size="sm" className="w-auto gap-1">
-        <SelectValue />
+        <SelectValue>
+          {against ? relativeTime(new Date(against.createdAt)) : "Current"}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="current">Current</SelectItem>
