@@ -32,6 +32,16 @@ const RULES: readonly Rule[] = [
     why: "an arbitrary font size; use the type scale (text-xs to text-xl)",
   },
   {
+    id: "responsive-text-size",
+    pattern: /(?:^|[\s"'`])(?:[a-z-]+:)*(?:max-|min-)?(?:sm|md|lg|xl|2xl):(?:[a-z-]+:)*text-(?:xs|sm|base|lg|[2-9]?xl)\b/,
+    why: "type keeps its size at every breakpoint; text fields use field-type",
+  },
+  {
+    id: "text-base",
+    pattern: /\btext-base\b/,
+    why: "16px is not in the type scale; text fields use field-type",
+  },
+  {
     id: "arbitrary-radius",
     pattern: /\brounded(?:-[a-z]+)?-\[/,
     why: "an arbitrary radius; use rounded-md / -lg / -xl",

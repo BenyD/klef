@@ -321,13 +321,16 @@ Inter for the interface, JetBrains Mono for anything the user pasted.
 | ----------- | ----------- | ----------------------------------------- |
 | `text-xs`   | 12 / 16     | Metadata, counts, kbd hints               |
 | `text-sm`   | 13 / 20     | The interface: rows, menus, buttons, body |
-| `text-base` | 16 / 24     | Inputs on phones only (stops iOS zoom)    |
 | `text-lg`   | 17 / 24     | Dialog, sheet and card titles (500)       |
 | `text-xl`   | 20 / 28     | Page titles (`PageTitle`, 600)            |
 
 - **Nothing below 12px, nothing in between.** No `text-[11px]`,
   `text-[0.8rem]` or other one-offs: if a size isn't in the table, the design
   is asking for a weight or colour change instead.
+- **Type doesn't change size with the breakpoint.** No `md:text-sm`, no
+  `max-sm:text-base`. Text fields use `field-type` (built into `Input`,
+  `Textarea` and `CommandInput`): 13px everywhere, with 16px typed text on
+  iOS alone, where Safari zooms into anything smaller.
 - Weights: 400 body, 500 for anything you can click or that labels a group,
   600 only for page titles and the workspace name. Nothing bolder (the 404
   wordmark is the one exception).

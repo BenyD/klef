@@ -24,8 +24,8 @@ interface Props {
 /**
  * What `klef ask` opens: why the agent asked, then one card with the file the
  * values go into, a field per key and Save. A saved key stays in the card as
- * a ticked row in its place. The rest of the file stays out of
- * view; the values go into it through the ordinary encrypted save.
+ * a ticked row. The rest of the file stays out of view; the values go into it
+ * through the ordinary encrypted save.
  */
 export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave, onOpenFile }: Props) {
   const [values, setValues] = useState<Record<string, string>>({});
@@ -81,15 +81,12 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
         </div>
 
         <Card className="gap-0 py-0">
-          <div className="flex min-h-11 items-center gap-2 border-b py-2 pr-2 pl-4">
+          <div className="flex items-center gap-3 border-b py-3 pr-2 pl-4">
             <FileText className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-            <p className="flex min-w-0 flex-1 items-baseline gap-1.5">
-              <span className="text-muted-foreground min-w-0 truncate">{projectName}</span>
-              <span className="text-muted-foreground" aria-hidden="true">
-                /
-              </span>
-              <span className="max-w-3/4 shrink-0 truncate font-mono text-xs">{fileName}</span>
-            </p>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-mono text-xs">{fileName}</span>
+              <span className="text-muted-foreground truncate text-xs">{projectName}</span>
+            </div>
             <Button type="button" variant="ghost" size="sm" onClick={onOpenFile}>
               Open file
             </Button>
@@ -106,7 +103,7 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
               ) : (
                 <div key={name} className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <Label htmlFor={`ask-${name}`} className="min-w-0 font-mono text-xs wrap-anywhere">
+                    <Label htmlFor={`ask-${name}`} className="min-w-0 font-mono text-xs leading-4 wrap-anywhere">
                       {name}
                     </Label>
                     {existing.has(name) && (
@@ -121,7 +118,7 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
                     spellCheck={false}
                     autoCapitalize="off"
                     placeholder="Paste the value"
-                    className="font-mono"
+                    className="font-mono placeholder:font-sans"
                     value={values[name] ?? ""}
                     onChange={(e) => setValues((v) => ({ ...v, [name]: e.target.value }))}
                     disabled={!!blocked}
