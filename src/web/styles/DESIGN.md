@@ -198,6 +198,10 @@ these is a bug.
 - **Toasts** are a menu's white card: only the icon carries the type's
   colour, and the action is an outline button, because the page behind
   already has its one ember action.
+- **Settings on phones** fill the screen, with the rail as a tab bar (icon
+  over label) that shows every section at once. A `SettingRow` keeps its
+  control on the right; only a wide one (a text field, two buttons) sets
+  `stack` to drop below. A row's last button becomes an icon, name kept.
 - **A row's own actions** (Send, Delete in the key table) show on hover or
   focus, keep their space, and always show on touch.
 - **`Empty`** for every list or view with nothing in it: icon, title, one

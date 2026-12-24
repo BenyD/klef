@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Link2, RotateCw, TriangleAlert, UserPlus } from "lucide-react";
+import { Check, Copy, Link2, LogOut, RotateCw, TriangleAlert, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import type { PendingWraps, TeamMembersResponse, WorkspaceNode } from "../../shared/api-types.ts";
 import { canManage, isAdmin, type MemberPreset } from "../../shared/team-roles.ts";
@@ -144,42 +144,13 @@ export function TeamMembersPanel({
             const wait = admin ? waitingFor(m) : null;
             return (
               <li key={m.userId} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-                {/* At least 12rem, so on a phone the controls wrap below it. */}
-                <div className="flex min-w-48 flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-medium">
                     {m.name}
                     {me && <span className="text-muted-foreground font-normal"> (you)</span>}
                   </span>
                   <span className="text-muted-foreground truncate text-xs">{m.email}</span>
                   {wait === "sharing-key" && <span className="text-muted-foreground text-xs">Joined, has not unlocked Klef yet</span>}
-                  {/* The fingerprint matters at one moment: checking it with
-                      them before giving access. */}
-                  {/* Under the name, so every row ends the same way: access,
-                      then Remove. */}
-                  {wait === "access" && m.fingerprint && (
-                    <>
-                      <span className="text-muted-foreground mt-0.5 text-xs">
-                        Waiting for access. Check{" "}
-                        <span className="text-foreground font-mono tabular-nums">{formatFingerprint(m.fingerprint)}</span> with them
-                        first.
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="mt-2 self-start"
-                        disabled={!!busy || !dek}
-                        onClick={() =>
-                          run(`give:${m.userId}`, async () => {
-                            const stored = await giveAccess(dek!, workspaceId, { userId: m.userId, fingerprint: m.fingerprint! });
-                            toast.success(`Gave ${m.name} access`, { description: stored === 1 ? "1 key" : `${stored} keys` });
-                          })
-                        }
-                      >
-                        <Check />
-                        Give access
-                      </Button>
-                    </>
-                  )}
                 </div>
                 {manage ? (
                   <Select
@@ -194,7 +165,7 @@ export function TeamMembersPanel({
                     }
                     disabled={!!busy}
                   >
-                    <SelectTrigger size="sm" className="w-32">
+                    <SelectTrigger size="sm" className="w-28 md:w-32">
                       <SelectValue>{accessLabel(m.role, m.preset)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent className="w-80">
@@ -214,7 +185,7 @@ export function TeamMembersPanel({
                 ) : (
                   <Tooltip>
                     <TooltipTrigger
-                      render={<span className="text-muted-foreground cursor-default text-sm sm:w-32 sm:text-right" />}
+                      render={<span className="text-muted-foreground cursor-default text-sm md:w-32 md:text-right" />}
                     >
                       {accessLabel(m.role, m.preset)}
                     </TooltipTrigger>
@@ -252,6 +223,32 @@ export function TeamMembersPanel({
                     }
                   />
                 )}
+                {/* The fingerprint matters at one moment: checking it with
+                    them before giving access. On its own line, so every row
+                    ends the same way: access, then Remove. */}
+                {wait === "access" && m.fingerprint && (
+                  <div className="flex basis-full flex-col items-start gap-2">
+                    <span className="text-muted-foreground text-xs text-pretty">
+                      Waiting for access. Check{" "}
+                      <span className="text-foreground font-mono tabular-nums">{formatFingerprint(m.fingerprint)}</span> with them
+                      first.
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={!!busy || !dek}
+                      onClick={() =>
+                        run(`give:${m.userId}`, async () => {
+                          const stored = await giveAccess(dek!, workspaceId, { userId: m.userId, fingerprint: m.fingerprint! });
+                          toast.success(`Gave ${m.name} access`, { description: stored === 1 ? "1 key" : `${stored} keys` });
+                        })
+                      }
+                    >
+                      <Check />
+                      Give access
+                    </Button>
+                  </div>
+                )}
               </li>
             );
           })}
@@ -259,7 +256,7 @@ export function TeamMembersPanel({
             const url = links.get(i.email);
             return (
               <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-                <div className="flex min-w-48 flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm">{i.email}</span>
                   <span className="text-muted-foreground text-xs">
                     Invited as {accessLabel(i.role, i.preset as MemberPreset)}, {inviteExpiry(i.expiresAt, now)}
@@ -278,10 +275,12 @@ export function TeamMembersPanel({
                 <Button
                   size="sm"
                   variant="outline"
+                  className={ICON_ON_PHONES}
                   disabled={!!busy}
                   onClick={() => run(`cancel:${i.id}`, () => teamApi.cancelInvite(workspaceId, i.id).then(() => undefined))}
                 >
-                  Revoke invite
+                  <X className="md:hidden" />
+                  <span className="max-md:sr-only">Revoke invite</span>
                 </Button>
               </li>
             );
@@ -291,6 +290,9 @@ export function TeamMembersPanel({
     </div>
   );
 }
+
+/** The last button of a row: its words on desktop, a square icon on phones. */
+const ICON_ON_PHONES = "max-md:size-7 max-md:px-0";
 
 /** A role in a dropdown: its name, and what it lets someone do under it. */
 function RoleOption({ label, detail }: { label: string; detail: string }) {
@@ -357,8 +359,9 @@ function RemoveButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" variant="outline" disabled={disabled} onClick={() => setOpen(true)}>
-        {label}
+      <Button size="sm" variant="outline" className={ICON_ON_PHONES} disabled={disabled} onClick={() => setOpen(true)}>
+        {label === "Leave" ? <LogOut className="md:hidden" /> : <X className="md:hidden" />}
+        <span className="max-md:sr-only">{label}</span>
       </Button>
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
@@ -433,14 +436,14 @@ function InviteForm({
       <div className="flex flex-wrap gap-2">
         <Input
           id="team-invite-emails"
-          className="min-w-48 flex-1"
+          className="basis-full md:flex-1 md:basis-0"
           placeholder="name@company.com, another@company.com"
           value={emails}
           onChange={(e) => setEmails(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void invite()}
         />
         <Select value={choice} onValueChange={(v) => v && setChoice(v as AccessChoice)}>
-          <SelectTrigger className="w-32">
+          <SelectTrigger className="flex-1 md:w-32 md:flex-none">
             <SelectValue>{ACCESS_CHOICES.find((c) => c.value === choice)?.label}</SelectValue>
           </SelectTrigger>
           <SelectContent className="w-80">

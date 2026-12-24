@@ -99,7 +99,7 @@ export function PasskeysSection() {
       }
     >
       {isPending ? (
-        <SettingRowsSkeleton label="Loading passkeys" rows={1} />
+        <SettingRowsSkeleton stack label="Loading passkeys" rows={1} />
       ) : passkeys?.length ? (
         passkeys.map((pk) => (
           <PasskeyRow
@@ -366,6 +366,7 @@ function PasskeyRow({
     return (
       <SettingRow
         leading={leading}
+        stack
         label={`Remove ${label}?`}
         hint={
           lastUnlock
@@ -398,13 +399,14 @@ function PasskeyRow({
 
   return (
     <SettingRow
+      stack
       leading={leading}
       label={label}
       hint={`${added ? `Added ${added}` : "Added"}, ${
         passkey.backedUp ? "synced" : "this device only"
       }`}
       control={
-        <>
+        <div className="flex w-full items-center justify-between gap-2">
           <label className="text-muted-foreground flex items-center gap-2 text-xs">
             Unlocks vault
             <Switch
@@ -443,7 +445,7 @@ function PasskeyRow({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </>
+        </div>
       }
     />
   );
@@ -480,6 +482,7 @@ function SharingKeyRow() {
   if (!fingerprint) return null;
   return (
     <SettingRow
+      stack
       label="Sharing key"
       hint="Read this to an admin to verify it's you."
       control={<span className="font-mono text-sm tabular-nums">{formatFingerprint(fingerprint)}</span>}

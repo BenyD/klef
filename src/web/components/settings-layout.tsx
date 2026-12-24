@@ -23,13 +23,20 @@ export function SettingsPage({
 }) {
   return (
     <div className="flex min-h-full flex-col">
-      <header className="bg-popover sticky top-0 z-10 border-b py-3 pr-12 pl-4 sm:py-4 sm:pl-6">
-        <PageTitle as="h2">{title}</PageTitle>
+      {/* On phones the tab bar right above already names the page, so only the
+          summary shows, as the first line of the content. */}
+      <header
+        className={cn(
+          "bg-popover px-4 pt-4 md:sticky md:top-0 md:z-10 md:border-b md:py-4 md:pr-12 md:pl-6",
+          !description && "max-md:sr-only",
+        )}
+      >
+        <PageTitle as="h2" className="max-md:sr-only">{title}</PageTitle>
         {description && (
           <p className="text-muted-foreground text-xs">{description}</p>
         )}
       </header>
-      <div className="flex flex-col gap-8 p-4 sm:p-6">{children}</div>
+      <div className="flex flex-col gap-8 p-4 md:p-6">{children}</div>
     </div>
   );
 }
@@ -87,8 +94,8 @@ export function SettingsSection({
 
 /**
  * One setting: label and a one-line hint on the left, the control on the
- * right. On phones the control drops under the label rather than squeezing
- * it. `children` renders under the row (an expanded form, a list), inside
+ * right. A control too wide to share the line on a phone (a text field, a
+ * pair of buttons) sets `stack` and drops under the label there. `children` renders under the row (an expanded form, a list), inside
  * the same card cell.
  */
 export function SettingRow({
@@ -97,6 +104,7 @@ export function SettingRow({
   htmlFor,
   control,
   leading,
+  stack = false,
   children,
   className,
 }: {
@@ -107,13 +115,22 @@ export function SettingRow({
   control?: ReactNode;
   /** An icon or avatar before the label. */
   leading?: ReactNode;
+  /** On phones, put the control on its own line. */
+  stack?: boolean;
   children?: ReactNode;
   className?: string;
 }) {
   const Label = htmlFor ? "label" : "span";
   return (
     <div className={cn("flex flex-col gap-3 px-4 py-3", className)}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div
+        className={cn(
+          "flex",
+          stack
+            ? "flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            : "items-center justify-between gap-4",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-3">
           {leading}
           <div className="flex min-w-0 flex-col">
@@ -121,7 +138,7 @@ export function SettingRow({
               {label}
             </Label>
             {hint && (
-              <span className="text-muted-foreground text-xs">{hint}</span>
+              <span className="text-muted-foreground text-xs wrap-anywhere">{hint}</span>
             )}
           </div>
         </div>
@@ -141,9 +158,12 @@ export function SettingRow({
  */
 export function SettingRowsSkeleton({
   rows = 2,
+  stack,
   label,
 }: {
   rows?: number;
+  /** Match the rows it stands in for. */
+  stack?: boolean;
   /** Announced to screen readers, e.g. "Loading passkeys". */
   label: string;
 }) {
@@ -153,6 +173,7 @@ export function SettingRowsSkeleton({
       {Array.from({ length: rows }, (_, i) => (
         <SettingRow
           key={i}
+          stack={stack}
           leading={<Skeleton className="size-8 shrink-0" />}
           label={<SkeletonText className={i % 2 ? "w-24" : "w-32"} />}
           hint={<SkeletonText className={i % 2 ? "w-56" : "w-44"} />}
