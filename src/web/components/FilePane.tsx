@@ -261,7 +261,7 @@ export function FilePane({
 
   // An ask opens its own page over the file: only the keys asked for. It is
   // held here, not read from the prop, so the "saved" page can stay up after
-  // the ask is cleared from the URL; "Open the whole file" leaves it.
+  // the ask is cleared from the URL; "Open file" leaves it.
   const askKey = ask ? `${ask.fileId}:${ask.names.join(",")}` : null;
   const [heldAsk, setHeldAsk] = useState<AskLink | null>(null);
   const [askOpen, setAskOpen] = useState(false);
