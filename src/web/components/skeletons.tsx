@@ -251,14 +251,14 @@ export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files" | "r
       {hint.recent > 0 && (
         <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-3 sm:px-6">
           <div className="text-muted-foreground pb-2 text-xs font-medium">Recent</div>
-          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          <div className="bg-card shadow-raised flex flex-col gap-0.5 rounded-xl border p-1.5 @md:grid @md:grid-cols-2 @md:gap-3 @md:rounded-none @md:border-0 @md:bg-transparent @md:p-0 @md:shadow-none @3xl:grid-cols-4">
             {Array.from({ length: hint.recent }, (_, i) => (
               <div
                 key={i}
-                className="bg-card shadow-raised flex min-w-0 items-center gap-2.5 rounded-xl border p-2.5"
+                className="@md:bg-card @md:shadow-raised flex h-11 w-full items-center gap-2.5 rounded-lg px-1.5 @md:h-auto @md:rounded-xl @md:border @md:p-2.5 min-w-0"
               >
                 <Skeleton className="size-8 shrink-0 rounded-md" />
-                <span className="flex min-w-0 flex-col text-xs">
+                <span className="flex min-w-0 flex-1 justify-between gap-3 pr-1 text-xs @md:flex-col @md:gap-0 @md:pr-0">
                   <SkeletonText className={pick(FILE_WIDTHS, i)} />
                   <SkeletonText className={pick(NAME_WIDTHS, i)} />
                 </span>
@@ -277,7 +277,7 @@ export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files" | "r
             <ul className="flex flex-col gap-0.5 pt-1">
               {/* Its files, then the "New file" row. */}
               {Array.from({ length: files + 1 }, (_, j) => (
-                <li key={j} className="flex h-8 items-center gap-2.5 px-1.5 text-xs">
+                <li key={j} className="flex h-8 pointer-coarse:h-10 items-center gap-2.5 px-1.5 text-xs">
                   <span className="flex w-8 shrink-0 justify-center">
                     <Skeleton className="size-3.5 rounded-sm" />
                   </span>

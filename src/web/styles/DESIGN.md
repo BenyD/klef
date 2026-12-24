@@ -113,14 +113,16 @@ ember focus ring, and no state is shown by a border colour alone.
   title, a match count only while filtering, the filter, the View options
   (grouping, ordering, empty projects) and the one primary; it sticks from
   `@2xl` up. Then **Recent**: the last four files opened on this device, when
-  there are at least two, gone while filtering. Then a card per project, two
+  there are at least two, gone while filtering. On phones it is one
+  card with a line per file, so names show in full. Then a card per project, two
   across from `@2xl` and three from `@5xl`; the other groupings are full
   width. A card's header folds it. Folds and view options persist per device
   (`lib/overview-view.ts`), and a filter shows every match, folded or not.
 - **Counts are plain numbers.** A project's file count in the sidebar is a
   muted number; its tooltip and screen readers say "3 files". With a mouse
   the row's menu takes its place on hover and keyboard focus.
-- **Density.** Rows are `h-8` (`h-7` for files in the sidebar tree), toolbar controls `h-7`, the content header
+- **Density.** Rows are `h-8` (`h-7` for files in the sidebar tree,
+  `h-10` for file rows on touch), toolbar controls `h-7`, the content header
   `h-11`. Page gutters are `px-4` on phones and `px-6` from `sm`.
 - The content panel sits inset on the canvas with a 1px border and
   `rounded-xl` from `md` up; on phones it runs edge to edge.

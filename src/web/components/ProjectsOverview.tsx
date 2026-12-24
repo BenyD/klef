@@ -407,18 +407,20 @@ export function ProjectsOverview({
           <h2 id="overview-recent" className="text-muted-foreground pb-2 text-xs font-medium">
             Recent
           </h2>
-          <ul className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          {/* In a phone-width panel, one card with a line per file; a card
+              each once there is room for two across. */}
+          <ul className="bg-card shadow-raised flex flex-col gap-0.5 rounded-xl border p-1.5 @md:grid @md:grid-cols-2 @md:gap-3 @md:rounded-none @md:border-0 @md:bg-transparent @md:p-0 @md:shadow-none @3xl:grid-cols-4">
             {recent.map(({ project, file }) => (
               <li key={file.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => onSelectFile(project, file)}
-                  className="bg-card hover:border-foreground/20 hover:bg-muted-subtle focus-ring shadow-raised flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-interactive motion-safe:active:scale-[0.98]"
+                  className="@md:bg-card @md:shadow-raised flex h-11 w-full items-center gap-2.5 rounded-lg px-1.5 @md:h-auto @md:rounded-xl @md:border @md:p-2.5 hover:bg-muted @md:hover:border-foreground/20 @md:hover:bg-muted-subtle focus-ring text-left transition-interactive motion-safe:@md:active:scale-[0.98]"
                 >
                   <IconTile project={project} />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-mono text-xs">{file.name}</span>
-                    <span className="text-muted-foreground truncate text-xs">{project.name}</span>
+                  <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3 pr-1 @md:flex-col @md:items-stretch @md:gap-0 @md:pr-0">
+                    <span className="max-w-full shrink-0 truncate font-mono text-xs">{file.name}</span>
+                    <span className="text-muted-foreground min-w-0 truncate text-xs">{project.name}</span>
                   </span>
                 </button>
               </li>
@@ -570,7 +572,7 @@ function Group({
                 data-nav-row
                 data-group-key={group.key}
                 onClick={() => actions.onNewFile(project)}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-8 w-full items-center gap-2.5 rounded-lg px-1.5 text-left text-xs transition-interactive"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-8 pointer-coarse:h-10 w-full items-center gap-2.5 rounded-lg px-1.5 text-left text-xs transition-interactive"
               >
                 <span className="flex w-8 shrink-0 items-center justify-center">
                   <Plus className="size-3.5" />
@@ -608,7 +610,7 @@ function FileRow({
       data-nav-row
       data-group-key={groupKey}
       onClick={onSelect}
-      className="hover:bg-muted focus-visible:bg-muted focus-ring-inset flex h-8 w-full items-center gap-2.5 rounded-lg pr-2.5 pl-1.5 text-left transition-interactive"
+      className="hover:bg-muted focus-visible:bg-muted focus-ring-inset flex h-8 pointer-coarse:h-10 w-full items-center gap-2.5 rounded-lg pr-2.5 pl-1.5 text-left transition-interactive"
     >
       {/* As wide as the header's icon tile, so names share one left edge. */}
       <span className="flex w-8 shrink-0 items-center justify-center">
