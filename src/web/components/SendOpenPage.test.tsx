@@ -65,6 +65,8 @@ describe("SendOpenPage", () => {
     const { stored } = await createSend("x");
     visit(stored.id, null, async () => stored);
     expect(screen.getByRole("alert").textContent).toMatch(/missing its end/);
+    // The card says what happened, not that a secret is waiting.
+    expect(screen.queryByText("Someone sent you a secret")).toBeNull();
     cleanup();
 
     const again = await createSend("y");

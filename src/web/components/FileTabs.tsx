@@ -218,7 +218,7 @@ export function FileTabs({
       <div
         role="tablist"
         aria-label="Open files"
-        className="no-scrollbar flex h-full min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1.5"
+        className="no-scrollbar flex h-full min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3"
       >
         {groups.map((g, gi) => {
           const hidden = grouped && collapsed.has(g.projectId);

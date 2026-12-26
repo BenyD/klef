@@ -381,7 +381,7 @@ export function DesignLab() {
 
       <Section
         title="Notices and empty states"
-        hint="A Callout sits inside a surface, in the Banner's tones: warning for a risk, destructive for what can't be undone. Empty is the one shape for a list with nothing in it."
+        hint="A Callout sits inside a surface, on a tint of its tone: warning for a risk, destructive for what can't be undone. Empty is the one shape for a list with nothing in it."
       >
         <div className="flex max-w-md flex-col gap-2">
           <Callout tone="info">Values never leave this browser unencrypted.</Callout>

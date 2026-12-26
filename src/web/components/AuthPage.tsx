@@ -131,7 +131,7 @@ export function AuthPage() {
         <CardHeader>
           <CardTitle>Sign in to Klef</CardTitle>
           <CardDescription>
-            Google, GitHub or a passkey. A new account starts the same way.
+            New here? Your account starts the same way.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

@@ -12,7 +12,7 @@ const ICONS: Record<CalloutTone, React.ComponentType<{ className?: string }>> =
     destructive: OctagonXIcon,
   }
 
-/* The Banner's accent scheme, inline: the tone sets --callout-accent and the
+/* The Banner's accents, on a tint: the tone sets --callout-accent and the
    tint, edge and icon derive from it. The text stays foreground so it keeps
    its contrast on the tint. */
 const ACCENTS: Record<CalloutTone, string> = {

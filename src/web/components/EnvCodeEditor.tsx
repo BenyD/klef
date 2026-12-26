@@ -20,7 +20,7 @@ const TOKEN_CLASS: Record<EnvToken["type"], string> = {
 
 // Both layers must wrap identically; any divergence misaligns the caret.
 const TYPOGRAPHY =
-  "px-4 py-3 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap";
+  "py-3 pr-4 pl-12 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap";
 
 /**
  * A highlighted env editor: a real textarea (transparent text, visible caret)
@@ -71,14 +71,18 @@ export function EnvCodeEditor({
           <span className="text-muted-foreground">{placeholder}</span>
         ) : (
           value.split("\n").map((line, i) => (
-            <span key={i}>
+            // One block per line, so its number stays beside the first row
+            // of a value that wraps.
+            <div key={i} className="relative">
+              {/* ui-check: allow (decorative, hidden from screen readers) */}
+              <span className="text-muted-foreground/60 absolute right-full mr-3 tabular-nums">{i + 1}</span>
               {tokenizeEnvLine(line).map((token, j) => (
                 <span key={j} className={TOKEN_CLASS[token.type]}>
                   {token.text}
                 </span>
               ))}
               {"\n"}
-            </span>
+            </div>
           ))
         )}
       </div>

@@ -57,7 +57,7 @@ export function SaveReviewDialog({
             {fileName} {stats}
           </DialogDescription>
         </DialogHeader>
-        <div className="max-h-[65vh] min-h-40 overflow-y-auto rounded-md border">
+        <div className="max-h-[65vh] min-h-40 overflow-y-auto rounded-lg border">
           <DiffList ops={ops} note={note} />
         </div>
         <DialogFooter className="items-center gap-3 sm:justify-between">

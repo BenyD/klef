@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { WorkspaceNode } from "../../shared/api-types.ts";
 import { useIsMobile } from "../hooks/use-mobile.ts";
+import { cn } from "../lib/utils.ts";
 import { AccessTokensPanel } from "./AccessTokensPanel.tsx";
 import { TeamMembersPanel } from "./TeamMembersPanel.tsx";
 import { SettingsPage } from "./settings-layout.tsx";
@@ -67,57 +68,66 @@ export function SettingsDialog({
   const team = workspace?.team ? workspace : null;
   // Members only exists for a team; a stale deep link lands on Workspace.
   const current = tab === "members" && !team ? "workspace" : tab;
-  // Landscape layout with a left tab rail on desktop; on phones the dialog is
-  // near-square, so the rail folds back into a horizontal strip up top.
+  // A left tab rail on desktop. On phones the dialog takes the whole screen
+  // and the rail becomes a tab bar, icon over label, so all five sections
+  // stay in view without scrolling sideways.
   const isMobile = useIsMobile();
   // min-w-0 lets the panel shrink inside the vertical tab row; without it a
   // wide child would push the whole dialog past its max width and clip. Each
-  // page brings its own sticky heading and padding (settings-layout.tsx).
-  const panelClass = "min-w-0 max-h-[65svh] overflow-y-auto sm:max-h-none";
+  // page brings its own heading and padding (settings-layout.tsx).
+  const panelClass = "min-h-0 min-w-0 overflow-y-auto";
   // Linear-style settings: a quiet nav column on the canvas colour, the
-  // section filling the rest. Rows fill when active instead of growing a bar.
-  const navItem =
-    "h-7 flex-none justify-start gap-2 px-2 font-normal text-muted-foreground after:hidden hover:bg-sidebar-hover data-active:bg-sidebar-accent! data-active:font-medium data-active:text-foreground sm:w-full";
+  // section filling the rest. The active row lifts off it, as in the sidebar.
+  const navItem = cn(
+    "rounded-lg font-normal text-muted-foreground after:hidden hover:bg-sidebar-hover data-active:bg-sidebar-active! data-active:shadow-raised! data-active:border-border! data-active:font-medium data-active:text-foreground",
+    isMobile
+      ? "h-12 flex-auto flex-col gap-1 px-0.5 text-xs"
+      : "h-8 w-full flex-none justify-start gap-2 px-2",
+  );
+  const tabProps = (value: SettingsTab) => ({
+    value,
+    className: navItem,
+  });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         // The close button rides above each page's sticky header.
-        className="gap-0 overflow-hidden p-0 sm:max-w-3xl [&>[data-slot=dialog-close]]:z-20 [&>[data-slot=dialog-close]]:right-5"
+        className="gap-0 overflow-hidden p-0 max-md:inset-0 max-md:h-dvh max-md:max-h-none max-w-none max-md:translate-none max-md:rounded-none max-md:ring-0 sm:max-w-none md:max-w-3xl [&>[data-slot=dialog-close]]:z-20 [&>[data-slot=dialog-close]]:top-2.5 md:[&>[data-slot=dialog-close]]:top-4 md:[&>[data-slot=dialog-close]]:right-4"
       >
         <Tabs
           orientation={isMobile ? "horizontal" : "vertical"}
           value={current}
           onValueChange={(value) => onTabChange(value as SettingsTab)}
-          // min-w-0: as a grid item the tabs would otherwise widen to fit the
-          // phone tab strip and push every page past the dialog's edge.
-          className="min-w-0 gap-0 sm:h-[min(40rem,85svh)]"
+          // min-w-0: as a grid item the tabs would otherwise widen to fit a
+          // wide child and push every page past the dialog's edge.
+          className="h-dvh min-w-0 gap-0 md:h-[min(40rem,85svh)]"
         >
-          <div className="bg-sidebar flex shrink-0 flex-col gap-1 border-b p-2 sm:w-48 sm:border-r sm:border-b-0 sm:p-3">
-            <DialogTitle className="px-2 pt-1 pb-1 text-sm sm:pb-2">
+          <div className="bg-sidebar flex shrink-0 flex-col gap-1 border-b px-2 pb-2 md:w-48 md:border-r md:border-b-0 md:p-3">
+            <DialogTitle className={isMobile ? "flex h-12 items-center px-2" : "px-2 pt-1 pb-2 text-sm"}>
               Settings
             </DialogTitle>
             <TabsList
               variant="line"
-              className="no-scrollbar w-full justify-start gap-0.5 overflow-x-auto p-0 sm:flex-col sm:items-stretch"
+              className="w-full gap-0.5 p-0 group-data-horizontal/tabs:h-auto md:flex-col md:items-stretch md:justify-start"
             >
-              <TabsTrigger value="profile" className={navItem}>
+              <TabsTrigger {...tabProps("profile")}>
                 <UserRound />
                 Profile
               </TabsTrigger>
-              <TabsTrigger value="preferences" className={navItem}>
+              <TabsTrigger {...tabProps("preferences")}>
                 <SlidersHorizontal />
                 Preferences
               </TabsTrigger>
-              <TabsTrigger value="security" className={navItem}>
+              <TabsTrigger {...tabProps("security")}>
                 <ShieldCheck />
                 Security
               </TabsTrigger>
-              <TabsTrigger value="workspace" className={navItem}>
+              <TabsTrigger {...tabProps("workspace")}>
                 <Boxes />
                 Workspace
               </TabsTrigger>
               {team && (
-                <TabsTrigger value="members" className={navItem}>
+                <TabsTrigger {...tabProps("members")}>
                   <Users />
                   Members
                 </TabsTrigger>

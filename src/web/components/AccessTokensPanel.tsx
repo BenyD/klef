@@ -316,6 +316,7 @@ function TokenRow({
     return (
       <SettingRow
         leading={leading}
+        stack
         label={`Revoke ${token.name}?`}
         hint="Whatever signs in with it stops working on its next request. Your data is untouched."
         control={

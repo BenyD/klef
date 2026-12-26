@@ -161,6 +161,7 @@ export function ProfileSection({
           }
         />
         <SettingRow
+          stack
           label="Display name"
           hint="Shown in the sidebar and menus."
           htmlFor="settings-name"

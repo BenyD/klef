@@ -10,7 +10,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        // Not ready yet is a quiet grey, never a washed-out ember. A button that
+        // is busy keeps its colour: it was pressed, not ruled out.
+        default:
+          "bg-primary text-primary-foreground hover:bg-primary/80 disabled:not-aria-busy:bg-secondary disabled:not-aria-busy:text-muted-foreground disabled:not-aria-busy:opacity-100",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:

@@ -85,6 +85,7 @@ export function WorkspaceSection({
     <form onSubmit={submit} className="min-w-0">
       <SettingsSection title="General">
         <SettingRow
+          stack
           label="Name"
           // Renaming moves the workspace's address with it.
           hint={
