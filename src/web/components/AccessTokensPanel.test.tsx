@@ -76,7 +76,7 @@ describe("AccessTokensPanel", () => {
     expect(rowNames()).toEqual(["macOS on mbp", "CI deploy", "Linux on old-box"]);
     expect(screen.getAllByText("Unused")).toHaveLength(1);
     // A date is shown when there is one; "Never expires" is not repeated.
-    expect(screen.getByText("Expires in 40 days")).toBeTruthy();
+    expect(screen.getByText("expires in 40 days")).toBeTruthy();
     expect(screen.queryByText("Never expires")).toBeNull();
     expect(screen.getByText(/revokes it\./)).toBeTruthy();
   });

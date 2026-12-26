@@ -84,7 +84,7 @@ export function sortTokens<
 
 /**
  * `relativeTime` mid-sentence: "just now" and "3 days ago" lose their capital,
- * a date ("Aug 3") keeps it. Lowercasing the lot read "Last used aug 3".
+ * a date ("Aug 3") keeps it. Lowercasing the lot read "Used aug 3".
  */
 function sinceInSentence(at: Date, now: Date): string {
   const text = relativeTime(at, now);
@@ -135,7 +135,7 @@ export function describeLastUsed(
   if (token.lastUsedAt === null) return "Never used";
   const at = Date.parse(token.lastUsedAt);
   if (Number.isNaN(at)) return "Never used";
-  return `Last used ${sinceInSentence(new Date(at), now)}`;
+  return `Used ${sinceInSentence(new Date(at), now)}`;
 }
 
 /** How a token is identified in the list, since the token itself is gone. */

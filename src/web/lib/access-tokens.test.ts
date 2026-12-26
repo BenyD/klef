@@ -58,7 +58,7 @@ describe("describeLastUsed", () => {
   it("distinguishes never-used from used", () => {
     expect(describeLastUsed({ lastUsedAt: null }, NOW)).toBe("Never used");
     expect(describeLastUsed({ lastUsedAt: inDays(-2) }, NOW)).toBe(
-      "Last used 2 days ago",
+      "Used 2 days ago",
     );
   });
 
@@ -143,6 +143,6 @@ describe("describeCreated", () => {
   it("is relative for the recent past, a date after that", () => {
     expect(describeCreated({ createdAt: inDays(-2) }, NOW)).toBe("Created 2 days ago");
     expect(describeCreated({ createdAt: inDays(-30) }, NOW)).toMatch(/^Created [A-Z][a-z]{2} \d+$/);
-    expect(describeLastUsed({ lastUsedAt: inDays(-30) }, NOW)).toMatch(/^Last used [A-Z][a-z]{2} \d+$/);
+    expect(describeLastUsed({ lastUsedAt: inDays(-30) }, NOW)).toMatch(/^Used [A-Z][a-z]{2} \d+$/);
   });
 });

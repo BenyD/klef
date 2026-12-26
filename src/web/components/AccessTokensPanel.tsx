@@ -73,7 +73,10 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
 import { Input } from "./ui/input.tsx";
@@ -362,18 +365,20 @@ function TokenRow({
         </span>
       }
       hint={
-        <span className="flex flex-wrap gap-x-3">
-          <span className="font-mono">{displayToken(token.prefix)}</span>
-          <span>{describeLastUsed(token, now)}</span>
-          <span>{describeCreated(token, now)}</span>
-          {/* "Never expires" on every login token is noise; say it only
-              when there is a date to say. */}
+        // Two questions, one sentence: is it in use, and is it about to stop?
+        // The prefix and creation date only identify a token, so they open
+        // with the menu. No expiry goes unsaid: every login token has none.
+        <>
+          {describeLastUsed(token, now)}
           {token.expiresAt !== null && state !== "expired" && (
-            <span className={state === "expiring" ? "text-warning" : undefined}>
-              {describeExpiry(token, now)}
-            </span>
+            <>
+              ,{" "}
+              <span className={state === "expiring" ? "text-warning" : undefined}>
+                {describeExpiry(token, now).replace("Expires", "expires")}
+              </span>
+            </>
           )}
-        </span>
+        </>
       }
       control={
         <DropdownMenu>
@@ -388,6 +393,13 @@ function TokenRow({
             }
           />
           <DropdownMenuContent align="end" className="min-w-40">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="flex flex-col gap-0.5">
+                <span className="font-mono">{displayToken(token.prefix)}</span>
+                <span>{describeCreated(token, now)}</span>
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
                 setName(token.name);
