@@ -240,7 +240,7 @@ export function ProjectsOverview({
     // A container: the panel's width depends on the sidebar, not the
     // viewport, so the meta columns below answer to `@` sizes.
     <div className="@container flex w-full flex-1 flex-col">
-      {/* What this is on the left; find, view and add on the right. In a
+      {/* What this is on the left; find and add on the right. In a
           narrow panel the filter takes a line of its own, and the lot
           scrolls away rather than holding on to a phone's screen. */}
       <div className="bg-background top-0 z-10 shrink-0 @2xl:sticky">
@@ -299,103 +299,12 @@ export function ProjectsOverview({
             </InputGroupAddon>
           </InputGroup>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Popover>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <PopoverTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label="View options"
-                          className="text-muted-foreground"
-                        />
-                      }
-                    />
-                  }
-                >
-                  <SlidersHorizontal />
-                  <span className="@max-md:sr-only">View</span>
-                </TooltipTrigger>
-                <TooltipContent>View options</TooltipContent>
-              </Tooltip>
-              <PopoverContent className="flex flex-col">
-                <div className="flex flex-col gap-3 p-3">
-                  <SegmentedField
-                    label="Grouping"
-                    value={options.grouping}
-                    options={GROUPINGS}
-                    onChange={(grouping) => setOverviewOptions({ grouping })}
-                  />
-                  <SegmentedField
-                    label="Ordering"
-                    value={options.ordering}
-                    options={ORDERINGS}
-                    onChange={(ordering) => setOverviewOptions({ ordering })}
-                  />
-                  <label
-                    className={cn(
-                      "flex items-center justify-between gap-3 text-sm",
-                      options.grouping !== "project" && "opacity-50",
-                    )}
-                  >
-                    Show empty projects
-                    <Switch
-                      size="sm"
-                      checked={options.showEmpty}
-                      disabled={options.grouping !== "project"}
-                      onCheckedChange={(showEmpty) =>
-                        setOverviewOptions({ showEmpty })
-                      }
-                    />
-                  </label>
-                </div>
-                {(groups.length > 1 || !isDefault) && (
-                  <div className="flex items-center justify-between border-t px-1.5 py-1.5">
-                    {groups.length > 1 ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-muted-foreground"
-                        onClick={() =>
-                          setCollapsedGroups(
-                            allCollapsed
-                              ? collapsed.filter(
-                                  (k) => !groups.some((g) => g.key === k),
-                                )
-                              : [...collapsed, ...groups.map((g) => g.key)],
-                          )
-                        }
-                      >
-                        {allCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
-                        {allCollapsed ? "Expand all" : "Collapse all"}
-                      </Button>
-                    ) : (
-                      <span />
-                    )}
-                    {!isDefault && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-muted-foreground"
-                        onClick={() => setOverviewOptions(DEFAULT_OVERVIEW_OPTIONS)}
-                      >
-                        Reset
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </PopoverContent>
-            </Popover>
-            {canManage && (
-              <Button size="sm" onClick={onNewProject}>
-                <Plus />
-                <span className="@max-md:sr-only">New project</span>
-              </Button>
-            )}
-          </div>
+          {canManage && (
+            <Button size="sm" className="shrink-0" onClick={onNewProject}>
+              <Plus />
+              <span className="@max-md:sr-only">New project</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -429,6 +338,103 @@ export function ProjectsOverview({
         </section>
       )}
 
+      {/* View sits with the list it changes, not in the toolbar between
+          finding a file and adding a project. */}
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-1 sm:px-6">
+        <h2 className="text-muted-foreground text-xs font-medium">
+          {options.grouping === "project" ? "All projects" : "All files"}
+        </h2>
+        <Popover>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label="View options"
+                      className="text-muted-foreground -mr-2"
+                    />
+                  }
+                />
+              }
+            >
+              <SlidersHorizontal />
+              View
+            </TooltipTrigger>
+            <TooltipContent>View options</TooltipContent>
+          </Tooltip>
+          <PopoverContent align="end" className="flex flex-col">
+            <div className="flex flex-col gap-3 p-3">
+              <SegmentedField
+                label="Grouping"
+                value={options.grouping}
+                options={GROUPINGS}
+                onChange={(grouping) => setOverviewOptions({ grouping })}
+              />
+              <SegmentedField
+                label="Ordering"
+                value={options.ordering}
+                options={ORDERINGS}
+                onChange={(ordering) => setOverviewOptions({ ordering })}
+              />
+              <label
+                className={cn(
+                  "flex items-center justify-between gap-3 text-sm",
+                  options.grouping !== "project" && "opacity-50",
+                )}
+              >
+                Show empty projects
+                <Switch
+                  size="sm"
+                  checked={options.showEmpty}
+                  disabled={options.grouping !== "project"}
+                  onCheckedChange={(showEmpty) =>
+                    setOverviewOptions({ showEmpty })
+                  }
+                />
+              </label>
+            </div>
+            {(groups.length > 1 || !isDefault) && (
+              <div className="flex items-center justify-between border-t px-1.5 py-1.5">
+                {groups.length > 1 ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground"
+                    onClick={() =>
+                      setCollapsedGroups(
+                        allCollapsed
+                          ? collapsed.filter(
+                              (k) => !groups.some((g) => g.key === k),
+                            )
+                          : [...collapsed, ...groups.map((g) => g.key)],
+                      )
+                    }
+                  >
+                    {allCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
+                    {allCollapsed ? "Expand all" : "Collapse all"}
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                {!isDefault && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground"
+                    onClick={() => setOverviewOptions(DEFAULT_OVERVIEW_OPTIONS)}
+                  >
+                    Reset
+                  </Button>
+                )}
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
+      </div>
+
       {groups.length === 0 ? (
         <Empty className="py-16">
           <EmptyHeader>
@@ -454,7 +460,7 @@ export function ProjectsOverview({
           ref={listRef}
           onKeyDown={onListKeyDown}
           className={cn(
-            "mx-auto grid w-full max-w-6xl gap-3 px-4 pt-2 pb-8 sm:px-6",
+            "mx-auto grid w-full max-w-6xl gap-3 px-4 pt-1 pb-8 sm:px-6",
             options.grouping === "project" && "@2xl:grid-cols-2 @5xl:grid-cols-3",
           )}
         >
@@ -464,6 +470,7 @@ export function ProjectsOverview({
               group={group}
               grouping={options.grouping}
               collapsed={isCollapsed(group.key)}
+              filtering={filtering}
               onToggle={() => toggleGroup(group.key)}
               onSelectFile={onSelectFile}
               actions={actions}
@@ -480,6 +487,7 @@ function Group({
   group,
   grouping,
   collapsed,
+  filtering,
   onToggle,
   onSelectFile,
   actions,
@@ -488,6 +496,7 @@ function Group({
   group: OverviewGroup;
   grouping: OverviewGrouping;
   collapsed: boolean;
+  filtering: boolean;
   onToggle: () => void;
   onSelectFile: (project: ProjectNode, file: EnvFileNode) => void;
   actions: ProjectActions;
@@ -503,7 +512,7 @@ function Group({
       aria-label={group.label}
       className={cn(
         // A container of its own: a row's meta answers to the card's width.
-        "bg-card shadow-raised @container min-w-0 rounded-xl border p-1.5",
+        "bg-card shadow-raised @container min-w-0 overflow-hidden rounded-xl border",
         // Jumping to a project stops short of the sticky header.
         "scroll-mt-20 scroll-mb-4",
         // Cards in a row share a height; a folded one keeps its own.
@@ -511,8 +520,10 @@ function Group({
       )}
     >
       {grouping !== "none" && (
-        <header className="flex items-center gap-1 pr-1">
-          <h2 className="flex min-w-0 flex-1">
+        // One strip across the card, the fold target from edge to edge. The
+        // actions lie on top of it, so pointing at them doesn't cut it short.
+        <header className="relative">
+          <h3>
           <button
             type="button"
             data-nav-row
@@ -521,7 +532,11 @@ function Group({
             aria-expanded={!collapsed}
             aria-controls={bodyId}
             onClick={onToggle}
-            className="hover:bg-muted focus-ring group/header flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1.5 text-left transition-interactive"
+            className={cn(
+              "hover:bg-muted-subtle focus-ring-inset group/header flex h-12 w-full items-center gap-2.5 px-3 text-left transition-interactive",
+              project && "pr-20",
+              collapsed ? "rounded-xl" : "rounded-t-xl",
+            )}
           >
             {project ? (
               // The stack is the icon's tooltip, not more row text.
@@ -543,13 +558,27 @@ function Group({
               )}
             />
           </button>
-          </h2>
-          {project && <ProjectMenu project={project} actions={actions} canManage={canManage} />}
+          </h3>
+          {project && (
+            <div className="absolute inset-y-0 right-2 flex items-center gap-0.5">
+              {canManage && (
+                <IconButton
+                  size="icon-xs"
+                  label={`New file in ${project.name}`}
+                  className="text-muted-foreground max-sm:size-8"
+                  onClick={() => actions.onNewFile(project)}
+                >
+                  <Plus />
+                </IconButton>
+              )}
+              <ProjectMenu project={project} actions={actions} canManage={canManage} />
+            </div>
+          )}
         </header>
       )}
 
       {!collapsed && (
-        <div id={bodyId} className={cn("flex flex-col gap-0.5", grouping !== "none" && "pt-1")}>
+        <div id={bodyId} className={cn("p-1.5", grouping !== "none" && "border-t")}>
           {group.rows.length > 0 && (
             <ul className="flex flex-col gap-0.5">
               {group.rows.map(({ project: owner, file }) => (
@@ -566,7 +595,9 @@ function Group({
               ))}
             </ul>
           )}
-          {project && canManage && grouping === "project" && (
+          {/* An empty project says what to do next. Once it has files, adding
+              one is the header's +, so the rows are only files. */}
+          {project && canManage && group.rows.length === 0 && !filtering && (
               <button
                 type="button"
                 data-nav-row
@@ -577,8 +608,11 @@ function Group({
                 <span className="flex w-8 shrink-0 items-center justify-center">
                   <Plus className="size-3.5" />
                 </span>
-                New file
+                Add the first file
               </button>
+          )}
+          {group.rows.length === 0 && !(project && canManage && !filtering) && (
+            <p className="text-muted-foreground flex h-8 items-center px-1.5 text-xs">No files</p>
           )}
         </div>
       )}
@@ -701,8 +735,6 @@ function ProjectMenu({
     onCopyAgentPrompt,
   } = actions;
   return (
-    // Just the menu: New file lives in it and as the card's last row.
-    <div className="ml-1 flex shrink-0 items-center">
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -748,7 +780,6 @@ function ProjectMenu({
           </DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
   );
 }
 

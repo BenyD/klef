@@ -242,7 +242,7 @@ export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files" | "r
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-5 pb-3 sm:px-6 @2xl:pt-7">
         <div className="mr-auto text-xl font-semibold">Projects</div>
         <Skeleton className="h-7 w-full rounded-lg @max-2xl:order-last @2xl:w-56" />
-        <Skeleton className="h-7 w-44 shrink-0 rounded-lg @max-md:w-20" />
+        <Skeleton className="h-7 w-28 shrink-0 rounded-lg @max-md:w-8" />
       </div>
       {hint.recent > 0 && (
         <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-3 sm:px-6">
@@ -263,16 +263,19 @@ export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files" | "r
           </div>
         </div>
       )}
-      <div className="mx-auto grid w-full max-w-6xl gap-3 px-4 pt-2 pb-8 sm:px-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
+      <div className="mx-auto flex h-8 w-full max-w-6xl items-center px-4 pt-1 sm:px-6">
+        <span className="text-muted-foreground text-xs font-medium">All projects</span>
+      </div>
+      <div className="mx-auto grid w-full max-w-6xl gap-3 px-4 pt-1 pb-8 sm:px-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {hint.files.map((files, i) => (
-          <div key={i} className="bg-card shadow-raised min-w-0 rounded-xl border p-1.5">
-            <div className="flex h-11 items-center gap-2.5 px-1.5 text-sm">
+          <div key={i} className="bg-card shadow-raised min-w-0 rounded-xl border">
+            <div className="flex h-12 items-center gap-2.5 px-3 text-sm">
               <Skeleton className="size-8 shrink-0 rounded-md" />
               <SkeletonText className={pick(NAME_WIDTHS, i)} />
             </div>
-            <ul className="flex flex-col gap-0.5 pt-1">
-              {/* Its files, then the "New file" row. */}
-              {Array.from({ length: files + 1 }, (_, j) => (
+            <ul className="flex flex-col gap-0.5 border-t p-1.5">
+              {/* Its files, or the one row an empty project has. */}
+              {Array.from({ length: Math.max(files, 1) }, (_, j) => (
                 <li key={j} className="flex h-8 pointer-coarse:h-10 items-center gap-2.5 px-1.5 text-xs">
                   <span className="flex w-8 shrink-0 justify-center">
                     <Skeleton className="size-3.5 rounded-sm" />

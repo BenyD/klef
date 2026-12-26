@@ -138,13 +138,16 @@ describe("ProjectsOverview", () => {
   it("keeps headers to the name: the files are listed right below", () => {
     overview();
     expect(screen.getByRole("button", { name: /^api/ }).textContent).not.toMatch(/[0-9]+ files?/);
-    // Each project ends with a New file row.
-    expect(screen.getAllByRole("button", { name: "New file" }).length).toBeGreaterThan(0);
+    // Adding a file is the header's +, so a card's rows are only its files.
+    expect(screen.getByRole("button", { name: "New file in api" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "New file" })).toBeNull();
   });
 
-  it("keeps the view bar to the filter, View options and New project", () => {
+  it("keeps View options with the list they change, not in the toolbar", () => {
     overview();
-    expect(screen.getByRole("button", { name: "View options" })).toBeTruthy();
+    const view = screen.getByRole("button", { name: "View options" });
+    expect(view.parentElement!.textContent).toContain("All projects");
+    expect(view.parentElement!.contains(filter())).toBe(false);
     // No resting totals: the groups already show them.
     expect(screen.queryByText(/2 projects/)).toBeNull();
     fireEvent.change(filter(), { target: { value: "local" } });

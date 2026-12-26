@@ -173,24 +173,25 @@ export function AccessTokensPanel() {
         <NoTokens onCreate={() => setCreating(true)} />
       )}
 
-      {sorted !== null && sorted.length > 0 && (
-        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-          <p className="text-muted-foreground text-xs leading-6">
-            Each <CommandChip command="klef login" /> adds a token named after
-            its machine; <CommandChip command="klef logout" /> revokes it.
-          </p>
-          {/* Signing every machine out at once: quiet and at the bottom,
-              since it is rare and can't be undone. */}
-          {sorted.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setClearing("all")}
-              className="text-destructive focus-ring shrink-0 rounded-sm text-xs font-medium underline-offset-2 transition-interactive hover:underline"
-            >
+      {/* Signing every machine out at once is rare and can't be undone: a row
+          that says so, below the tokens it ends. */}
+      {sorted !== null && sorted.length > 1 && (
+        <SettingRow
+          label="Revoke all tokens"
+          hint="Signs out the CLI and MCP server everywhere."
+          control={
+            <Button variant="destructive" size="sm" onClick={() => setClearing("all")}>
+              <Trash2 />
               Revoke all
-            </button>
-          )}
-        </div>
+            </Button>
+          }
+        />
+      )}
+      {sorted !== null && sorted.length > 0 && (
+        <p className="text-muted-foreground px-4 py-2.5 text-xs leading-6">
+          <CommandChip command="klef login" /> adds a token for that machine.{" "}
+          <CommandChip command="klef logout" /> revokes it.
+        </p>
       )}
 
       <CreateTokenDialog

@@ -6,6 +6,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  RefreshCw,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -583,6 +584,7 @@ function AddPassphraseRow() {
       control={
         !open && (
           <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+            <Plus />
             Add a passphrase
           </Button>
         )
@@ -680,6 +682,7 @@ function ChangePassphraseRow() {
       control={
         !open && (
           <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+            <Pencil />
             Change
           </Button>
         )
@@ -795,7 +798,7 @@ function RecoveryRow({ email }: { email: string }) {
   return (
     // The id lets the recovery-key banner deep-link here (open + scroll).
     // A row in the vault card, not a red section of its own: making a new
-    // key is upkeep, and the destructive button and its confirm carry the
+    // key is upkeep, so its button is a plain one and the confirm carries the
     // warning that the old key stops working.
     <div id="settings-recovery" className="scroll-mt-20">
       <SettingRow
@@ -805,10 +808,11 @@ function RecoveryRow({ email }: { email: string }) {
           !open &&
           !newKey && (
             <Button
-              variant="destructive"
+              variant="outline"
               size="sm"
               onClick={() => setOpen(true)}
             >
+              <RefreshCw />
               New recovery key
             </Button>
           )
