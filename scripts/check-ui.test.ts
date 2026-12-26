@@ -16,7 +16,11 @@ describe("the UI check", () => {
     expect(rules(`<div className="bg-muted/40" />`)).toEqual(["muted-fill-opacity"]);
     expect(rules(`<div className="transition-all" />`)).toEqual(["transition-all"]);
     expect(rules(`<h2 className="tracking-tight" />`)).toEqual(["tracking-tight"]);
+    expect(rules(`<p className="text-xs md:text-sm" />`)).toEqual(["responsive-text-size"]);
+    expect(rules(`<p className="max-sm:text-lg" />`)).toEqual(["responsive-text-size"]);
+    expect(rules(`<input className="text-base" />`)).toEqual(["text-base"]);
     // Neighbours that are fine.
+    expect(rules(`<p className="sm:text-left md:text-muted-foreground field-type" />`)).toEqual([]);
     expect(rules(`<p className="text-xs bg-muted-subtle text-muted-foreground transition-interactive" />`)).toEqual([]);
   });
 

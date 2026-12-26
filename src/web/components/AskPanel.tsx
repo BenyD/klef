@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { ArrowUpRight, Bot, CircleCheck, FileText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, CircleCheck, FileText, LockKeyhole } from "lucide-react";
 import type { AskLink } from "../../shared/ask-link.ts";
 import { Button } from "./ui/button.tsx";
+import { Card, CardContent, CardFooter } from "./ui/card.tsx";
 import { Label } from "./ui/label.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
 import { PageTitle } from "./ui/page-title.tsx";
@@ -21,9 +22,10 @@ interface Props {
 }
 
 /**
- * What `klef ask` opens: only the keys the agent asked for, who asked and
- * why, and where to get them. The rest of the file stays out of view; the
- * values go into it through the ordinary encrypted save.
+ * What `klef ask` opens: why the agent asked, then one card with the file the
+ * values go into, a field per key and Save. A saved key stays in the card as
+ * a ticked row. The rest of the file stays out of view; the values go into it
+ * through the ordinary encrypted save.
  */
 export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave, onOpenFile }: Props) {
   const [values, setValues] = useState<Record<string, string>>({});
@@ -33,6 +35,19 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
   const names = ask.names.filter((n) => !saved.includes(n));
   const filled = names.filter((n) => (values[n] ?? "").trim() !== "");
   const one = names.length === 1;
+  const done = names.length === 0;
+  const several = ask.names.length > 1;
+  const title = done
+    ? several
+      ? `${saved.length} values are saved`
+      : `${saved[0]} is saved`
+    : `Your agent ${saved.length > 0 ? "still " : ""}needs ${one ? (saved.length > 0 ? "1 value" : "a value") : `${names.length} values`}`;
+
+  // After a partial save, carry on typing in the first key still missing.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (saved.length > 0) formRef.current?.querySelector("input")?.focus();
+  }, [saved]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,114 +64,98 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
     }
   }
 
-  if (names.length === 0) {
-    return (
-      <div className="flex h-full min-h-80 items-start justify-center overflow-y-auto px-4 py-10 sm:py-16">
-        <div className="flex w-full max-w-md flex-col items-start gap-4" role="status">
-          <CircleCheck className="text-success size-6" aria-hidden="true" />
-          <div className="flex flex-col gap-1">
-            <PageTitle as="h2">
-              {saved.length === 1 ? `${saved[0]} is saved` : `${saved.length} values are saved`}
-            </PageTitle>
-            <p className="text-muted-foreground text-sm text-pretty">
-              Your agent picks {saved.length === 1 ? "it" : "them"} up from the vault and carries on. It never sees{" "}
-              {saved.length === 1 ? "the value" : "the values"}.
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={onOpenFile}>
-            <FileText />
-            Open {fileName}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex h-full min-h-80 items-start justify-center overflow-y-auto px-4 py-10 sm:py-16">
-      <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-6" aria-labelledby="ask-title">
-        <div className="flex flex-col gap-3">
-          <span className="bg-muted text-muted-foreground flex size-9 items-center justify-center rounded-lg border">
-            <Bot className="size-4.5" aria-hidden="true" />
-          </span>
-          <div className="flex flex-col gap-1">
-            <PageTitle as="h2" id="ask-title">
-              {saved.length > 0
-                ? `Your agent still needs ${one ? "1 value" : `${names.length} values`}`
-                : `Your agent needs ${one ? "a value" : `${names.length} values`}`}
-            </PageTitle>
+      <form ref={formRef} onSubmit={submit} className="flex w-full max-w-lg flex-col gap-6" aria-labelledby="ask-title">
+        <div className="flex flex-col gap-1" role={saved.length > 0 ? "status" : undefined}>
+          <PageTitle as="h2" id="ask-title" className="wrap-anywhere">
+            {title}
+          </PageTitle>
+          {done ? (
             <p className="text-muted-foreground text-sm text-pretty">
-              {ask.reason ? (
-                <>
-                  <span className="text-foreground">{ask.reason}</span>.{" "}
-                </>
-              ) : null}
-              {one ? "It goes" : "They go"} into <span className="text-foreground font-mono text-xs">{fileName}</span> in{" "}
-              {projectName}. The rest of the file stays hidden.
+              Your agent carries on from here. It never sees {several ? "the values" : "the value"}.
             </p>
-          </div>
-          {ask.from && (
-            <a
-              href={ask.from}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="text-foreground hover:bg-muted focus-ring -mx-1.5 inline-flex w-fit items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-medium underline-offset-4 transition-interactive hover:underline"
-            >
-              Get {one ? "it" : "them"} from {new URL(ask.from).hostname}
-              <ArrowUpRight className="text-muted-foreground size-3.5" aria-hidden="true" />
-            </a>
+          ) : (
+            ask.reason && <p className="text-muted-foreground text-sm text-pretty wrap-anywhere">{ask.reason}</p>
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
-          {saved.length > 0 && (
-            <p role="status" className="text-muted-foreground flex items-center gap-1.5 text-sm">
-              <CircleCheck className="text-success size-3.5 shrink-0" aria-hidden="true" />
-              {saved.join(", ")} {saved.length === 1 ? "is" : "are"} saved.
-            </p>
-          )}
-          {names.map((name, i) => (
-            <div key={name} className="flex flex-col gap-1.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <Label htmlFor={`ask-${name}`} className="font-mono text-xs">
-                  {name}
-                </Label>
-                {existing.has(name) && (
-                  <span className="text-muted-foreground text-xs">Has a value, this replaces it</span>
-                )}
-              </div>
-              <PasswordInput
-                id={`ask-${name}`}
-                aria-label={`Value for ${name}`}
-                autoFocus={i === 0}
-                autoComplete="off"
-                spellCheck={false}
-                autoCapitalize="off"
-                className="font-mono"
-                value={values[name] ?? ""}
-                onChange={(e) => setValues((v) => ({ ...v, [name]: e.target.value }))}
-                disabled={!!blocked}
-              />
+        <Card className="gap-0 py-0">
+          <div className="flex items-center gap-3 border-b py-3 pr-2 pl-4">
+            <FileText className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-mono text-xs">{fileName}</span>
+              <span className="text-muted-foreground truncate text-xs">{projectName}</span>
             </div>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-3">
-          {blocked && <p className="text-muted-foreground text-sm">{blocked}</p>}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={filled.length === 0 || !!blocked} loading={saving}>
-              Save to {fileName}
-            </Button>
-            <Button type="button" variant="ghost" onClick={onOpenFile}>
-              Open the whole file
+            <Button type="button" variant="ghost" size="sm" onClick={onOpenFile}>
+              Open file
             </Button>
           </div>
-          <p className="text-muted-foreground text-xs text-pretty">
-            Saved as a new version, encrypted in this browser. Your agent only learns that{" "}
-            {one ? "it is" : "they are"} set.
-            {!one && " Leave one empty to skip it for now."}
-          </p>
-        </div>
+
+          <CardContent className="flex flex-col gap-4 py-4">
+            {ask.names.map((name) =>
+              saved.includes(name) ? (
+                <div key={name} className="flex items-center gap-2">
+                  <CircleCheck className="text-success size-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 font-mono text-xs wrap-anywhere">{name}</span>
+                  <span className="text-muted-foreground text-xs">Saved</span>
+                </div>
+              ) : (
+                <div key={name} className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <Label htmlFor={`ask-${name}`} className="min-w-0 font-mono text-xs leading-4 wrap-anywhere">
+                      {name}
+                    </Label>
+                    {existing.has(name) && (
+                      <span className="text-muted-foreground text-xs">Replaces the current value</span>
+                    )}
+                  </div>
+                  <PasswordInput
+                    id={`ask-${name}`}
+                    aria-label={`Value for ${name}`}
+                    autoFocus={name === names[0]}
+                    autoComplete="off"
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    placeholder="Paste the value"
+                    className="font-mono placeholder:font-sans"
+                    value={values[name] ?? ""}
+                    onChange={(e) => setValues((v) => ({ ...v, [name]: e.target.value }))}
+                    disabled={!!blocked}
+                  />
+                </div>
+              ),
+            )}
+            {ask.from && !done && (
+              <a
+                href={ask.from}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="text-muted-foreground hover:text-foreground focus-ring inline-flex w-fit max-w-full items-center gap-1 rounded-md text-sm font-medium transition-interactive"
+              >
+                <span className="truncate">
+                  Get {one ? "it" : "them"} from {new URL(ask.from).hostname}
+                </span>
+                <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            )}
+          </CardContent>
+
+          {!done && (
+            <CardFooter className="justify-between gap-4 py-3">
+              <p className="text-muted-foreground flex min-w-0 items-start gap-2 text-xs text-pretty">
+                {!blocked && <LockKeyhole className="mt-px size-3.5 shrink-0" aria-hidden="true" />}
+                {blocked ??
+                  (one
+                    ? "Encrypted in this browser. Your agent never sees it."
+                    : "Encrypted in this browser. Leave one empty to skip it.")}
+              </p>
+              <Button type="submit" disabled={filled.length === 0 || !!blocked} loading={saving}>
+                {filled.length > 1 ? `Save ${filled.length} values` : "Save value"}
+              </Button>
+            </CardFooter>
+          )}
+        </Card>
       </form>
     </div>
   );

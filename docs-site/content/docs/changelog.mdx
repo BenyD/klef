@@ -13,6 +13,7 @@ Klef's web app deploys continuously from `main`; the CLI is versioned on npm as 
 
 ## Unreleased
 
+- **A clearer page for agent requests.** The page `klef ask` opens now puts the project, the file and the keys in one card, and a saved key stays there, ticked, while you fill in the rest.
 - **No analytics.** klef.sh no longer has analytics, session recordings or error tracking of any kind: the code is gone from the web app, the docs and the server. See the [privacy policy](https://klef.sh/privacy).
 - **Passkey-first vaults.** A new vault is set up with a passkey instead of a vault passphrase: one touch creates it, and it signs in and unlocks. The recovery key is still required. A browser without passkey unlock (WebAuthn PRF) falls back to a passphrase. The passphrase is now optional: add one in Settings, Security, Vault for a headless server or CI. Klef refuses to remove your last way to unlock. Existing vaults keep their passphrase. See [Passkeys, passphrase and recovery key](/docs/concepts/unlocking/).
 - **One search.** Find a key is now part of the command palette: type <kbd>#</kbd> after <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> to search key names across every workspace and see where each is missing. The palette also gains Send a secret, New team, Members and Compare environments, and <kbd>?</kbd> lists every keyboard shortcut. Team members are now managed in Settings, Members.

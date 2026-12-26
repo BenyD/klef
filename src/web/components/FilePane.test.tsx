@@ -213,11 +213,15 @@ describe("FilePane opened by klef ask", () => {
     expect(screen.getByText(/Stripe test checkout/)).toBeTruthy();
     // The rest of the file stays out of view.
     expect(document.body.textContent).not.toContain("OTHER_SECRET");
+    // The card says where the value goes.
+    const form = screen.getByRole("form", { name: "Your agent needs a value" });
+    expect(form.textContent).toContain("lensdrop");
+    expect(form.textContent).toContain(".env.local");
 
     const value = screen.getByLabelText("Value for STRIPE_SECRET_KEY");
     await waitFor(() => expect(document.activeElement).toBe(value));
     fireEvent.change(value, { target: { value: "sk_test_1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save to .env.local" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save value" }));
 
     await waitFor(() => expect(holder.saved).toHaveLength(1));
     expect(await decryptBlob(holder.dek!, holder.saved[0]!.blob)).toBe("A=1\nOTHER_SECRET=hidden\nSTRIPE_SECRET_KEY=sk_test_1\n");
@@ -239,21 +243,24 @@ describe("FilePane opened by klef ask", () => {
 
     expect(await screen.findByRole("heading", { name: "Your agent needs 2 values" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Get them from polar\.sh/ }).getAttribute("href")).toBe("https://polar.sh/dashboard");
-    expect(screen.getByText("Has a value, this replaces it")).toBeTruthy();
+    expect(screen.getByText("Replaces the current value")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Value for POLAR_PRODUCT_ID"), { target: { value: "prod 2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save to .env.local" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save value" }));
 
     await waitFor(() => expect(holder.saved).toHaveLength(1));
     expect(await decryptBlob(holder.dek!, holder.saved[0]!.blob)).toBe("POLAR_PRODUCT_ID='prod 2'\n");
     // The page stays up for the one still missing.
     expect(await screen.findByRole("heading", { name: "Your agent still needs 1 value" })).toBeTruthy();
-    expect(screen.getByText("POLAR_PRODUCT_ID is saved.")).toBeTruthy();
+    // The saved key keeps its place in the card, ticked.
+    expect(screen.getByText("POLAR_PRODUCT_ID")).toBeTruthy();
+    expect(screen.getByText("Saved")).toBeTruthy();
     expect(screen.queryByLabelText("Value for POLAR_PRODUCT_ID")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Value for POLAR_ACCESS_TOKEN")));
     expect(onAskDone).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Value for POLAR_ACCESS_TOKEN"), { target: { value: "polar_at_1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save to .env.local" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save value" }));
     await waitFor(() => expect(holder.saved).toHaveLength(2));
     expect(await decryptBlob(holder.dek!, holder.saved[1]!.blob)).toBe("POLAR_PRODUCT_ID='prod 2'\nPOLAR_ACCESS_TOKEN=polar_at_1\n");
     expect(await screen.findByText("2 values are saved")).toBeTruthy();
@@ -263,7 +270,7 @@ describe("FilePane opened by klef ask", () => {
   it("opens the whole file on request, with the ask above it", async () => {
     await storedText("A=1\n");
     render(<FilePane file={file} onSaved={() => {}} ask={stripe} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Open the whole file" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open file" }));
     expect(await screen.findByRole("status")).toBeTruthy();
     expect(screen.getByText(/Type its value below/)).toBeTruthy();
     expect(screen.queryByLabelText("Value for STRIPE_SECRET_KEY")).toBeNull();
@@ -273,7 +280,7 @@ describe("FilePane opened by klef ask", () => {
     await storedText("A=1\n");
     render(<FilePane file={{ ...file, access: "read" }} onSaved={() => {}} ask={stripe} />);
     expect(await screen.findByText("Someone with write access has to add these.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Save to .env.local" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Save value" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

@@ -254,7 +254,7 @@ export function ProjectsOverview({
             }}
             placeholder="Filter files and projects"
             aria-label="Filter files and projects"
-            className="h-7 text-sm max-sm:text-base"
+            className="h-7"
           />
           <InputGroupAddon align="inline-end">
             {query ? (
