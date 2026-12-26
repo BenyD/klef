@@ -346,6 +346,7 @@ export function DangerZone({
             disabled={!workspace || block !== null}
             onClick={onDelete}
           >
+            <Trash2 />
             Delete workspace
           </Button>
         }

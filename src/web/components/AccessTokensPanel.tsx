@@ -73,7 +73,10 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
 import { Input } from "./ui/input.tsx";
@@ -173,24 +176,25 @@ export function AccessTokensPanel() {
         <NoTokens onCreate={() => setCreating(true)} />
       )}
 
-      {sorted !== null && sorted.length > 0 && (
-        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-          <p className="text-muted-foreground text-xs leading-6">
-            Each <CommandChip command="klef login" /> adds a token named after
-            its machine; <CommandChip command="klef logout" /> revokes it.
-          </p>
-          {/* Signing every machine out at once: quiet and at the bottom,
-              since it is rare and can't be undone. */}
-          {sorted.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setClearing("all")}
-              className="text-destructive focus-ring shrink-0 rounded-sm text-xs font-medium underline-offset-2 transition-interactive hover:underline"
-            >
+      {/* Signing every machine out at once is rare and can't be undone: a row
+          that says so, below the tokens it ends. */}
+      {sorted !== null && sorted.length > 1 && (
+        <SettingRow
+          label="Revoke all tokens"
+          hint="Signs out the CLI and MCP server everywhere."
+          control={
+            <Button variant="destructive" size="sm" onClick={() => setClearing("all")}>
+              <Trash2 />
               Revoke all
-            </button>
-          )}
-        </div>
+            </Button>
+          }
+        />
+      )}
+      {sorted !== null && sorted.length > 0 && (
+        <p className="text-muted-foreground px-4 py-2.5 text-xs leading-6">
+          <CommandChip command="klef login" /> adds a token for that machine.{" "}
+          <CommandChip command="klef logout" /> revokes it.
+        </p>
       )}
 
       <CreateTokenDialog
@@ -361,18 +365,20 @@ function TokenRow({
         </span>
       }
       hint={
-        <span className="flex flex-wrap gap-x-3">
-          <span className="font-mono">{displayToken(token.prefix)}</span>
-          <span>{describeLastUsed(token, now)}</span>
-          <span>{describeCreated(token, now)}</span>
-          {/* "Never expires" on every login token is noise; say it only
-              when there is a date to say. */}
+        // Two questions, one sentence: is it in use, and is it about to stop?
+        // The prefix and creation date only identify a token, so they open
+        // with the menu. No expiry goes unsaid: every login token has none.
+        <>
+          {describeLastUsed(token, now)}
           {token.expiresAt !== null && state !== "expired" && (
-            <span className={state === "expiring" ? "text-warning" : undefined}>
-              {describeExpiry(token, now)}
-            </span>
+            <>
+              ,{" "}
+              <span className={state === "expiring" ? "text-warning" : undefined}>
+                {describeExpiry(token, now).replace("Expires", "expires")}
+              </span>
+            </>
           )}
-        </span>
+        </>
       }
       control={
         <DropdownMenu>
@@ -387,6 +393,13 @@ function TokenRow({
             }
           />
           <DropdownMenuContent align="end" className="min-w-40">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="flex flex-col gap-0.5">
+                <span className="font-mono">{displayToken(token.prefix)}</span>
+                <span>{describeCreated(token, now)}</span>
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
                 setName(token.name);

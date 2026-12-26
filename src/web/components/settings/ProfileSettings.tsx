@@ -225,6 +225,7 @@ export function DeleteAccountSection({ email }: { email: string }) {
             size="sm"
             onClick={() => setOpen(true)}
           >
+            <Trash2 />
             Delete account
           </Button>
         }

@@ -111,13 +111,15 @@ ember focus ring, and no state is shown by a border colour alone.
   is read as a unit: a project with its files, a recovery key, an empty
   state. Never a card per file, except the Recent row below.
 - **The overview is where you pick up again.** A title bar holds the page
-  title, a match count only while filtering, the filter, the View options
-  (grouping, ordering, empty projects) and the one primary; it sticks from
+  title, a match count only while filtering, the filter and the one primary; it sticks from
   `@2xl` up. Then **Recent**: the last four files opened on this device, when
   there are at least two, gone while filtering. On phones it is one
-  card with a line per file, so names show in full. Then a card per project, two
+  card with a line per file, so names show in full. Then the list,
+  under a label with its View options (grouping, ordering, empty projects) at
+  the right: a card per project, two
   across from `@2xl` and three from `@5xl`; the other groupings are full
-  width. A card's header folds it. Folds and view options persist per device
+  width. A card's header is one strip that folds it, with + (new file) and
+  the menu on top, and a line between it and the rows. The rows are only files. Folds and view options persist per device
   (`lib/overview-view.ts`), and a filter shows every match, folded or not.
 - **Counts are plain numbers.** A project's file count in the sidebar is a
   muted number; its tooltip and screen readers say "3 files". With a mouse
@@ -198,6 +200,8 @@ these is a bug.
 - **Toasts** are a menu's white card: only the icon carries the type's
   colour, and the action is an outline button, because the page behind
   already has its one ember action.
+- **A settings row's button** has an icon and a label, `outline` and `sm`. Red
+  is only for what can't be undone from there: delete and revoke.
 - **Settings on phones** fill the screen, with the rail as a tab bar (icon
   over label) that shows every section at once. A `SettingRow` keeps its
   control on the right; only a wide one (a text field, two buttons) sets
