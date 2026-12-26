@@ -1,6 +1,8 @@
+import type { EnvFileNode, ProjectNode } from "../../shared/api-types.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   getRecentFileIds,
+  recentFiles,
   recordRecentFile,
   sortByRecency,
 } from "./recent-files.ts";
@@ -33,6 +35,27 @@ describe("sortByRecency", () => {
       "c",
       "d",
     ]);
+  });
+});
+
+describe("recentFiles", () => {
+  const project = (id: string, files: Partial<EnvFileNode>[]) =>
+    ({ id, name: id, files }) as unknown as ProjectNode;
+  const projects = [
+    project("api", [{ id: "a" }, { id: "b", access: "none" }]),
+    project("web", [{ id: "c" }, { id: "d" }]),
+  ];
+
+  it("lists files newest first, each with its project", () => {
+    expect(
+      recentFiles(projects, ["c", "a"]).map((r) => [r.project.id, r.file.id]),
+    ).toEqual([["web", "c"], ["api", "a"]]);
+  });
+
+  it("skips files that are gone or closed to the reader, then limits", () => {
+    expect(
+      recentFiles(projects, ["gone", "b", "d", "c", "a"], 2).map((r) => r.file.id),
+    ).toEqual(["d", "c"]);
   });
 });
 

@@ -66,7 +66,7 @@ export function WorkspaceSwitcher({
         render={
           <button
             type="button"
-            className="hover:bg-sidebar-hover aria-expanded:bg-sidebar-accent focus-ring flex h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-1.5 text-left transition-interactive"
+            className="hover:bg-sidebar-hover aria-expanded:bg-sidebar-accent focus-ring flex h-11 w-full min-w-0 items-center gap-2.5 rounded-lg px-1.5 text-left transition-interactive"
           />
         }
       >

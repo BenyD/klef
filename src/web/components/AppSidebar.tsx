@@ -209,7 +209,7 @@ export function AppSidebar({
         <button
           type="button"
           onClick={() => act(onOpenPalette)}
-          className="bg-background text-muted-foreground hover:text-foreground hover:border-foreground/20 focus-ring flex h-8 w-full items-center gap-2 rounded-md border px-2 text-sm shadow-raised transition-interactive"
+          className="bg-background text-muted-foreground hover:text-foreground hover:border-foreground/20 focus-ring flex h-8 w-full items-center gap-2 rounded-lg border px-2 text-sm shadow-raised transition-interactive"
         >
           <Search className="size-3.5 shrink-0" />
           <span>Search</span>
@@ -264,7 +264,7 @@ export function AppSidebar({
                         <SidebarMenuButton
                           aria-expanded={open}
                           onClick={() => toggle(project.id)}
-                          className="group/project pl-1"
+                          className="group/project pl-1 pointer-fine:pr-2!"
                         >
                           {/* Always visible: a tree you can only discover by
                               hovering reads as broken on touch and jumps. */}
@@ -281,8 +281,13 @@ export function AppSidebar({
                             <ProjectIcon project={project} size="sm" />
                           </span>
                           <span className="truncate">{project.name}</span>
-                          {/* Count, then the ⋯ menu beside it: both stay put. */}
-                          <FileCountBadge count={project.files.length} className="ml-auto" />
+                          {/* With a mouse the ⋯ takes the count's place while
+                              the row is pointed at or focused; on touch both
+                              show. */}
+                          <FileCountBadge
+                            count={project.files.length}
+                            className="ml-auto pointer-fine:pr-0.5 pointer-fine:group-hover/project:opacity-0 pointer-fine:group-focus-visible/project:opacity-0 pointer-fine:group-has-[>[data-sidebar=menu-action]:is(:hover,:focus-visible,[aria-expanded=true])]/menu-item:opacity-0"
+                          />
                         </SidebarMenuButton>
                         <ProjectMenu
                           project={project}
@@ -570,11 +575,11 @@ function ProjectMenu({
           render={
             <DropdownMenuTrigger
               render={
-                // Always there, just quiet: a menu you only find by hovering
-                // reads as missing on touch. 24px so it is a real target.
+                // Always there on touch, where nothing hovers; with a mouse it
+                // shows on the row being pointed at. 24px, a real target.
                 <SidebarMenuAction
                   aria-label={`Actions for ${project.name}`}
-                  className="text-muted-foreground hover:text-sidebar-accent-foreground aria-expanded:text-sidebar-accent-foreground w-6"
+                  className="text-muted-foreground hover:text-sidebar-accent-foreground aria-expanded:text-sidebar-accent-foreground w-6 pointer-fine:not-[:hover,:focus-visible,[aria-expanded=true]]:opacity-0 pointer-fine:peer-hover/menu-button:opacity-100! pointer-fine:peer-focus-visible/menu-button:opacity-100!"
                 />
               }
             />

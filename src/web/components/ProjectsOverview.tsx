@@ -25,7 +25,8 @@ import {
 } from "lucide-react";
 import type { EnvFileNode, ProjectNode } from "../../shared/api-types.ts";
 import { FRAMEWORK_LABELS } from "../lib/env-file-names.ts";
-import { getRecentFileIds } from "../lib/recent-files.ts";
+import { rememberLayout } from "../lib/layout-hint.ts";
+import { getRecentFileIds, recentFiles } from "../lib/recent-files.ts";
 import { envTag } from "../lib/env-meta.ts";
 import {
   buildOverviewGroups,
@@ -55,6 +56,7 @@ import {
   InputGroupInput,
 } from "./ui/input-group.tsx";
 import { Kbd } from "./ui/kbd.tsx";
+import { PageTitle } from "./ui/page-title.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
 import { Switch } from "./ui/switch.tsx";
 import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
@@ -112,10 +114,10 @@ const ORDERINGS: { value: OverviewOrdering; label: string }[] = [
 const NAV_ROW = "[data-nav-row]";
 
 /**
- * The workspace home as one list (Linear-style): a view bar to filter and
- * pick how files are grouped and ordered, then full-width group headers that
- * fold, with file rows beneath. Every row is one click (or arrow + Enter)
- * from the editor; `/` jumps to the filter.
+ * The workspace home: the files opened last, then a card per project with its
+ * files inside, side by side where there is room. Grouping by environment, or
+ * not at all, makes each card a full-width list. Every row is one click (or
+ * arrow + Enter) from the editor; `/` jumps to the filter.
  */
 export function ProjectsOverview({
   workspaceName,
@@ -135,6 +137,13 @@ export function ProjectsOverview({
     () => buildOverviewGroups(projects, options, getRecentFileIds(), query),
     [projects, options, query],
   );
+  const recent = useMemo(() => {
+    const files = recentFiles(projects, getRecentFileIds());
+    // One file is not a list to pick from.
+    return files.length > 1 ? files : [];
+  }, [projects]);
+  // The loading skeleton leaves room for the row next time.
+  useEffect(() => rememberLayout({ recent: recent.length }), [recent]);
   const fileCount = projects.reduce((n, p) => n + p.files.length, 0);
   const filtering = query.trim() !== "";
   const matchCount = groups.reduce((n, g) => n + g.rows.length, 0);
@@ -231,157 +240,194 @@ export function ProjectsOverview({
     // A container: the panel's width depends on the sidebar, not the
     // viewport, so the meta columns below answer to `@` sizes.
     <div className="@container flex w-full flex-1 flex-col">
-      <h1 className="sr-only">{workspaceName}</h1>
+      {/* What this is on the left; find, view and add on the right. In a
+          narrow panel the filter takes a line of its own, and the lot
+          scrolls away rather than holding on to a phone's screen. */}
+      <div className="bg-background top-0 z-10 shrink-0 @2xl:sticky">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-5 pb-3 sm:px-6 @2xl:pt-7">
+          <div className="mr-auto flex min-w-0 items-baseline gap-2.5">
+            <PageTitle>
+              <span className="sr-only">{workspaceName} </span>
+              Projects
+            </PageTitle>
+            {/* Only while filtering: at rest the cards already say what is
+                here, and a total repeated them. */}
+            <span
+              className="text-muted-foreground text-xs whitespace-nowrap tabular-nums"
+              aria-live="polite"
+            >
+              {filtering &&
+                `${matchCount} of ${fileCount} ${fileCount === 1 ? "file" : "files"}`}
+            </span>
+          </div>
+          <InputGroup className="bg-muted-subtle hover:bg-muted has-[[data-slot=input-group-control]:focus-visible]:bg-background h-7 border-transparent @max-2xl:order-last @2xl:w-56">
+            <InputGroupAddon>
+              <Search className="size-3.5" />
+            </InputGroupAddon>
+            <InputGroupInput
+              ref={filterRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  if (query) setQuery("");
+                  else e.currentTarget.blur();
+                } else if (e.key === "ArrowDown" || e.key === "Enter") {
+                  e.preventDefault();
+                  focusRow(0);
+                }
+              }}
+              placeholder="Filter files and projects"
+              aria-label="Filter files and projects"
+              className="h-7"
+            />
+            <InputGroupAddon align="inline-end">
+              {query ? (
+                <InputGroupButton
+                  size="icon-xs"
+                  aria-label="Clear filter"
+                  onClick={() => {
+                    setQuery("");
+                    filterRef.current?.focus();
+                  }}
+                >
+                  <X />
+                </InputGroupButton>
+              ) : (
+                <Kbd className="hidden @md:inline-flex">/</Kbd>
+              )}
+            </InputGroupAddon>
+          </InputGroup>
 
-      {/* The view bar: filter on the left, how-to-show on the right. */}
-      <div className="bg-background sticky top-0 z-10 flex h-14 shrink-0 items-end gap-2 px-4 pb-1 sm:px-6">
-        <InputGroup className="bg-muted-subtle hover:bg-muted has-[[data-slot=input-group-control]:focus-visible]:bg-background h-7 max-w-60 border-transparent">
-          <InputGroupAddon>
-            <Search className="size-3.5" />
-          </InputGroupAddon>
-          <InputGroupInput
-            ref={filterRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                if (query) setQuery("");
-                else e.currentTarget.blur();
-              } else if (e.key === "ArrowDown" || e.key === "Enter") {
-                e.preventDefault();
-                focusRow(0);
-              }
-            }}
-            placeholder="Filter files and projects"
-            aria-label="Filter files and projects"
-            className="h-7"
-          />
-          <InputGroupAddon align="inline-end">
-            {query ? (
-              <InputGroupButton
-                size="icon-xs"
-                aria-label="Clear filter"
-                onClick={() => {
-                  setQuery("");
-                  filterRef.current?.focus();
-                }}
-              >
-                <X />
-              </InputGroupButton>
-            ) : (
-              <Kbd className="hidden @md:inline-flex">/</Kbd>
-            )}
-          </InputGroupAddon>
-        </InputGroup>
-
-        {/* Only while filtering: at rest the group headers already say what
-            is here, and a total repeated them. */}
-        <span
-          className="text-muted-foreground ml-auto hidden text-xs whitespace-nowrap tabular-nums @2xl:inline"
-          aria-live="polite"
-        >
-          {filtering &&
-            `${matchCount} of ${fileCount} ${fileCount === 1 ? "file" : "files"}`}
-        </span>
-
-        <div className="flex shrink-0 items-center gap-1.5 @max-2xl:ml-auto">
-          <Popover>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <PopoverTrigger
-                    render={
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Popover>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label="View options"
+                          className="text-muted-foreground"
+                        />
+                      }
+                    />
+                  }
+                >
+                  <SlidersHorizontal />
+                  <span className="@max-md:sr-only">View</span>
+                </TooltipTrigger>
+                <TooltipContent>View options</TooltipContent>
+              </Tooltip>
+              <PopoverContent className="flex flex-col">
+                <div className="flex flex-col gap-3 p-3">
+                  <SegmentedField
+                    label="Grouping"
+                    value={options.grouping}
+                    options={GROUPINGS}
+                    onChange={(grouping) => setOverviewOptions({ grouping })}
+                  />
+                  <SegmentedField
+                    label="Ordering"
+                    value={options.ordering}
+                    options={ORDERINGS}
+                    onChange={(ordering) => setOverviewOptions({ ordering })}
+                  />
+                  <label
+                    className={cn(
+                      "flex items-center justify-between gap-3 text-sm",
+                      options.grouping !== "project" && "opacity-50",
+                    )}
+                  >
+                    Show empty projects
+                    <Switch
+                      size="sm"
+                      checked={options.showEmpty}
+                      disabled={options.grouping !== "project"}
+                      onCheckedChange={(showEmpty) =>
+                        setOverviewOptions({ showEmpty })
+                      }
+                    />
+                  </label>
+                </div>
+                {(groups.length > 1 || !isDefault) && (
+                  <div className="flex items-center justify-between border-t px-1.5 py-1.5">
+                    {groups.length > 1 ? (
                       <Button
                         variant="ghost"
                         size="sm"
-                        aria-label="View options"
                         className="text-muted-foreground"
-                      />
-                    }
-                  />
-                }
-              >
-                <SlidersHorizontal />
-                <span className="@max-md:sr-only">View</span>
-              </TooltipTrigger>
-              <TooltipContent>View options</TooltipContent>
-            </Tooltip>
-            <PopoverContent className="flex flex-col">
-              <div className="flex flex-col gap-3 p-3">
-                <SegmentedField
-                  label="Grouping"
-                  value={options.grouping}
-                  options={GROUPINGS}
-                  onChange={(grouping) => setOverviewOptions({ grouping })}
-                />
-                <SegmentedField
-                  label="Ordering"
-                  value={options.ordering}
-                  options={ORDERINGS}
-                  onChange={(ordering) => setOverviewOptions({ ordering })}
-                />
-                <label
-                  className={cn(
-                    "flex items-center justify-between gap-3 text-sm",
-                    options.grouping !== "project" && "opacity-50",
-                  )}
-                >
-                  Show empty projects
-                  <Switch
-                    size="sm"
-                    checked={options.showEmpty}
-                    disabled={options.grouping !== "project"}
-                    onCheckedChange={(showEmpty) =>
-                      setOverviewOptions({ showEmpty })
-                    }
-                  />
-                </label>
-              </div>
-              {(groups.length > 1 || !isDefault) && (
-                <div className="flex items-center justify-between border-t px-1.5 py-1.5">
-                  {groups.length > 1 ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-muted-foreground"
-                      onClick={() =>
-                        setCollapsedGroups(
-                          allCollapsed
-                            ? collapsed.filter(
-                                (k) => !groups.some((g) => g.key === k),
-                              )
-                            : [...collapsed, ...groups.map((g) => g.key)],
-                        )
-                      }
-                    >
-                      {allCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
-                      {allCollapsed ? "Expand all" : "Collapse all"}
-                    </Button>
-                  ) : (
-                    <span />
-                  )}
-                  {!isDefault && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-muted-foreground"
-                      onClick={() => setOverviewOptions(DEFAULT_OVERVIEW_OPTIONS)}
-                    >
-                      Reset
-                    </Button>
-                  )}
-                </div>
-              )}
-            </PopoverContent>
-          </Popover>
-          {canManage && (
-            <Button size="sm" onClick={onNewProject}>
-              <Plus />
-              <span className="@max-md:sr-only">New project</span>
-            </Button>
-          )}
+                        onClick={() =>
+                          setCollapsedGroups(
+                            allCollapsed
+                              ? collapsed.filter(
+                                  (k) => !groups.some((g) => g.key === k),
+                                )
+                              : [...collapsed, ...groups.map((g) => g.key)],
+                          )
+                        }
+                      >
+                        {allCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
+                        {allCollapsed ? "Expand all" : "Collapse all"}
+                      </Button>
+                    ) : (
+                      <span />
+                    )}
+                    {!isDefault && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-muted-foreground"
+                        onClick={() => setOverviewOptions(DEFAULT_OVERVIEW_OPTIONS)}
+                      >
+                        Reset
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+            {canManage && (
+              <Button size="sm" onClick={onNewProject}>
+                <Plus />
+                <span className="@max-md:sr-only">New project</span>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
+
+      {!filtering && recent.length > 0 && (
+        <section
+          aria-labelledby="overview-recent"
+          className="mx-auto w-full max-w-6xl px-4 pt-2 pb-3 sm:px-6"
+        >
+          <h2 id="overview-recent" className="text-muted-foreground pb-2 text-xs font-medium">
+            Recent
+          </h2>
+          {/* In a phone-width panel, one card with a line per file; a card
+              each once there is room for two across. */}
+          <ul className="bg-card shadow-raised flex flex-col gap-0.5 rounded-xl border p-1.5 @md:grid @md:grid-cols-2 @md:gap-3 @md:rounded-none @md:border-0 @md:bg-transparent @md:p-0 @md:shadow-none @3xl:grid-cols-4">
+            {recent.map(({ project, file }) => (
+              <li key={file.id} className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => onSelectFile(project, file)}
+                  className="@md:bg-card @md:shadow-raised flex h-11 w-full items-center gap-2.5 rounded-lg px-1.5 @md:h-auto @md:rounded-xl @md:border @md:p-2.5 hover:bg-muted @md:hover:border-foreground/20 @md:hover:bg-muted-subtle focus-ring text-left transition-interactive motion-safe:@md:active:scale-[0.98]"
+                >
+                  <IconTile project={project} />
+                  <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3 pr-1 @md:flex-col @md:items-stretch @md:gap-0 @md:pr-0">
+                    <span className="max-w-full shrink-0 truncate font-mono text-xs">{file.name}</span>
+                    <span className="text-muted-foreground min-w-0 truncate text-xs">{project.name}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {groups.length === 0 ? (
         <Empty className="py-16">
@@ -401,12 +447,16 @@ export function ProjectsOverview({
           </EmptyContent>
         </Empty>
       ) : (
-        // Each group is a card with its files inside, so where one project
-        // ends and the next begins is plain without a band per header.
+        // Each group is a card with its files inside. Projects sit side by
+        // side where there is room: a project is a handful of short names,
+        // and a full-width row for each was mostly empty.
         <div
           ref={listRef}
           onKeyDown={onListKeyDown}
-          className="flex flex-col gap-3 px-4 pt-3 pb-8 sm:px-6"
+          className={cn(
+            "mx-auto grid w-full max-w-6xl gap-3 px-4 pt-2 pb-8 sm:px-6",
+            options.grouping === "project" && "@2xl:grid-cols-2 @5xl:grid-cols-3",
+          )}
         >
           {groups.map((group) => (
             <Group
@@ -451,15 +501,17 @@ function Group({
     <section
       id={project ? `project-${project.id}` : undefined}
       aria-label={group.label}
-      className="bg-card overflow-hidden rounded-lg border"
+      className={cn(
+        // A container of its own: a row's meta answers to the card's width.
+        "bg-card shadow-raised @container min-w-0 rounded-xl border p-1.5",
+        // Jumping to a project stops short of the sticky header.
+        "scroll-mt-20 scroll-mb-4",
+        // Cards in a row share a height; a folded one keeps its own.
+        collapsed && "self-start",
+      )}
     >
       {grouping !== "none" && (
-        <header
-          className={cn(
-            "group/header flex h-11 items-center gap-1 pr-2 pl-1.5",
-            !collapsed && "border-b",
-          )}
-        >
+        <header className="flex items-center gap-1 pr-1">
           <h2 className="flex min-w-0 flex-1">
           <button
             type="button"
@@ -469,30 +521,27 @@ function Group({
             aria-expanded={!collapsed}
             aria-controls={bodyId}
             onClick={onToggle}
-            className="hover:bg-muted focus-ring flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left transition-interactive"
+            className="hover:bg-muted focus-ring group/header flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1.5 text-left transition-interactive"
           >
-            <ChevronDown
-              className={cn(
-                "text-muted-foreground size-3.5 shrink-0 transition-transform duration-(--duration-fast) ease-quick",
-                collapsed && "-rotate-90",
-              )}
-            />
             {project ? (
               // The stack is the icon's tooltip, not more row text.
-              <span
-                className="flex size-5 shrink-0 items-center justify-center"
-                title={
-                  project.framework
-                    ? FRAMEWORK_LABELS[project.framework]
-                    : undefined
-                }
-              >
-                <ProjectIcon project={project} size="sm" />
-              </span>
+              <IconTile project={project} />
             ) : (
-              <Layers className="text-muted-foreground size-3.5 shrink-0" />
+              <span className="bg-muted-subtle text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
+                <Layers className="size-4" />
+              </span>
             )}
             <span className="truncate text-sm font-medium">{group.label}</span>
+            {/* Beside the name it folds. Quiet until the header is pointed at,
+                but always there when the card is folded. */}
+            <ChevronDown
+              className={cn(
+                "text-muted-foreground size-3.5 shrink-0 transition-[rotate,opacity] duration-(--duration-fast) ease-quick",
+                collapsed
+                  ? "-rotate-90"
+                  : "pointer-fine:opacity-0 pointer-fine:group-hover/header:opacity-100 pointer-fine:group-focus-visible/header:opacity-100",
+              )}
+            />
           </button>
           </h2>
           {project && <ProjectMenu project={project} actions={actions} canManage={canManage} />}
@@ -500,9 +549,9 @@ function Group({
       )}
 
       {!collapsed && (
-        <div id={bodyId}>
+        <div id={bodyId} className={cn("flex flex-col gap-0.5", grouping !== "none" && "pt-1")}>
           {group.rows.length > 0 && (
-            <ul className="divide-y">
+            <ul className="flex flex-col gap-0.5">
               {group.rows.map(({ project: owner, file }) => (
                 <li key={file.id}>
                   <FileRow
@@ -523,12 +572,9 @@ function Group({
                 data-nav-row
                 data-group-key={group.key}
                 onClick={() => actions.onNewFile(project)}
-                className={cn(
-                  "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-9 w-full items-center gap-2 pr-4 pl-[2.375rem] text-left text-xs transition-interactive",
-                  group.rows.length > 0 && "border-t",
-                )}
+                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-8 pointer-coarse:h-10 w-full items-center gap-2.5 rounded-lg px-1.5 text-left text-xs transition-interactive"
               >
-                <span className="flex size-5 shrink-0 items-center justify-center">
+                <span className="flex w-8 shrink-0 items-center justify-center">
                   <Plus className="size-3.5" />
                 </span>
                 New file
@@ -564,13 +610,10 @@ function FileRow({
       data-nav-row
       data-group-key={groupKey}
       onClick={onSelect}
-      className={cn(
-        "hover:bg-muted focus-visible:bg-muted focus-ring-inset flex h-10 w-full items-center gap-2 pr-4 text-left transition-interactive",
-        // Under a header the file icon sits in the project icon's column.
-        groupKey ? "pl-[2.375rem]" : "pl-4",
-      )}
+      className="hover:bg-muted focus-visible:bg-muted focus-ring-inset flex h-8 pointer-coarse:h-10 w-full items-center gap-2.5 rounded-lg pr-2.5 pl-1.5 text-left transition-interactive"
     >
-      <span className="flex size-5 shrink-0 items-center justify-center">
+      {/* As wide as the header's icon tile, so names share one left edge. */}
+      <span className="flex w-8 shrink-0 items-center justify-center">
         <FileText className="text-muted-foreground size-3.5" />
       </span>
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
@@ -610,12 +653,24 @@ function FileRow({
       <time
         dateTime={file.createdAt}
         title={`Created ${created.toLocaleDateString(undefined, { dateStyle: "medium" })}`}
-        className="text-muted-foreground hidden w-16 shrink-0 text-right text-xs whitespace-nowrap tabular-nums @lg:inline"
+        className="text-muted-foreground hidden w-14 shrink-0 text-right text-xs whitespace-nowrap tabular-nums @3xs:inline"
       >
         {shortDate(created)}
       </time>
       )}
     </button>
+  );
+}
+
+/** A project's icon on a quiet tile; the stack is its tooltip, not more text. */
+function IconTile({ project }: { project: ProjectNode }) {
+  return (
+    <span
+      className="bg-muted-subtle flex size-8 shrink-0 items-center justify-center rounded-md"
+      title={project.framework ? FRAMEWORK_LABELS[project.framework] : undefined}
+    >
+      <ProjectIcon project={project} size="sm" />
+    </span>
   );
 }
 

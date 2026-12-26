@@ -1,3 +1,5 @@
+import type { EnvFileNode, ProjectNode } from "../../shared/api-types.ts";
+
 // Per-device recency for file opens, so overview cards can surface the two
 // files you actually work with. UI sugar only: ids in localStorage, never
 // synced, and everything degrades to file order when storage is unavailable.
@@ -37,4 +39,24 @@ export function sortByRecency<T extends { id: string }>(
   return [...files].sort(
     (a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity),
   );
+}
+
+/**
+ * The files opened last on this device, newest first, for the overview's
+ * Recent row. Ids no longer in the workspace and files the reader has no
+ * access to are skipped.
+ */
+export function recentFiles(
+  projects: ProjectNode[],
+  recentIds: string[],
+  limit = 4,
+): { project: ProjectNode; file: EnvFileNode }[] {
+  const byId = new Map(
+    projects.flatMap((project) =>
+      project.files
+        .filter((file) => file.access !== "none")
+        .map((file) => [file.id, { project, file }] as const),
+    ),
+  );
+  return recentIds.flatMap((id) => byId.get(id) ?? []).slice(0, limit);
 }

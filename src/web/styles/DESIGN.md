@@ -105,20 +105,27 @@ ember focus ring, and no state is shown by a border colour alone.
   narrows to key names across every workspace, saying where each is
   missing. Nothing else is a search entry point: a "find X" action opens
   the palette in the right mode.
-- **Lists before cards.** Projects and files are rows: 32px tall, one line,
-  metadata right-aligned in `muted-foreground`. Cards are for things that are
-  read as a unit (a recovery key, an empty state), not for collections.
-- **The overview is one list, not a page of cards.** A view bar (`h-11`,
-  sticky) sits under the header: a filter on the left, a match count only
-  while filtering, the View options menu (grouping, ordering, empty
-  projects) and the one primary on the right. Group headers end in a muted
-  count that names its unit ("4 files"). Group headers run full width on `bg-muted-subtle` and fold; folds
-  and view options persist per device (`lib/overview-view.ts`), and a filter
-  shows every match, folded or not.
-- **Density.** Rows are `h-8`, toolbar controls `h-7`, the content header
+- **Rows inside, cards around.** Files are always rows: 32px tall, one line,
+  metadata right-aligned in `muted-foreground`. A card goes around a set that
+  is read as a unit: a project with its files, a recovery key, an empty
+  state. Never a card per file, except the Recent row below.
+- **The overview is where you pick up again.** A title bar holds the page
+  title, a match count only while filtering, the filter, the View options
+  (grouping, ordering, empty projects) and the one primary; it sticks from
+  `@2xl` up. Then **Recent**: the last four files opened on this device, when
+  there are at least two, gone while filtering. On phones it is one
+  card with a line per file, so names show in full. Then a card per project, two
+  across from `@2xl` and three from `@5xl`; the other groupings are full
+  width. A card's header folds it. Folds and view options persist per device
+  (`lib/overview-view.ts`), and a filter shows every match, folded or not.
+- **Counts are plain numbers.** A project's file count in the sidebar is a
+  muted number; its tooltip and screen readers say "3 files". With a mouse
+  the row's menu takes its place on hover and keyboard focus.
+- **Density.** Rows are `h-8` (`h-7` for files in the sidebar tree,
+  `h-10` for file rows on touch), toolbar controls `h-7`, the content header
   `h-11`. Page gutters are `px-4` on phones and `px-6` from `sm`.
 - The content panel sits inset on the canvas with a 1px border and
-  `rounded-lg` from `md` up; on phones it runs edge to edge.
+  `rounded-xl` from `md` up; on phones it runs edge to edge.
 
 ## Spacing
 
@@ -140,8 +147,7 @@ nothing in between:
   keeps 2px between rows: `gap-0.5` on a flex list, or the adjacent-row rule
   the menu primitives carry. Without it a hovered row merges with the active
   one above it into a single slab.
-- Rows divided by hairlines (the overview's file lists, the shortcuts
-  list) are the exception: the rule separates them.
+- Rows divided by hairlines (the shortcuts list) are the exception: the rule separates them.
 - **The tree indents to the label.** Files sit under their project's name,
   not its icon: the sub-list's rule lines up with the icon's centre and the
   file names with the project name.
@@ -155,7 +161,7 @@ before it in both themes. Hover never equals active.
 | ------------------ | ------------- | ----------------- |
 | Rest               | none          | none              |
 | Hover              | `bg-muted`    | `bg-sidebar-hover` |
-| Active / selected  | `bg-accent`   | `bg-sidebar-accent` + `font-medium` |
+| Active / selected  | `bg-accent`   | `bg-sidebar-active` raised, `font-medium` |
 | Focus (keyboard)   | 2px ring in `--ring` (ember), on top of any fill | |
 
 Hovering an active row keeps it active: the fill doesn't step back down.
@@ -252,6 +258,11 @@ Rules:
 
 - **Leaving is faster than arriving.** A dialog enters at `base` and exits at
   `fast`; the user has already decided by then.
+- **A press gives.** Buttons scale to 0.97 while held, larger cards to 0.98,
+  under `motion-safe:`. Full-width rows only change colour, and a button that
+  opens a menu stays still, since the menu is the answer.
+- **Tooltips wait once.** The first one fades in; moving along a toolbar shows
+  the next at once, with no animation (`data-instant`).
 - **Never `transition-all`.** Use `transition-interactive` (the utility in
   `global.css`) for a control that answers to hover and press, or name the
   properties.
@@ -282,7 +293,7 @@ own. There is no splash: a cold load of the app draws the app.
   `SkeletonText` (one line of text, inline so it takes its parent's line
   height). Static chrome (labels, icons, the search field) is drawn for real.
 - **Counts come from what this device last saw** (`lib/layout-hint.ts`:
-  project and file counts, expanded projects, an open file), never from a
+  project and file counts, expanded projects, the Recent row, an open file), never from a
   guess that changes every load.
 - **Spinners for actions and short indeterminate waits**: a button that is
   submitting (`<Button loading>`), a decrypt with no shape to draw. They
@@ -358,17 +369,18 @@ Inter for the interface, JetBrains Mono for anything the user pasted.
 
 ## Radius
 
-`--radius: 0.375rem`, with `sm`/`md`/`lg`/`xl` derived from it. Nested
-surfaces step down: `rounded-xl` dialog, `rounded-lg` panel and control,
-`rounded-md` row.
+`--radius: 0.5rem`, with `sm`/`md`/`lg`/`xl` derived from it. Nested
+surfaces step down: `rounded-xl` dialog, content panel and card,
+`rounded-lg` control and a row inside a card, `rounded-md` menu and sidebar
+row.
 
 - **One radius per control.** Every button size is `rounded-lg`, so an h-7
   button beside an h-8 one matches; inputs and selects too. Buttons come in
   two heights, `sm` (h-7, toolbars) and default (h-8, forms), plus square
   `icon-xs`/`icon-sm`/`icon` (24, 28, 32px). Nothing smaller than 24px is
   a target.
-- **Badges are `rounded-md`**, never pills: the badge, the file count and
-  the keycap all read as the same small shape. Segmented items and chips
+- **Badges are `rounded-md`**, never pills: the badge and
+  the keycap read as the same small shape. Segmented items and chips
   are `rounded-md` too.
 
 ## Product shots
