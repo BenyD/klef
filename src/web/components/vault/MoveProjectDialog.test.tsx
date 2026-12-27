@@ -30,6 +30,14 @@ it("moves only once a workspace is picked and confirmed", () => {
   expect(onMove).toHaveBeenCalledWith(project, "t");
 });
 
+it("says who gets access only when someone else is there", () => {
+  show([ws("here", "Here"), ws("t", "Solo", { keyGen: 1, role: "owner", members: 1 })]);
+  expect(screen.queryByText(/People in Solo/)).toBeNull();
+  cleanup();
+  show([ws("here", "Here"), ws("t", "Crew", { keyGen: 1, role: "owner", members: 3 })]);
+  expect(screen.getByText(/People in Crew/)).toBeTruthy();
+});
+
 it("picks a lone destination, and leaves out teams you don't run", () => {
   const onMove = show([ws("here", "Here"), ws("a", "Alpha"), ws("t", "Crew", { keyGen: 1, role: "member", members: 2 })]);
   expect(screen.queryByText("Crew")).toBeNull();

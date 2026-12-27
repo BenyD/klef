@@ -83,7 +83,7 @@ export function MoveProjectDialog({
           {target && (target.team || fromTeam) && (
             <p className="text-muted-foreground text-xs text-pretty">
               Every version is encrypted again in this browser, so keep this tab open until it's done.
-              {target.team && ` People in ${target.name} can open what their access covers.`}
+              {target.team && target.team.members > 1 && ` People in ${target.name} can open what their access covers.`}
             </p>
           )}
           <DialogFooter>

@@ -77,7 +77,7 @@ export function WorkspaceSwitcher({
           </span>
           <span className="text-muted-foreground truncate text-xs tabular-nums">
             {workspace
-              ? `${workspace.team ? "Team, " : ""}${workspace.projects.length} ${workspace.projects.length === 1 ? "project" : "projects"}`
+              ? `${workspace.team && workspace.team.members > 1 ? `${workspace.team.members} people, ` : ""}${workspace.projects.length} ${workspace.projects.length === 1 ? "project" : "projects"}`
               : "Loading..."}
           </span>
         </span>
