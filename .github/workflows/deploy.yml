@@ -4,7 +4,10 @@ name: Deploy
 # first, then the Worker and its assets. Also runnable by hand from the
 # Actions tab, to redeploy main without a new commit.
 #
-# Off until it is set up: add the CLOUDFLARE_API_TOKEN and
+# A fallback, and off: Cloudflare Workers Builds deploys main now. Turning
+# this on while that is connected deploys every merge twice.
+#
+# To use it instead, disconnect Workers Builds, add the CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID secrets, then set the repository variable DEPLOY=on.
 # The token needs Account: Workers Scripts: Edit and D1: Edit, and Zone:
 # Workers Routes: Edit on klef.sh. Without the last, the Worker uploads and

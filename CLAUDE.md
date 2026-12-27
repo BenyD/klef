@@ -12,15 +12,17 @@
   a PR to merge itself when checks pass.
 - **DCO is merge-blocking**: always sign off commits (`git commit -s`); web
   UI commits are signed off automatically.
-- **Merging to main deploys it.** `.github/workflows/deploy.yml` runs after
-  CI passes on main: `pnpm build`, D1 migrations (`db:migrate:remote`),
-  then `wrangler deploy` to klef.sh. It also runs by hand from the Actions
-  tab. It is off unless the repository variable `DEPLOY=on` and the
-  `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets are set (the
-  token needs Workers Scripts: Edit, D1: Edit, and Workers Routes: Edit on
-  the klef.sh zone). A
+- **Merging to main deploys it.** Cloudflare's Workers Builds is connected
+  to this repo (Worker `klef-web`, Settings, Builds). On every push to main
+  it runs `pnpm build:app`, then D1 migrations (`db:migrate:remote`) and
+  `wrangler deploy` to klef.sh. It does not wait for CI on main; the
+  required PR checks are the gate. Other branches are not built. A
   migration lands seconds before the code that needs it, so it must keep
   working for the code already running.
+- `.github/workflows/deploy.yml` is the same deploy from GitHub Actions,
+  kept as a fallback. Leave the repository variable `DEPLOY` unset while
+  Workers Builds is connected, or every merge deploys twice. To switch to
+  it, disconnect Workers Builds first; its header lists the secrets it needs.
 - GitHub Actions are restricted to GitHub-owned and verified-creator actions
   (plus `pnpm/action-setup`); a new third-party action in a workflow needs
   allow-listing in repo settings first.
@@ -62,7 +64,7 @@ pnpm docs:dev             # the docs site alone (Fumadocs), at /docs
 pnpm email:dev            # the React Email preview server for src/emails, at :3030
 pnpm build:docs           # build the docs into dist/client/docs
 pnpm db:migrate:local     # apply D1 migrations locally
-pnpm deploy               # build + wrangler deploy (production, by hand; CI deploys main)
+pnpm deploy               # build + wrangler deploy (production, by hand; Cloudflare deploys main)
 pnpm cli <command>        # run the CLI from source (login, link, pull, push)
 pnpm build:cli            # bundle the CLI into dist/cli as @klefsh/cli
 ```
