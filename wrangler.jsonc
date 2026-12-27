@@ -54,6 +54,14 @@
 			"simple": { "limit": 30, "period": 60 }
 		}
 	],
+	// Product email (src/api/mail.ts), through Cloudflare Email Sending, which is
+	// turned on for klef.sh. It can only send as this one address.
+	"send_email": [
+		{
+			"name": "EMAIL",
+			"allowed_sender_addresses": ["notifications@klef.sh"]
+		}
+	],
 	"observability": {
 		"enabled": true
 	}
