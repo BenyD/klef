@@ -1,4 +1,4 @@
-import { Action, Callout, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
+import { Action, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
 
 export interface MemberLeftProps extends EmailBase {
   memberName: string;
@@ -26,7 +26,6 @@ export default function MemberLeft(p: MemberLeftProps) {
   return (
     <EmailLayout
       origin={p.origin}
-      context={p.teamName}
       preview={
         p.hadKeys
           ? "Change the important API keys and passwords they could read."
@@ -42,12 +41,16 @@ export default function MemberLeft(p: MemberLeftProps) {
       ) : p.rotated ? (
         <Para>They can't read anything you save from now on.</Para>
       ) : (
-        <>
-          <Para>They can't open this workspace any more.</Para>
-          <Callout title="Their keys aren't rotated yet">Open the workspace and Klef does it for you.</Callout>
-        </>
+        <Para>They can't open this workspace any more. Open it once and Klef rotates the keys they had.</Para>
       )}
-      {p.hadKeys && <Details rows={[{ label: "Could read", value: p.couldRead }]} />}
+      {p.hadKeys && (
+        <Details
+          rows={[
+            { label: "Could read", value: p.couldRead },
+            { label: "Keys", value: p.rotated ? "Rotated" : "Not rotated yet" },
+          ]}
+        />
+      )}
       <Action href={p.teamUrl}>{p.hadKeys && !p.rotated ? "Rotate keys" : `Open ${p.teamName}`}</Action>
       {p.hadKeys && (
         <Note>

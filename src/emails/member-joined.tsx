@@ -20,7 +20,6 @@ export default function MemberJoined(p: MemberJoinedProps) {
   return (
     <EmailLayout
       origin={p.origin}
-      context={p.teamName}
       preview="They can't open any files until you give them access."
       footer={`Sent to admins of ${p.teamName}.`}
     >

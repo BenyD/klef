@@ -11,7 +11,6 @@ export default function Welcome({ name, origin = "https://klef.sh" }: WelcomePro
   return (
     <EmailLayout
       origin={origin}
-      context="Your account"
       preview="Your vault is ready. Set it up in three steps."
       footer="Sent once, when you create your account."
     >

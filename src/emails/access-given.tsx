@@ -15,7 +15,6 @@ export default function AccessGiven(p: AccessGivenProps) {
   return (
     <EmailLayout
       origin={p.origin}
-      context={p.teamName}
       preview={`${p.adminName} gave you access. Your files are ready.`}
       footer={`Sent to you as a member of ${p.teamName}.`}
     >

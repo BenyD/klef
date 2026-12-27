@@ -19,7 +19,6 @@ export default function TeamInvite(p: TeamInviteProps) {
   return (
     <EmailLayout
       origin={p.origin}
-      context="Invite"
       preview="Share env files with your team, end-to-end encrypted."
       footer="Not expecting this? You can ignore it."
     >

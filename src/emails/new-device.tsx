@@ -17,7 +17,6 @@ export default function NewDevice(p: NewDeviceProps) {
   return (
     <EmailLayout
       origin={p.origin}
-      context="Security"
       preview="If this wasn't you, revoke it now."
       footer="Sent every time a new device signs in."
     >
