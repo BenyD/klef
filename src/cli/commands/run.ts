@@ -12,7 +12,7 @@ import type { ProjectConfig } from "../project-config.ts";
 import { createRedactor, REDACTED, redactable } from "../redact.ts";
 import { requireAccess, resolveTarget } from "../resolve.ts";
 import { requireApi } from "../session.ts";
-import { syncTargets } from "../targets.ts";
+import { fileFlag, syncTargets } from "../targets.ts";
 import { CliError, emit, note, uiMode, warn } from "../ui.ts";
 import { resolveWritePath } from "../write-path.ts";
 import { vaultFiles } from "../vault-files.ts";
@@ -80,7 +80,7 @@ export async function run(
   }
 
   const config = await requireConfig(cwd);
-  const targets = syncTargets(config, { all: hasFlag(args, "all"), file: flagValue(args, "file"), path: null });
+  const targets = syncTargets(config, { all: hasFlag(args, "all"), file: fileFlag(args), path: null });
   const loaded = hasFlag(args, "from-vault")
     ? await vaultValues(env, config, targets.map((t) => t.file), prompt)
     : await localValues(cwd, targets.map((t) => ({ file: t.file, path: t.path ?? t.file })));

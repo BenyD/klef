@@ -10,6 +10,7 @@ import {
   commandHelp,
   completionScript,
   COMMANDS,
+  extraArgs,
   findCommand,
   rootHelp,
   suggest,
@@ -140,6 +141,9 @@ async function main(args: ParsedArgs): Promise<number> {
       },
     );
   }
+
+  const extra = extraArgs(spec, args.positionals.length);
+  if (extra) throw new CliError("usage", extra, { next: [suggested(`help ${spec.name}`)] });
 
   if (spec.name === "completion") {
     const shell = args.positionals[0];

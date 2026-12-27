@@ -3,6 +3,7 @@ import {
   commandHelp,
   COMMANDS,
   completionScript,
+  extraArgs,
   findCommand,
   GLOBAL_FLAGS,
   rootHelp,
@@ -74,6 +75,22 @@ describe("unknownFlag", () => {
   it("names a flag the command does not take, with a suggestion", () => {
     expect(unknownFlag(pull, ["fiel"])).toEqual({ flag: "fiel", suggestion: "file" });
     expect(unknownFlag(pull, ["dry-run"])).toEqual({ flag: "dry-run", suggestion: null });
+  });
+});
+
+describe("extraArgs", () => {
+  const max = (name: string, count: number) => extraArgs(findCommand(name)!, count);
+
+  it("allows what the usage line shows, and nothing for a command that shows none", () => {
+    for (const c of COMMANDS) {
+      expect(extraArgs(c, 0), c.name).toBeNull();
+      expect(extraArgs(c, 1) === null, c.name).toBe(c.args !== undefined);
+    }
+    expect(max("restore", 2)).toBe("restore takes one argument at most.");
+    expect(max("link", 3)).toBeNull();
+    expect(max("run", 20)).toBeNull();
+    expect(max("ask", 10)).toBeNull();
+    expect(max("setup", 4)).toBeNull();
   });
 });
 

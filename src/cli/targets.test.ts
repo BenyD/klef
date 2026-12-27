@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectConfig } from "./project-config.ts";
-import { syncTargets, UsageError } from "./targets.ts";
+import { parseArgs } from "./args.ts";
+import { syncTargets, targetFlags, UsageError } from "./targets.ts";
 
 const LINKED: ProjectConfig = {
   workspace: "Personal",
@@ -60,5 +61,31 @@ describe("syncTargets", () => {
     expect(() => syncTargets(WITH_FILES, { all: true, file: null, path: ".env" })).toThrow(
       UsageError,
     );
+  });
+});
+
+describe("targetFlags", () => {
+  const flags = (...argv: string[]) => targetFlags(parseArgs(["push", ...argv]));
+
+  it("reads one file name as --file", () => {
+    expect(flags(".env.production")).toEqual(flags("--file", ".env.production"));
+    expect(flags("--path", "prod.env", ".env.production")).toEqual({ all: false, file: ".env.production", path: "prod.env" });
+    expect(flags("--", ".env.production").file).toBe(".env.production");
+    expect(flags()).toEqual(none);
+  });
+
+  it("refuses a name beside --file or --all, and more than one", () => {
+    expect(() => flags(".env.production", "--file", ".env.local")).toThrow(/not both/);
+    expect(() => flags(".env.production", "--file")).toThrow(UsageError);
+    expect(() => flags(".env.production", "--all")).toThrow(/--all/);
+    expect(() => flags(".env.local", ".env.production")).toThrow(/one file/);
+  });
+
+  // Dropping these would fall back to the linked file.
+  it("refuses --file and --path with nothing after them", () => {
+    for (const argv of [["--file"], ["--file="], ["--file", "--yes"]]) {
+      expect(() => flags(...argv), argv.join(" ")).toThrow("--file needs a name.");
+    }
+    expect(() => flags("--path")).toThrow("--path needs a path.");
   });
 });

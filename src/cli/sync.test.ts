@@ -192,6 +192,20 @@ describe("link", () => {
     expect(output).toContain("  Files   .env.local, .env.production");
   });
 
+  it("refuses a name given twice, as an argument and as a flag", async () => {
+    await save(".env.local", LOCAL);
+    await save(".env.production", PROD);
+    for (const argv of [
+      ["Personal", "lensdrop", ".env.local", "--file", ".env.production"],
+      ["Personal", "lensdrop", "--project", "other"],
+      ["Personal", "--workspace", "Work"],
+      ["--add", ".env.staging", ".env.production"],
+    ]) {
+      await expect(link(parseArgs(["link", ...argv]), env, cwd), argv.join(" ")).rejects.toMatchObject({ code: "usage" });
+    }
+    await expect(stat(path.join(cwd, ".klef.json"))).rejects.toThrow();
+  });
+
   it("records a production file that exists only here", async () => {
     await save(".env.local", LOCAL);
     await writeFile(path.join(cwd, ".env.production"), PROD);
@@ -521,7 +535,63 @@ describe("push --json", () => {
   });
 });
 
+describe("a file named without --file", () => {
+  beforeEach(async () => {
+    await writeConfig();
+    await save(".env.local", LOCAL);
+    await save(".env.production", PROD);
+    await writeFile(path.join(cwd, ".env.local"), `${LOCAL}NEW=1\n`);
+    await writeFile(path.join(cwd, ".env.production"), `${PROD}NEW=1\n`);
+  });
+
+  // The bug this guards: the name was dropped, so `push .env.production`
+  // prepared to push .env.local.
+  it("pushes that file, not the linked one", async () => {
+    expect(await push(parseArgs(["push", ".env.production", "--yes"]), env, cwd, prompt, no)).toBe(0);
+    expect(await stored(".env.production")).toBe(`${PROD}NEW=1\n`);
+    expect(files.get(".env.local")!.versions).toHaveLength(1);
+  });
+
+  it("suggests a rerun that pushes the same file when nobody can answer", async () => {
+    setUiMode({ json: true });
+    await expect(push(parseArgs(["push", ".env.production"]), env, cwd, prompt, yes)).rejects.toMatchObject({
+      code: "confirmation_required",
+      next: [{ command: "klef push .env.production --yes" }],
+      data: { files: [{ file: ".env.production" }] },
+    });
+  });
+
+  it("pulls and compares that file alone", async () => {
+    await diff(parseArgs(["diff", ".env.production"]), env, cwd, prompt);
+    expect(output.join("\n")).toContain(".env.production");
+    expect(output.join("\n")).not.toContain(".env.local");
+
+    expect(await pull(parseArgs(["pull", ".env.production", "--force"]), env, cwd, prompt)).toBe(0);
+    expect(await local(".env.production")).toBe(PROD);
+    expect(await local(".env.local")).toBe(`${LOCAL}NEW=1\n`);
+  });
+
+  it("refuses a name nothing knows, and touches nothing", async () => {
+    const typo = ".env.prodution";
+    const refused = { code: "not_found", message: expect.stringContaining(typo), next: expect.arrayContaining([expect.objectContaining({ command: "klef list" })]) };
+    await expect(push(parseArgs(["push", typo, "--yes"]), env, cwd, prompt, yes)).rejects.toMatchObject(refused);
+    await expect(diff(parseArgs(["diff", typo]), env, cwd, prompt)).rejects.toMatchObject(refused);
+    await expect(pull(parseArgs(["pull", typo]), env, cwd, prompt)).rejects.toMatchObject({ code: "not_found" });
+    expect(files.get(".env.local")!.versions).toHaveLength(1);
+    expect(files.has(typo)).toBe(false);
+  });
+});
+
 describe("diff", () => {
+  it("still compares a linked file that its own files list leaves out", async () => {
+    await writeConfig();
+    const config = JSON.parse(await local(".klef.json"));
+    await writeFile(path.join(cwd, ".klef.json"), JSON.stringify({ ...config, files: [{ file: ".env.production" }] }));
+    await writeFile(path.join(cwd, ".env.local"), LOCAL);
+    expect(await diff(parseArgs(["diff"]), env, cwd, prompt)).toBe(0);
+    expect(output.join("\n")).toContain(".env.local");
+  });
+
   it("names the keys that differ and writes nothing", async () => {
     await writeConfig();
     await save(".env.local", LOCAL);

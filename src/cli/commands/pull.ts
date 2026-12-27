@@ -8,9 +8,9 @@ import type { ProjectConfig } from "../project-config.ts";
 import { requireAccess, resolveTarget } from "../resolve.ts";
 import { requireConfig, requireVault, rerun, unlockedVault } from "../common.ts";
 import { CliError, done, emit, warn } from "../ui.ts";
-import { syncTargets } from "../targets.ts";
+import { syncTargets, targetFlags } from "../targets.ts";
 import { countVariables, describeWrite } from "../output.ts";
-import { flagValue, hasFlag, type ParsedArgs } from "../args.ts";
+import { hasFlag, type ParsedArgs } from "../args.ts";
 import { resolveWritePath } from "../write-path.ts";
 import { readLocalFile, writeEnvFile } from "../env-file.ts";
 import { loadSyncState, recordSynced } from "../sync-state.ts";
@@ -47,11 +47,7 @@ export async function pull(
 ): Promise<number> {
   const config = await requireConfig(cwd);
 
-  const targets = syncTargets(config, {
-    all: hasFlag(args, "all"),
-    file: flagValue(args, "file"),
-    path: flagValue(args, "path"),
-  });
+  const targets = syncTargets(config, targetFlags(args));
 
   const api = await requireApi(env);
   const tree = await api.tree();

@@ -68,6 +68,18 @@ describe("klef, as a process", () => {
     expect(stderr).toContain("Unknown flag --all for status.");
   });
 
+  it("refuses an argument the command does not take, without repeating it", () => {
+    for (const name of ["sync", "status", "list", "unlock", "lock", "login", "logout", "doctor", "scan"]) {
+      const { code, stderr } = klef([name, "hunter2"]);
+      expect(code, name).toBe(2);
+      expect(stderr, name).toContain(`${name} takes no arguments.`);
+      // It could be a passphrase or a token typed in the wrong place.
+      expect(stderr, name).not.toContain("hunter2");
+    }
+    expect(klef(["restore", "a", "b"]).stderr).toContain("restore takes one argument at most.");
+    expect(klef(["link", "a", "b", "c", "d"]).stderr).toContain("link takes 3 arguments at most.");
+  });
+
   it("puts a JSON error on stdout, and nothing on stderr", () => {
     const { code, stdout, stderr } = klef(["pull", "--json"], { KLEF_TOKEN: "klef_pat_x" });
     expect(code).toBe(6);
