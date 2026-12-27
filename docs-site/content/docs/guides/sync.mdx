@@ -131,7 +131,7 @@ klef pull --all   # write every linked file from the vault
 klef push --all   # upload every linked file as a new version, one confirmation
 ```
 
-`pull` writes each file with mode `0600` and reports a count, such as `✓ Wrote 14 variables to .env.local`. `push` shows what changed, by count, and asks before uploading; `--yes` skips the question. Where nobody can answer it (a script, CI, an agent), push stops with the command to rerun with `--yes` instead of waiting.
+`pull` writes each file with mode `0600` and reports a count, such as `✓ Wrote 14 variables to .env.local`. `push` shows what changed, by count, and asks before uploading; `--yes` skips the question. A listed file the vault does not have yet is created. Where nobody can answer it (a script, CI, an agent), push stops with the command to rerun with `--yes` instead of waiting.
 
 ## Unlock once per device
 

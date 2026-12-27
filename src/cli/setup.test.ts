@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -348,6 +348,91 @@ describe("klef setup (everything)", () => {
     });
   });
 
+  describe("before the yes", () => {
+    afterEach(() => resetUi());
+    const CONFIG = ".klef.json";
+    const AGENT_FILES = [
+      { path: "./.claude/skills/klef/SKILL.md", action: "create" },
+      { path: "./.cursor/rules/klef.mdc", action: "create" },
+    ];
+
+    it("writes nothing for an agent, and lists .klef.json with the agent files", async () => {
+      setUiMode({ json: true });
+      await expect(run("setup --project lensdrop --json")).rejects.toMatchObject({
+        code: "confirmation_required",
+        next: [{ command: "klef setup --project lensdrop --json --yes" }],
+        data: {
+          config: {
+            path: "./.klef.json",
+            action: "create",
+            workspace: "Personal",
+            project: "lensdrop",
+            files: [{ file: ".env.production", path: ".env.production" }, { file: ".env.local", path: ".env.local" }],
+          },
+          createProject: null,
+          agentFiles: AGENT_FILES,
+        },
+      });
+      expect(await readdir(cwd)).toEqual([]);
+    });
+
+    it("creates no project for an agent, and lists the one it would create", async () => {
+      setUiMode({ input: false });
+      const createProject = vi.fn(async (_w: string, name: string) => ({ id: "p", name }));
+      await expect(run("setup --create --project api", yes, { createProject })).rejects.toMatchObject({
+        code: "confirmation_required",
+        next: [{ command: "klef setup --create --project api --yes" }],
+        data: { createProject: { workspace: "Personal", project: "api" }, config: { project: "api" }, agentFiles: AGENT_FILES },
+      });
+      expect(createProject).not.toHaveBeenCalled();
+      expect(await readdir(cwd)).toEqual([]);
+    });
+
+    it("needs the yes for .klef.json alone when the agent files are current", async () => {
+      await run("setup claude cursor --yes");
+      setUiMode({ input: false });
+      await expect(run("setup --project lensdrop")).rejects.toMatchObject({
+        code: "confirmation_required",
+        data: { config: { path: "./.klef.json" }, agentFiles: [] },
+      });
+      expect(await exists(path.join(cwd, CONFIG))).toBe(false);
+    });
+
+    it("asks a person once for everything, and stops with nothing written on a no", async () => {
+      const ask = vi.fn(no);
+      const unlock = vi.fn(async () => 0);
+      const createProject = vi.fn(async (_w: string, name: string) => ({ id: "p", name }));
+      expect(await run("setup --create --project api", ask, { createProject, unlock })).toBe(1);
+      expect(ask.mock.calls).toEqual([["Create the project and write 3 files?"]]);
+      expect(createProject).not.toHaveBeenCalled();
+      expect(unlock).not.toHaveBeenCalled();
+      expect(await readdir(cwd)).toEqual([]);
+    });
+
+    it("writes nothing when the project cannot be created after the yes", async () => {
+      const createProject = async (): Promise<never> => {
+        throw new Error("offline");
+      };
+      await expect(run("setup --create --project api --yes", yes, { createProject })).rejects.toThrow("offline");
+      expect(await readdir(cwd)).toEqual([]);
+    });
+
+    it("asks nothing when the repo is linked and the agent files are current", async () => {
+      await run("setup --project lensdrop --yes");
+      setUiMode({ input: false });
+      const before = await readFile(path.join(cwd, CONFIG), "utf8");
+      expect(await run("setup")).toBe(0);
+      expect(await readFile(path.join(cwd, CONFIG), "utf8")).toBe(before);
+    });
+  });
+
+  it("still pulls every missing file when the vault does not have the linked project", async () => {
+    await writeFile(path.join(cwd, ".klef.json"), JSON.stringify({ workspace: "Personal", project: "renamed", file: ".env" }));
+    const pullFile = vi.fn(async () => 0);
+    expect(await run("setup --yes", yes, { pullFile })).toBe(0);
+    expect(pullFile).toHaveBeenCalledWith(".env", ".env");
+  });
+
   it("hands the passphrase step to the user when an agent runs it", async () => {
     const pullFile = vi.fn(async () => 0);
     await expect(
@@ -391,6 +476,19 @@ describe("klef setup (everything)", () => {
       const config = JSON.parse(await readFile(path.join(named, ".klef.json"), "utf8"));
       expect(config).toMatchObject({ workspace: "Personal", project: "lensdrop-web", file: ".env" });
       expect(output.join("\n")).toContain("Created lensdrop-web in Personal");
+    });
+
+    // The tree was read before the project existed, so its absence there says
+    // nothing: a project setup just made has no files to pull.
+    it("pulls nothing into an empty directory for the project it just created", async () => {
+      const createProject = vi.fn(async (_w: string, name: string) => ({ id: "p", name }));
+      const unlock = vi.fn(async () => 0);
+      const pullFile = vi.fn(async () => 0);
+      expect(await run("setup --create --project api --yes", yes, { createProject, unlock, pullFile })).toBe(0);
+      expect(createProject).toHaveBeenCalledWith("w", "api");
+      expect(unlock).not.toHaveBeenCalled();
+      expect(pullFile).not.toHaveBeenCalled();
+      expect(output).toContain("4/4  Nothing in the vault to pull yet");
     });
 
     it("links the project by that name instead of making a second", async () => {

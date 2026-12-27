@@ -200,7 +200,7 @@ before running anything.
     ${cli} run -- npm run dev    # run with the variables, output redacted
     ${cli} ask NAME --json       # the user enters a missing value in the browser
     ${cli} sync --dry-run --json # what a sync would do, writing nothing
-    ${cli} push --all --json     # without --yes: stops with each file's counts
+    ${cli} push --all --json     # without --yes: stops with the keys that differ
     ${cli} sync --yes            # pull or push each file, whichever side changed
     ${cli} diff --all --json     # which keys differ (names, never values)
     ${cli} pull --all            # write every file in .klef.json to disk
@@ -242,8 +242,11 @@ agent: where it would need a person, it stops with one of these codes.
   says. Exit codes are shared (\`confirmation_required\` and \`choice_required\`
   are both 2), so always act on \`error.code\`.
 - **Before pushing**, say which files will change and get a yes in the chat,
-  then use \`--yes\`. Push reports only how many lines changed, and every
-  earlier version is kept, so a bad push can be restored in the web app.
+  then use \`--yes\`. Without it, push stops and lists each file in \`data\`:
+  \`keys\` names the variables that differ (never values), \`added\` and
+  \`removed\` count lines, and \`new\` marks a file the vault does not have
+  yet. Every earlier version is kept, so a bad push can be restored in the
+  web app.
 - **Before pulling** over a file the user may have edited, ask first: pull
   overwrites the local copy and that cannot be undone. \`sync\` is the safe
   choice: it never pulls over a local edit.
