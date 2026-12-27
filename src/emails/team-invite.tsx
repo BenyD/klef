@@ -20,11 +20,11 @@ export default function TeamInvite(p: TeamInviteProps) {
     <EmailLayout
       origin={p.origin}
       context="Invite"
-      preview={`Join ${p.teamName} to share its env files, end to end encrypted.`}
-      footer={`You get this because ${p.inviterName} invited this address. If you did not expect it, ignore it.`}
+      preview="Share env files with your team, end-to-end encrypted."
+      footer="Not expecting this? You can ignore it."
     >
       <Title>Join {p.teamName} on Klef</Title>
-      <Para>{p.inviterName} invited you to share this workspace's env files, end to end encrypted.</Para>
+      <Para>{p.inviterName} invited you to share env files, end-to-end encrypted.</Para>
       <Details
         rows={[
           { label: "Workspace", value: p.teamName },
@@ -34,7 +34,7 @@ export default function TeamInvite(p: TeamInviteProps) {
       />
       <Action href={p.inviteUrl}>Accept invite</Action>
       <Fallback href={p.inviteUrl} />
-      <Note>The link works once, and only for this address. After you join, an admin gives you access to the files.</Note>
+      <Note>This invite only works for your email address. Once you join, an admin gives you access to the files.</Note>
     </EmailLayout>
   );
 }

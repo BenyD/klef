@@ -99,9 +99,8 @@ describe("SendOpenPage", () => {
   it("says what the link allows before Reveal, and how many opens are left after", async () => {
     const { stored, fragmentKey } = await createSend("line one\nline two");
     const open = vi.fn(async () => ({ ...stored, viewsLeft: 2 }));
-    visit(stored.id, fragmentKey, open, waiting({ viewsLeft: 3, passphrase: true }));
+    visit(stored.id, fragmentKey, open, waiting({ viewsLeft: 3 }));
     expect(await screen.findByText("3 opens left")).toBeTruthy();
-    expect(screen.getByText(/Needs a passphrase/)).toBeTruthy();
     expect(screen.getByText(/^Expires today at|^Expires tomorrow at/)).toBeTruthy();
     expect(open).not.toHaveBeenCalled();
 
@@ -109,7 +108,20 @@ describe("SendOpenPage", () => {
     const value = (await screen.findByLabelText("The secret")) as HTMLTextAreaElement;
     // Multi-line values keep their lines.
     expect(value.value).toBe("line one\nline two");
-    expect(screen.getByText(/opens 2 more times before it stops working/)).toBeTruthy();
+    expect(screen.getByText("This link opens 2 more times.")).toBeTruthy();
+  });
+
+  it("asks for a known passphrase before Reveal spends the view", async () => {
+    const { stored, fragmentKey } = await createSend("guarded", { passphrase: "horse" });
+    const open = vi.fn(async () => stored);
+    visit(stored.id, fragmentKey, open, waiting({ passphrase: true }));
+    const field = await screen.findByLabelText("Passphrase");
+    expect(screen.getByRole("button", { name: "Reveal" }).hasAttribute("disabled")).toBe(true);
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "horse" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reveal" }));
+    expect(((await screen.findByLabelText("The secret")) as HTMLTextAreaElement).value).toBe("guarded");
+    expect(open).toHaveBeenCalledTimes(1);
   });
 
   it("says a link is gone before anyone presses Reveal", async () => {
@@ -125,7 +137,7 @@ describe("SendOpenPage", () => {
   it("still offers Reveal when the check itself fails", async () => {
     const { stored, fragmentKey } = await createSend("offline");
     visit(stored.id, fragmentKey, async () => stored, async () => ({ ok: false, gone: false, message: "This link could not be checked." }));
-    expect(await screen.findByText(/may not open again/)).toBeTruthy();
+    expect(await screen.findByText(/may open only once/)).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Reveal" }));
     expect(((await screen.findByLabelText("The secret")) as HTMLTextAreaElement).value).toBe("offline");
   });

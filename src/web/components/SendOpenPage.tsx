@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import { Check, Clock, Copy, Download, Eye, FileText, KeyRound, TriangleAlert } from "lucide-react";
+import { Check, Clock, Copy, Download, Eye, FileText, TriangleAlert } from "lucide-react";
 import { isSendKey, openSend, readSendFile, type StoredSend } from "../../shared/send.ts";
 import { parseEnvText } from "../../shared/env-table.ts";
 import { cn } from "../lib/utils.ts";
 import { openStoredSend, sendStatus, type OpenedSend, type SendStatus, type SendStatusResult } from "../sends-api.ts";
-import { expiryTime, untilTime } from "../lib/sent-list.ts";
+import { expiryTime } from "../lib/sent-list.ts";
 import { KlefMark } from "./KlefMark.tsx";
 import { CanvasField } from "./PixelField.tsx";
 import { Button } from "./ui/button.tsx";
@@ -93,15 +93,15 @@ export function SendOpenPage({
     }
   }
 
-  async function reveal() {
+  async function reveal(pass?: string) {
     setPage({ state: "opening" });
     try {
       const { viewsLeft, ...stored } = await open(id);
       // The view is spent now; the key has no further use in the address bar.
       clearFragment();
       const left = viewsLeft ?? null;
-      if (stored.kdfParams) setPage({ state: "passphrase", stored, viewsLeft: left, error: null });
-      else await decrypt(stored, left);
+      if (stored.kdfParams && !pass) setPage({ state: "passphrase", stored, viewsLeft: left, error: null });
+      else await decrypt(stored, left, pass);
     } catch (e) {
       setPage({ state: "error", message: e instanceof Error ? e.message : String(e) });
     }
@@ -127,16 +127,28 @@ export function SendOpenPage({
             </>
           ) : (
             <>
-              <CardTitle>Someone sent you a secret</CardTitle>
-              <CardDescription>Encrypted in their browser, opened only in yours.</CardDescription>
+              <CardTitle>{page.state === "shown" ? "Here is your secret" : "Someone sent you a secret"}</CardTitle>
+              <CardDescription className="text-pretty">
+                {page.state !== "shown"
+                  ? "It is end-to-end encrypted. Only this link opens it."
+                  : page.viewsLeft
+                    ? `This link opens ${page.viewsLeft === 1 ? "once more" : `${page.viewsLeft} more times`}.`
+                    : "Save it now. This link won't open again."}
+              </CardDescription>
             </>
           )}
         </CardHeader>
         {page.state !== "error" && (
         <CardContent className="flex flex-col gap-4">
           {(page.state === "checking" || page.state === "ready" || page.state === "opening") && (
-            <>
-              <ul className="flex min-h-14 flex-col gap-2 text-sm" aria-busy={page.state === "checking"}>
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void reveal(info?.passphrase ? passphrase : undefined);
+              }}
+            >
+              <ul className="text-muted-foreground flex min-h-12 flex-col gap-2 text-sm" aria-busy={page.state === "checking"}>
                 {page.state === "checking" ? (
                   <>
                     <Skeleton className="h-4 w-40" />
@@ -146,35 +158,41 @@ export function SendOpenPage({
                   <>
                     <li className="flex items-start gap-2">
                       <Eye className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                      {info.viewsLeft === 1 ? "One open left, then it stops working" : `${info.viewsLeft} opens left`}
+                      {info.viewsLeft === 1 ? "Opens once, so be ready to save it" : `${info.viewsLeft} opens left`}
                     </li>
                     <li className="flex items-start gap-2">
                       <Clock className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                      <span>
-                        Expires {expiryTime(new Date(info.expiresAt))}{" "}
-                        <span className="text-muted-foreground">({untilTime(new Date(info.expiresAt))})</span>
-                      </span>
+                      Expires {expiryTime(new Date(info.expiresAt))}
                     </li>
-                    {info.passphrase && (
-                      <li className="flex items-start gap-2">
-                        <KeyRound className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                        Needs a passphrase the sender gave you separately
-                      </li>
-                    )}
                   </>
                 ) : (
-                  <li className="text-muted-foreground text-pretty">The link may not open again after you reveal it.</li>
+                  <li className="text-pretty">This link may open only once, so be ready to save it.</li>
                 )}
               </ul>
+              {/* Asked before the view is spent, so someone who doesn't have it
+                  yet doesn't use up the link finding out. */}
+              {info?.passphrase && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="send-passphrase">Passphrase</Label>
+                  <PasswordInput
+                    id="send-passphrase"
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                    disabled={page.state === "opening"}
+                    autoFocus
+                  />
+                  <span className="text-muted-foreground text-xs">Ask the sender if you don't have it.</span>
+                </div>
+              )}
               <Button
+                type="submit"
                 loading={page.state === "opening"}
-                disabled={page.state !== "ready"}
-                onClick={() => void reveal()}
+                disabled={page.state !== "ready" || (!!info?.passphrase && !passphrase)}
               >
                 <Eye />
                 {page.state === "opening" ? "Opening..." : "Reveal"}
               </Button>
-            </>
+            </form>
           )}
           {page.state === "passphrase" && (
             <form
@@ -185,10 +203,7 @@ export function SendOpenPage({
                 void decrypt(page.stored, page.viewsLeft, passphrase).finally(() => setUnlocking(false));
               }}
             >
-              <Label htmlFor="send-passphrase" className="flex items-center gap-1.5">
-                <KeyRound className="size-3.5" aria-hidden="true" />
-                Passphrase
-              </Label>
+              <Label htmlFor="send-passphrase">Passphrase</Label>
               <PasswordInput
                 id="send-passphrase"
                 value={passphrase}
@@ -201,17 +216,17 @@ export function SendOpenPage({
                 {unlocking ? "Opening..." : "Open"}
               </Button>
               {/* The view is already taken; reloading would lose it. */}
-              <span className="text-muted-foreground text-xs text-pretty">Keep this tab open. The link has already been used.</span>
+              <span className="text-muted-foreground text-xs text-pretty">Keep this tab open. The link may not open again.</span>
             </form>
           )}
-          {page.state === "shown" && <Shown text={page.text} viewsLeft={page.viewsLeft} />}
+          {page.state === "shown" && <Shown text={page.text} />}
         </CardContent>
         )}
       </Card>
       <p className="text-muted-foreground max-w-md text-center text-xs text-pretty">
-        Sent with Klef, the end-to-end encrypted .env vault your coding agent can use but cannot read.{" "}
+        Sent with Klef, so secrets stay out of chat and email.{" "}
         <a href="/" className="focus-ring rounded-sm underline underline-offset-4">
-          Start free
+          Try it free
         </a>
       </p>
     </div>
@@ -219,7 +234,7 @@ export function SendOpenPage({
 }
 
 /** The opened value: one secret, or a file with a download. */
-function Shown({ text, viewsLeft }: { text: string; viewsLeft: number | null }) {
+function Shown({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const file = readSendFile(text);
   const value = file ? file.content : text;
@@ -268,11 +283,6 @@ function Shown({ text, viewsLeft }: { text: string; viewsLeft: number | null }) 
           </Button>
         )}
       </div>
-      <span className="text-muted-foreground text-xs text-pretty">
-        {viewsLeft
-          ? `The link opens ${viewsLeft === 1 ? "once more" : `${viewsLeft} more times`} before it stops working. Klef kept no copy.`
-          : "The link no longer opens, and Klef kept no copy. Once you close this page, it is gone."}
-      </span>
     </>
   );
 }

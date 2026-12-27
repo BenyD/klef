@@ -18,27 +18,23 @@ export default function NewDevice(p: NewDeviceProps) {
     <EmailLayout
       origin={p.origin}
       context="Security"
-      preview={`${p.deviceName} can now ${p.unlocked ? "pull and push" : "reach"} your vault.`}
-      footer="You get this for every new sign-in, because it can reach your secrets."
+      preview="If this wasn't you, revoke it now."
+      footer="Sent every time a new device signs in."
     >
       <Title>A new device signed in</Title>
-      <Para>The Klef CLI on this device was approved from your browser.</Para>
+      <Para>If this was you, you're all set. If not, revoke it now.</Para>
       <Details
         rows={[
           { label: "Device", value: p.deviceName, mono: true },
           { label: "Approved", value: p.when },
           {
             label: "It can",
-            value: p.unlocked ? "Pull and push" : "See names only",
-            note: p.unlocked ? "Unlocked, so it reads values without asking you again" : "Reading a value still needs you to unlock it there",
+            value: p.unlocked ? "Read and change your env files" : "See file names only",
           },
         ]}
       />
       <Action href={p.settingsUrl}>Review devices</Action>
-      <Note>
-        If this was you, there is nothing to do. If not, revoke it now
-        {p.unlocked ? ", then change your important values at their providers." : "."}
-      </Note>
+      {p.unlocked && <Note>If it wasn't you, change your important API keys and passwords too.</Note>}
     </EmailLayout>
   );
 }

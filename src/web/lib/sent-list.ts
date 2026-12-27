@@ -43,7 +43,8 @@ export function opensLabel(views: number): string {
   return views === 1 ? "Opens once" : `Opens ${views} times`;
 }
 
-const ago = (iso: string, now: Date) => {
+/** "2 hours ago", or "just now" mid-sentence. */
+export const agoTime = (iso: string, now: Date) => {
   const text = relativeTime(new Date(iso), now);
   return text === "Just now" ? "just now" : text;
 };
@@ -54,11 +55,11 @@ export function sentDetail(s: SendSummary, now = new Date()): string {
   // When it was sent is left out: the list is newest first, and what is
   // left of the link is what matters.
   if (s.state === "waiting") return `Expires ${untilTime(new Date(s.expiresAt), now)}${opens}`;
-  if (s.state === "opened") return `Opened ${ago(s.openedAt ?? s.createdAt, now)}`;
+  if (s.state === "opened") return `Opened ${agoTime(s.openedAt ?? s.createdAt, now)}`;
   if (s.state === "expired") {
-    return `Expired ${ago(s.expiresAt, now)}${s.openedAt ? "" : ", never opened"}`;
+    return `Expired ${agoTime(s.expiresAt, now)}${s.openedAt ? "" : ", never opened"}`;
   }
-  return `Revoked, sent ${ago(s.createdAt, now)}`;
+  return "Revoked";
 }
 
 /** Waiting links first, then the rest, each newest first as the server sends them. */

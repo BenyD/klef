@@ -352,7 +352,7 @@ export function MaskedFile({ name, keys }: { name: string; keys: string[] }) {
 export function Fallback({ href }: { href: string }) {
   return (
     <Text className="k-muted" style={{ ...TYPE.meta, color: LIGHT.muted, margin: "-8px 0 24px", wordBreak: "break-all" }}>
-      Or open this link{" "}
+      Or open{" "}
       <Link href={href} className="k-muted" style={{ color: LIGHT.muted, textDecoration: "underline" }}>
         {href}
       </Link>

@@ -27,7 +27,7 @@ describe("sent list", () => {
     expect(sentDetail(send({ views: 3, viewsLeft: 2 }), now)).toBe("Expires in 22 hours, 2 of 3 opens left");
     expect(sentDetail(send({ state: "opened", openedAt: "2026-11-02T11:00:00Z" }), now)).toBe("Opened 1 hour ago");
     expect(sentDetail(send({ state: "expired", expiresAt: "2026-11-01T12:00:00Z" }), now)).toBe("Expired 1 day ago, never opened");
-    expect(sentDetail(send({ state: "revoked" }), now)).toBe("Revoked, sent 2 hours ago");
+    expect(sentDetail(send({ state: "revoked" }), now)).toBe("Revoked");
     expect(sentDetail(send({ state: "expired", expiresAt: "2026-11-01T12:00:00Z", openedAt: "2026-11-01T09:00:00Z", views: 3, viewsLeft: 2 }), now)).toBe(
       "Expired 1 day ago",
     );
