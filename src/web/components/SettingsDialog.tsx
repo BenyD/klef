@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs.tsx";
 import { DeleteAccountSection, ProfileSection } from "./settings/ProfileSettings.tsx";
 import { PreferencesSection } from "./settings/PreferencesSettings.tsx";
 import { PasskeysSection, VaultSection } from "./settings/SecuritySettings.tsx";
+import { WorkspaceOrderSection } from "./settings/WorkspaceOrderSection.tsx";
 import { DangerZone, WorkspaceSection } from "./settings/WorkspaceSettings.tsx";
 
 export type SettingsTab =
@@ -34,7 +35,8 @@ interface SettingsDialogProps {
   email: string;
   image?: string | null;
   workspace: WorkspaceNode | null;
-  /** False while this is the account's only workspace. */
+  /** Every workspace, in the order they are listed. */
+  workspaces: WorkspaceNode[];
   /** Why the workspace can't be deleted, or null when it can. */
   deleteWorkspaceBlock: string | null;
   onRenameWorkspace: (name: string) => Promise<void>;
@@ -59,6 +61,7 @@ export function SettingsDialog({
   email,
   image,
   workspace,
+  workspaces,
   deleteWorkspaceBlock,
   onRenameWorkspace,
   onUpdateWorkspaceIcon,
@@ -168,6 +171,7 @@ export function SettingsDialog({
                 onRename={onRenameWorkspace}
                 onUpdateIcon={onUpdateWorkspaceIcon}
               />
+              <WorkspaceOrderSection workspaces={workspaces} />
               <DangerZone
                 workspace={workspace}
                 block={deleteWorkspaceBlock}

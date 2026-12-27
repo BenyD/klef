@@ -17,6 +17,7 @@ import {
   type Member,
 } from "../shared/team-keys.ts";
 import { isAdmin } from "../shared/team-roles.ts";
+import { mapPool } from "./lib/map-pool.ts";
 import * as teamApi from "./team-api.ts";
 
 export { decryptVersion };
@@ -172,6 +173,10 @@ export async function rotateDueKeys(dek: CryptoKey, workspaceId: string): Promis
   return true;
 }
 
+// Versions fetched at once in a move. Each is its own request, and waiting on
+// them one by one is what made a long history slow; the encryption is not.
+const MOVE_CONCURRENCY = 8;
+
 /**
  * Move a project to another workspace (design 6.3): every version of every
  * file, history included, is decrypted here and encrypted again for the
@@ -214,17 +219,18 @@ export async function moveProject(
   const all = (await Promise.all(project.files.map(async (f) => ({ f, versions: (await listVersions(f.id)).versions })))).flatMap(
     ({ f, versions }) => versions.map((v) => ({ file: f, id: v.id })),
   );
-  const out: { id: string; blob: EncryptedBlob; keyGen?: number }[] = [];
-  for (const [i, v] of all.entries()) {
+  let done = 0;
+  type Moved = { id: string; blob: EncryptedBlob; keyGen?: number };
+  const out = await mapPool(all, MOVE_CONCURRENCY, async (v): Promise<Moved> => {
     const { version } = await getVersion(v.file.id, v.id);
     const text = await decryptVersion(dek, version, v.file.id);
     const key = target.team ? envKeys.get(v.file.environment ?? "")!.key : dek;
     const blob = await encryptBlob(key, text);
     // The contract: the plaintext is unchanged, byte for byte.
     if ((await decryptBlob(key, blob)) !== text) throw new Error("A version did not survive re-encryption; nothing was moved.");
-    out.push(target.team ? { id: v.id, blob, keyGen: 1 } : { id: v.id, blob });
-    onProgress?.(i + 1, all.length);
-  }
+    onProgress?.(++done, all.length);
+    return target.team ? { id: v.id, blob, keyGen: 1 } : { id: v.id, blob };
+  });
 
   await teamApi.moveProjectRequest(project.id, {
     targetWorkspaceId: target.id,

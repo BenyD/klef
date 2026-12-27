@@ -373,7 +373,7 @@ export function AppSidebar({
                                       </TooltipTrigger>
                                       <TooltipContent side="right">File actions</TooltipContent>
                                     </Tooltip>
-                                    <DropdownMenuContent side="right" align="start" className="min-w-44">
+                                    <DropdownMenuContent side="right" align="start" className="w-auto min-w-44 whitespace-nowrap">
                                       {menu(DROPDOWN_PARTS)}
                                     </DropdownMenuContent>
                                   </DropdownMenu>

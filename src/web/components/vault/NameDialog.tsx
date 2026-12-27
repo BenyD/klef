@@ -76,8 +76,12 @@ export type NameDialog = {
   initial: string;
   /** When set, the dialog also shows a framework picker (projects only). */
   withFramework?: { initial: Framework | null };
-  /** When set, the dialog also shows the icon field (projects, workspaces). */
-  withIcon?: { initial: string | null };
+  /**
+   * When set, the dialog also shows the icon field (projects, workspaces).
+   * `fromLink` adds a Link field that fills in the name and icon: a project
+   * usually has a site or a repo, a workspace or team does not.
+   */
+  withIcon?: { initial: string | null; fromLink?: boolean };
   /** The submit button's label; defaults to one derived from the title. */
   action?: string;
   /**
@@ -275,9 +279,9 @@ export function NameDialogView({
           <DialogTitle>{dialog?.title}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4">
-          {/* Projects and workspaces start from a link: the icon and, until
-              the user types one, the name are read from it. */}
-          {dialog?.withIcon && (
+          {/* Projects start from a link: the icon and, until the user types
+              one, the name are read from it. */}
+          {dialog?.withIcon?.fromLink && (
             <div className="grid gap-2">
               <Label htmlFor="project-link">Link</Label>
               <InputGroup>
@@ -308,7 +312,7 @@ export function NameDialogView({
           )}
           <div className="grid gap-2">
             {/* Marked only beside other fields; alone it goes without saying. */}
-            <Label htmlFor="name-dialog" required={Boolean(dialog?.withIcon)}>
+            <Label htmlFor="name-dialog" required={Boolean(dialog?.withIcon?.fromLink)}>
               {dialog?.label}
             </Label>
             <div className="flex items-center gap-2">
@@ -345,7 +349,7 @@ export function NameDialogView({
               )}
               <Input
                 id="name-dialog"
-                autoFocus={!dialog?.withIcon || Boolean(dialog?.initial)}
+                autoFocus={!dialog?.withIcon?.fromLink || Boolean(dialog?.initial)}
                 spellCheck={false}
                 autoComplete="off"
                 aria-required="true"

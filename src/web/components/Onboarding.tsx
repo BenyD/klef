@@ -5,12 +5,11 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router";
 import { ArrowRight, Check, Fingerprint } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { authClient, signOut } from "../auth.ts";
-import { clearDek } from "../dek-store.ts";
+import { authClient } from "../auth.ts";
+import { signOutToHome } from "../lib/sign-out.ts";
 import { useFieldValidation } from "../lib/use-field-validation.ts";
 import { PasskeyPrfError } from "../lib/passkey-prf.ts";
 import {
@@ -64,7 +63,6 @@ const schema = z
 
 export function Onboarding({ email }: { email: string }) {
   const { runSetup, runPasskeySetup, finishSetup } = useVault();
-  const navigate = useNavigate();
   const [step, setStep] = useState<Step>("unlock");
   // Passkey first where the browser can make one; the passphrase otherwise.
   const [kind, setKind] = useState<UnlockKind>(() => (webAuthnAvailable() ? "passkey" : "passphrase"));
@@ -154,12 +152,6 @@ export function Onboarding({ email }: { email: string }) {
     } finally {
       setBusy(false);
     }
-  }
-
-  async function onSignOut() {
-    await clearDek();
-    await signOut();
-    navigate("/");
   }
 
   return (
@@ -392,7 +384,7 @@ export function Onboarding({ email }: { email: string }) {
           </span>
           <button
             type="button"
-            onClick={() => void onSignOut()}
+            onClick={() => void signOutToHome()}
             className="hover:text-foreground focus-ring rounded-sm underline underline-offset-4 transition-interactive"
           >
             Not you? Sign out

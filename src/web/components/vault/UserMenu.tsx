@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router";
 import { useTheme } from "next-themes";
 import {
   BookOpen,
@@ -11,8 +10,7 @@ import {
   Settings,
   Sun,
 } from "lucide-react";
-import { signOut } from "../../auth.ts";
-import { clearDek } from "../../dek-store.ts";
+import { signOutToHome } from "../../lib/sign-out.ts";
 import { ShortcutKeys } from "../ShortcutKeys.tsx";
 import type { SettingsTab } from "../SettingsDialog.tsx";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar.tsx";
@@ -49,18 +47,11 @@ export function UserMenu({
   /** Owner-provided gate (e.g. the dirty-draft guard) around signing out. */
   beforeSignOut: (proceed: () => void) => void;
 }) {
-  const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const displayName = name.trim() || email;
   const initial = displayName.charAt(0).toUpperCase();
-  async function onSignOut() {
-    await clearDek();
-    await signOut();
-    navigate("/");
-  }
-
   function requestSignOut() {
-    beforeSignOut(() => void onSignOut());
+    beforeSignOut(() => void signOutToHome());
   }
 
   return (
