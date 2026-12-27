@@ -1,4 +1,4 @@
-import { Action, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, Note, Para, Strong, Title } from "./layout.tsx";
 
 export interface MemberLeftProps extends EmailBase {
   memberName: string;
@@ -31,7 +31,6 @@ export default function MemberLeft(p: MemberLeftProps) {
           ? "Change the important API keys and passwords they could read."
           : "They never had access to any files, so there's nothing to do."
       }
-      footer={`Sent to admins of ${p.teamName}.`}
     >
       <Title>
         {p.memberName} {p.how === "removed" ? "was removed from" : "left"} {p.teamName}
@@ -40,7 +39,7 @@ export default function MemberLeft(p: MemberLeftProps) {
         <Para>They never had access to any files, so there's nothing to do.</Para>
       ) : (
         <Para>
-          They could read <strong>{p.couldRead}</strong>.{" "}
+          They could read <Strong>{p.couldRead}</Strong>.{" "}
           {p.rotated ? "They can't read anything you save from now on." : `Open ${p.teamName} and Klef rotates their keys for you.`}
         </Para>
       )}

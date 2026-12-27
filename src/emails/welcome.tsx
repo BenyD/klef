@@ -1,4 +1,4 @@
-import { Action, EmailLayout, type EmailBase, MaskedFile, Note, Para, Steps, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, Note, Para, Steps, Title } from "./layout.tsx";
 
 export interface WelcomeProps extends EmailBase {
   name: string;
@@ -12,13 +12,10 @@ export default function Welcome({ name, origin = "https://klef.sh" }: WelcomePro
     <EmailLayout
       origin={origin}
       preview="Your vault is ready. Set it up in three steps."
-      footer="Sent once, when you create your account."
     >
       <Title>Welcome to Klef, {name}</Title>
-      <Para>
-        Your env files are encrypted in your browser. This is all Klef and your coding agent ever see.
-      </Para>
-      <MaskedFile name=".env.local" keys={["DATABASE_URL", "STRIPE_SECRET_KEY", "OPENAI_API_KEY"]} />
+      <Para>Your env files are encrypted before they leave your browser.</Para>
+      <Action href={`${origin}/app`}>Open your vault</Action>
       <Steps
         steps={[
           { text: "Create a project and paste in an env file." },
@@ -26,10 +23,7 @@ export default function Welcome({ name, origin = "https://klef.sh" }: WelcomePro
           { text: "Run your app with its variables.", command: "npx @klefsh/cli run -- npm run dev" },
         ]}
       />
-      <Action href={`${origin}/app`}>Open your vault</Action>
-      <Note>
-        Save your recovery key somewhere safe. We can't reset your vault for you. Any questions, just reply.
-      </Note>
+      <Note>Save your recovery key somewhere safe. We can't reset your vault for you.</Note>
     </EmailLayout>
   );
 }

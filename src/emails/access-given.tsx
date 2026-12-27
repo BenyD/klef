@@ -1,5 +1,5 @@
 import { listNames } from "../shared/list-names.ts";
-import { Action, Command, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, Para, Strong, Title } from "./layout.tsx";
 
 export interface AccessGivenProps extends EmailBase {
   adminName: string;
@@ -9,7 +9,7 @@ export interface AccessGivenProps extends EmailBase {
   teamUrl: string;
 }
 
-export const accessGivenSubject = (p: Pick<AccessGivenProps, "teamName">) => `You now have access to ${p.teamName}`;
+export const accessGivenSubject = (p: Pick<AccessGivenProps, "teamName">) => `You're in ${p.teamName}`;
 
 /** Sent to a member once an admin's browser has given them their keys. */
 export default function AccessGiven(p: AccessGivenProps) {
@@ -17,15 +17,12 @@ export default function AccessGiven(p: AccessGivenProps) {
     <EmailLayout
       origin={p.origin}
       preview={`${p.adminName} gave you access. Your files are ready.`}
-      footer={`Sent to you as a member of ${p.teamName}.`}
     >
-      <Title>You now have access to {p.teamName}</Title>
+      <Title>You're in {p.teamName}</Title>
       <Para>
-        {p.adminName} gave you access to <strong>{listNames(p.environments)}</strong>.
+        {p.adminName} gave you access to <Strong>{listNames(p.environments)}</Strong>.
       </Para>
       <Action href={p.teamUrl}>Open {p.teamName}</Action>
-      <Note>Or run your app with its variables, from a linked repo.</Note>
-      <Command>npx @klefsh/cli run -- npm run dev</Command>
     </EmailLayout>
   );
 }

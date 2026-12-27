@@ -28,7 +28,7 @@ describe("email templates", () => {
       const text = toPlainText(html);
       expect(html).toMatch(/^<!DOCTYPE html/);
       // Images come from klef.sh, never from the preview server.
-      expect(html).toContain("https://klef.sh/email/logo.png");
+      expect(html).toContain("https://klef.sh/email/mark.png");
       // Readable on a dark inbox: the classes carry the dark palette.
       expect(html).toContain("prefers-color-scheme: dark");
       // One primary per email, as in the app.
@@ -48,8 +48,8 @@ describe("email templates", () => {
     expect(none).not.toContain("rotates their keys");
   });
 
-  it("puts the invite link in the invite, as a button and as text", async () => {
-    const html = await render(<TeamInvite {...TeamInvite.PreviewProps} />);
-    expect(html.split(TeamInvite.PreviewProps.inviteUrl).length - 1).toBeGreaterThanOrEqual(2);
+  it("keeps the invite link readable in the plain-text version", async () => {
+    const text = toPlainText(await render(<TeamInvite {...TeamInvite.PreviewProps} />));
+    expect(text).toContain(TeamInvite.PreviewProps.inviteUrl);
   });
 });

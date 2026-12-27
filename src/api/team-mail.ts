@@ -7,8 +7,6 @@
 import { createElement } from "react";
 import type { Mail } from "./mail.ts";
 import { listNames } from "../shared/list-names.ts";
-import { accessDetail, accessLabel } from "../shared/access-labels.ts";
-import type { MemberPreset, TeamRole } from "../shared/team-roles.ts";
 import { workspaceSlug } from "../shared/slug.ts";
 import TeamInvite, { teamInviteSubject } from "../emails/team-invite.tsx";
 import MemberJoined, { memberJoinedSubject } from "../emails/member-joined.tsx";
@@ -47,7 +45,7 @@ async function adminsOf(env: Env, teamId: string, exceptUserId: string) {
 /** One email per new invite, with the link only that address can use. */
 export async function inviteMails(
   env: Env,
-  p: { teamId: string; inviterId: string; role: TeamRole; preset: MemberPreset; invites: { email: string; token: string }[]; days: number },
+  p: { teamId: string; inviterId: string; invites: { email: string; token: string }[]; days: number },
 ): Promise<Mail[]> {
   const [team, inviter] = await Promise.all([teamOf(env, p.teamId), nameOf(env, p.inviterId)]);
   if (!team || !inviter) return [];
@@ -57,8 +55,6 @@ export async function inviteMails(
       origin,
       inviterName: inviter.name || inviter.email,
       teamName: team.name,
-      access: accessLabel(p.role, p.preset),
-      accessDetail: accessDetail(p.role, p.preset),
       inviteUrl: `${origin}/invite/${i.token}`,
       expiresInDays: p.days,
     };
@@ -67,7 +63,7 @@ export async function inviteMails(
 }
 
 /** Tells the owner and admins someone joined, since only their browsers can give keys. */
-export async function joinedMails(env: Env, p: { teamId: string; userId: string; role: TeamRole; preset: MemberPreset }): Promise<Mail[]> {
+export async function joinedMails(env: Env, p: { teamId: string; userId: string }): Promise<Mail[]> {
   const [team, member, admins] = await Promise.all([teamOf(env, p.teamId), nameOf(env, p.userId), adminsOf(env, p.teamId, p.userId)]);
   if (!team || !member) return [];
   const props = {
@@ -75,7 +71,6 @@ export async function joinedMails(env: Env, p: { teamId: string; userId: string;
     memberName: member.name || member.email,
     memberEmail: member.email,
     teamName: team.name,
-    access: accessLabel(p.role, p.preset),
     teamUrl: team.url,
   };
   return admins.map((a) => ({ to: a.email, subject: memberJoinedSubject(props), email: createElement(MemberJoined, props) }));

@@ -1,4 +1,4 @@
-import { Action, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, Note, Para, Strong, Title } from "./layout.tsx";
 
 export interface NewDeviceProps extends EmailBase {
   /** What the token is called, e.g. "macOS on work-laptop". */
@@ -18,22 +18,15 @@ export default function NewDevice(p: NewDeviceProps) {
     <EmailLayout
       origin={p.origin}
       preview="If this wasn't you, revoke it now."
-      footer="Sent every time a new device signs in."
     >
-      <Title>A new device signed in</Title>
-      <Para>If this was you, you're all set. If not, revoke it now.</Para>
-      <Details
-        rows={[
-          { label: "Device", value: p.deviceName, mono: true },
-          { label: "Approved", value: p.when },
-          {
-            label: "It can",
-            value: p.unlocked ? "Read and change your env files" : "See file names only",
-          },
-        ]}
-      />
+      <Title>New sign-in to Klef</Title>
+      <Para>
+        <Strong>{p.deviceName}</Strong> signed in on {p.when}. It can {p.unlocked ? "read and change your env files" : "only see file names"}.
+      </Para>
       <Action href={p.settingsUrl}>Review devices</Action>
-      {p.unlocked && <Note>If it wasn't you, change your important API keys and passwords too.</Note>}
+      <Note>
+        Not you? Revoke it now{p.unlocked && ", then change your important API keys and passwords"}.
+      </Note>
     </EmailLayout>
   );
 }

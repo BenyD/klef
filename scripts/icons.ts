@@ -1,13 +1,13 @@
 /* Renders the tab icons and the home-screen icon in public/ from the mark
    geometry in src/web/lib/strand.ts: favicon.svg (and its light and dark
    twins, which App.tsx swaps between), plus apple-touch-icon.png at 180 px
-   through resvg. Deterministic; rerun with `pnpm icons`. The OG image reads
+   through resvg, and the mark the emails open with. Deterministic; rerun with `pnpm icons`. The OG image reads
    the same geometry (`pnpm og`). */
 
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { STRAND_SMALL, markTileSvg } from "../src/web/lib/strand.ts";
+import { STRAND_SMALL, markSvg, markTileSvg } from "../src/web/lib/strand.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const pub = (file: string) => path.join(root, "public", file);
@@ -32,3 +32,12 @@ const png = new Resvg(markTileSvg({ size: SIZE, rx: 0 }), {
 }).render();
 await writeFile(pub("apple-touch-icon.png"), png.asPng());
 console.log(`wrote public/apple-touch-icon.png (${SIZE}x${SIZE})`);
+
+// The mark at the top of every email, drawn at 48 px and rendered at three
+// times that. Mail loads the copy in public/email; the React Email preview
+// server only serves src/emails/static, so it gets the same file.
+const MARK = 144;
+const mark = new Resvg(markSvg({ size: MARK }), { fitTo: { mode: "width", value: MARK } }).render().asPng();
+await writeFile(pub("email/mark.png"), mark);
+await writeFile(path.join(root, "src/emails/static/mark.png"), mark);
+console.log(`wrote public/email/mark.png (${MARK}x${MARK})`);
