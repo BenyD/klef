@@ -29,12 +29,24 @@ describe("email templates", () => {
       expect(html).toMatch(/^<!DOCTYPE html/);
       // Images come from klef.sh, never from the preview server.
       expect(html).toContain("https://klef.sh/email/logo.png");
-      expect(html).toContain("https://klef.sh/email/wordmark.png");
+      // Readable on a dark inbox: the classes carry the dark palette.
+      expect(html).toContain("prefers-color-scheme: dark");
+      // One primary per email, as in the app.
+      expect(html.match(/background-color:#F88A3D/gi)).toHaveLength(1);
       expect(text).toMatch(/© \d{4} Klef\. All rights reserved\./);
       // No em dashes in anything a person reads.
       expect(text).not.toContain("—");
     });
   }
+
+  it("says when a leaver's keys still need rotating, and when there is nothing to do", async () => {
+    const say = async (p: object) => toPlainText(await render(<MemberLeft {...MemberLeft.PreviewProps} {...p} />));
+    expect(await say({ rotated: false })).toContain("not rotated yet");
+    expect(await say({ rotated: true })).not.toContain("not rotated yet");
+    const none = await say({ hadKeys: false, couldRead: "Nothing", rotated: false });
+    expect(none).toContain("nothing to change");
+    expect(none).not.toContain("not rotated yet");
+  });
 
   it("puts the invite link in the invite, as a button and as text", async () => {
     const html = await render(<TeamInvite {...TeamInvite.PreviewProps} />);

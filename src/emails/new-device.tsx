@@ -1,4 +1,4 @@
-import { Action, EmailLayout, type EmailBase, Fact, Para, Title } from "./layout.tsx";
+import { Action, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
 
 export interface NewDeviceProps extends EmailBase {
   /** What the token is called, e.g. "macOS on work-laptop". */
@@ -17,17 +17,28 @@ export default function NewDevice(p: NewDeviceProps) {
   return (
     <EmailLayout
       origin={p.origin}
+      context="Security"
       preview={`${p.deviceName} can now ${p.unlocked ? "pull and push" : "reach"} your vault.`}
       footer="You get this for every new sign-in, because it can reach your secrets."
     >
       <Title>A new device signed in</Title>
-      <Para>
-        The Klef CLI on this device was approved from your browser.
-        {p.unlocked ? " It was also unlocked, so it can pull and push without your passphrase." : ""}
-      </Para>
-      <Fact label="Device" value={p.deviceName} detail={p.when} />
-      <Para>If this was you, there is nothing to do. If not, revoke it now and change your passphrase.</Para>
+      <Para>The Klef CLI on this device was approved from your browser.</Para>
+      <Details
+        rows={[
+          { label: "Device", value: p.deviceName, mono: true },
+          { label: "Approved", value: p.when },
+          {
+            label: "It can",
+            value: p.unlocked ? "Pull and push" : "See names only",
+            note: p.unlocked ? "Unlocked, so it reads values without asking you again" : "Reading a value still needs you to unlock it there",
+          },
+        ]}
+      />
       <Action href={p.settingsUrl}>Review devices</Action>
+      <Note>
+        If this was you, there is nothing to do. If not, revoke it now
+        {p.unlocked ? ", then change your important values at their providers." : "."}
+      </Note>
     </EmailLayout>
   );
 }

@@ -113,13 +113,14 @@ export async function leftMails(
     ? "Every project and environment, as an admin"
     : envs.length
       ? `${envs.join(", ")}`
-      : "Nothing yet. They had no keys";
+      : "Nothing";
   const props = {
     origin: appOrigin(env),
     memberName: member.name || member.email,
     teamName: team.name,
     how: p.how,
     couldRead,
+    hadKeys: p.wasAdmin || envs.length > 0,
     // An admin removing someone rotates their keys from the same screen; a
     // member leaving on their own waits for the next admin to open the team.
     rotated: p.how === "removed",
