@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { Check, Laptop, Terminal, X } from "lucide-react";
+import { Check, ChevronDown, Laptop, Terminal, X } from "lucide-react";
 import { apiFetch } from "../api-fetch.ts";
 import { fetchVault } from "../vault-api.ts";
 import { vaultHasPassphrase } from "../lib/unlock-methods.ts";
@@ -13,6 +13,12 @@ import { CanvasField } from "./PixelField.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 import { Button } from "./ui/button.tsx";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu.tsx";
 import { Input } from "./ui/input.tsx";
 import { Label } from "./ui/label.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
@@ -30,7 +36,7 @@ import { cn } from "../lib/utils.ts";
  * terminal sends you to. Reached with ?code= prefilled by the CLI, or typed
  * by hand.
  *
- * Approving also unlocks the CLI, unless "Ask for my passphrase every time" is
+ * Approving also unlocks the CLI, unless "Approve on a shared computer" is
  * chosen. That hands the CLI the vault key, end to end: the page recovers it
  * from a passkey or the passphrase (the tab's own key cannot be exported, by
  * design), seals it to the public key the CLI sent, and the server only
@@ -314,31 +320,24 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
                     </Button>
                   </div>
                   {offer.available && (
-                    // The two other ways, quiet under the buttons. "Approve and
-                    // unlock" already says what the main one does; the second
-                    // link says what skipping the unlock means for the user,
-                    // in their words rather than "unlock".
-                    <div className="text-muted-foreground -mt-1 flex flex-col items-center gap-1.5 text-xs">
-                      {method === "passphrase" ? (
-                        offer.method === "passkey" ? (
-                          <MethodSwitch onClick={() => setMethod("passkey")}>Use your passkey instead</MethodSwitch>
-                        ) : null
-                      ) : offer.passphrase ? (
-                        <MethodSwitch onClick={() => setMethod("passphrase")}>Use your passphrase instead</MethodSwitch>
-                      ) : null}
-                      <button
-                        type="button"
-                        disabled={busy !== null}
-                        onClick={() => void decide(false, false)}
-                        aria-describedby="cli-shared-hint"
-                        className="focus-ring rounded-sm underline underline-offset-2 transition-interactive hover:text-foreground disabled:opacity-50"
-                      >
-                        {offer.passphrase
-                          ? "Shared computer? Ask for my passphrase every time"
-                          : "Shared computer? Sign in without keeping the key"}
-                      </button>
-                      <span id="cli-shared-hint">The terminal keeps no key.</span>
-                    </div>
+                    <OtherWays
+                      disabled={busy !== null}
+                      // Only what this account can switch to, and is not on.
+                      switchTo={
+                        method === "passkey"
+                          ? offer.passphrase
+                            ? "passphrase"
+                            : null
+                          : offer.method === "passkey"
+                            ? "passkey"
+                            : null
+                      }
+                      onSwitch={setMethod}
+                      keepNoKeyHint={
+                        offer.passphrase ? "Asks for your passphrase every time" : "Signs in, but stays locked"
+                      }
+                      onKeepNoKey={() => void decide(false, false)}
+                    />
                   )}
                 </>
               )}
@@ -354,15 +353,42 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
   );
 }
 
-function MethodSwitch({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+/**
+ * Everything but the main way, behind one quiet trigger: the page asks for one
+ * decision, and few people need these.
+ */
+function OtherWays({
+  disabled,
+  switchTo,
+  onSwitch,
+  keepNoKeyHint,
+  onKeepNoKey,
+}: {
+  disabled: boolean;
+  switchTo: "passkey" | "passphrase" | null;
+  onSwitch: (method: "passkey" | "passphrase") => void;
+  keepNoKeyHint: string;
+  onKeepNoKey: () => void;
+}) {
   return (
-    <button
-      type="button"
-      className="text-muted-foreground hover:text-foreground focus-ring rounded-sm text-xs underline underline-offset-2 transition-interactive"
-      onClick={onClick}
-    >
-      {children}
-    </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={disabled}
+        render={<Button variant="ghost" size="sm" className="text-muted-foreground -my-2 self-center" />}
+      >
+        Other options
+        <ChevronDown aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="center" className="w-auto">
+        {switchTo && (
+          <DropdownMenuItem onClick={() => onSwitch(switchTo)}>Use your {switchTo}</DropdownMenuItem>
+        )}
+        <DropdownMenuItem className="flex-col items-start gap-0" onClick={onKeepNoKey}>
+          Approve on a shared computer
+          <span className="text-muted-foreground text-xs">{keepNoKeyHint}</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
