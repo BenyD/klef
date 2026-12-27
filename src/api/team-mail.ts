@@ -110,7 +110,7 @@ export async function leftMails(
   if (!team || !member) return [];
   const envs = [...new Set(p.held.map((h) => h.environment || "files without an environment"))].sort();
   const couldRead = p.wasAdmin
-    ? "Every project and environment, as an admin"
+    ? "Everything, as an admin"
     : envs.length
       ? `${envs.join(", ")}`
       : "Nothing";

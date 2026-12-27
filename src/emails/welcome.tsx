@@ -11,27 +11,24 @@ export default function Welcome({ name, origin = "https://klef.sh" }: WelcomePro
   return (
     <EmailLayout
       origin={origin}
-      context="Your account"
-      preview="Your vault is ready. Three steps to your first synced .env."
-      footer="You get this once, because you created a Klef account."
+      preview="Your vault is ready. Set it up in three steps."
+      footer="Sent once, when you create your account."
     >
       <Title>Welcome to Klef, {name}</Title>
       <Para>
-        Your env files are encrypted in your browser before they leave it. This is all Klef ever sees, and all your
-        coding agent sees.
+        Your env files are encrypted in your browser. This is all Klef and your coding agent ever see.
       </Para>
       <MaskedFile name=".env.local" keys={["DATABASE_URL", "STRIPE_SECRET_KEY", "OPENAI_API_KEY"]} />
       <Steps
         steps={[
           { text: "Create a project and paste in an env file." },
-          { text: "In your repo, link the project and set up your coding agent.", command: "npx @klefsh/cli setup" },
-          { text: "Run your app with the values in place.", command: "npx @klefsh/cli run -- npm run dev" },
+          { text: "Link your repo and set up your coding agent.", command: "npx @klefsh/cli setup" },
+          { text: "Run your app with its variables.", command: "npx @klefsh/cli run -- npm run dev" },
         ]}
       />
       <Action href={`${origin}/app`}>Open your vault</Action>
       <Note>
-        Keep your recovery key somewhere safe. Nobody can reset a vault, us included. Stuck? Reply to this email and a
-        person answers.
+        Save your recovery key somewhere safe. We can't reset your vault for you. Any questions, just reply.
       </Note>
     </EmailLayout>
   );

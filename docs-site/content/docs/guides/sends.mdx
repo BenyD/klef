@@ -9,9 +9,9 @@ Sometimes a value has to reach someone who does not use Klef: a contractor's API
 
 In the web app, open your account menu and choose **Send a secret**, or use the send button on any row of a file's table to send that value. Paste or keep the value, and choose:
 
-- **Expires**: in 15 minutes, 1 hour, 1 day (the default), 3 days, 7 days or 30 days. The line under **Create link** shows the exact time it stops working.
+- **Expires**: in 15 minutes, 1 hour, 1 day (the default), 3 days, 7 days or 30 days. Once the link is made, Klef shows the exact time it stops working.
 - **Opens**: once (the default), or up to 5 times.
-- **Add a passphrase** (optional): the recipient must also enter it. Tell it to them another way, so a link that leaks is not enough.
+- **Add passphrase**: the recipient must also enter it. Tell it to them another way, so a link that leaks is not enough.
 
 Klef shows the link once, with what it allows and when it expires. Copy it and send it.
 
@@ -28,7 +28,7 @@ Anyone who can read a file can send it, including read-only members of a team. I
 
 ## Open
 
-The recipient opens the link in any browser. Before they choose **Reveal**, the page shows how many opens are left, when the link expires and whether it needs a passphrase, or says at once that it was already used or expired. Checking that spends nothing, and only **Reveal** fetches the value, so a chat app that previews the link does not use up its one view. The value is decrypted in their browser and shown with a copy button; it is not stored anywhere. After the last view, or once it expires, the link stops working for everyone.
+The recipient opens the link in any browser. Before they choose **Reveal**, the page shows how many opens are left and when the link expires, and asks for the passphrase if it has one, or says at once that it was already used or expired. Checking that spends nothing, and only **Reveal** fetches the value, so a chat app that previews the link does not use up its one view. The value is decrypted in their browser and shown with a copy button; it is not stored anywhere. After the last view, or once it expires, the link stops working for everyone.
 
 ## What the server sees
 
@@ -36,6 +36,6 @@ The value is encrypted in your browser under a key that is only in the link, aft
 
 ## Manage
 
-The **Sent** tab in the same dialog lists your sends as Waiting, Opened, Expired or Revoked, newest first, and **Revoke** stops a waiting link at once. Links that stopped working stay listed for 7 days; **Show more** loads older ones. You can have 50 waiting at a time.
+**Sent links** in the same dialog lists your sends as Waiting, Opened, Expired or Revoked, newest first, and **Revoke** stops a waiting link at once. Links that stopped working stay listed for 7 days; **Show more** loads older ones. You can have 50 waiting at a time.
 
 Sends are made in the browser only: the CLI cannot create one, so a coding agent cannot mint a link to a value it could then open.

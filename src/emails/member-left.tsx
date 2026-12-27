@@ -1,4 +1,4 @@
-import { Action, Callout, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
+import { Action, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
 
 export interface MemberLeftProps extends EmailBase {
   memberName: string;
@@ -26,35 +26,35 @@ export default function MemberLeft(p: MemberLeftProps) {
   return (
     <EmailLayout
       origin={p.origin}
-      context={p.teamName}
       preview={
         p.hadKeys
-          ? `They could read ${p.couldRead}. Change the important values at their providers.`
-          : "They never had keys, so there is nothing to change."
+          ? "Change the important API keys and passwords they could read."
+          : "They never had access to any files, so there's nothing to do."
       }
-      footer={`You get this because you are an admin of ${p.teamName}.`}
+      footer={`Sent to admins of ${p.teamName}.`}
     >
       <Title>
         {p.memberName} {p.how === "removed" ? "was removed from" : "left"} {p.teamName}
       </Title>
       {!p.hadKeys ? (
-        <Para>They never had keys here, so they could not read any value and there is nothing to change.</Para>
+        <Para>They never had access to any files, so there's nothing to do.</Para>
       ) : p.rotated ? (
-        <Para>Their keys are rotated, so they can't read anything saved from now on.</Para>
+        <Para>They can't read anything you save from now on.</Para>
       ) : (
-        <>
-          <Para>They can't open this workspace any more. One step is left for you.</Para>
-          <Callout title="Their keys are not rotated yet">
-            Rotation needs an admin's browser, and runs when you open the workspace.
-          </Callout>
-        </>
+        <Para>They can't open this workspace any more. Open it once and Klef rotates the keys they had.</Para>
       )}
-      {p.hadKeys && <Details rows={[{ label: "Could read", value: p.couldRead, note: "Names only. Klef never sees values." }]} />}
-      <Action href={p.teamUrl}>{p.hadKeys && !p.rotated ? "Open and rotate" : `Open ${p.teamName}`}</Action>
+      {p.hadKeys && (
+        <Details
+          rows={[
+            { label: "Could read", value: p.couldRead },
+            { label: "Keys", value: p.rotated ? "Rotated" : "Not rotated yet" },
+          ]}
+        />
+      )}
+      <Action href={p.teamUrl}>{p.hadKeys && !p.rotated ? "Rotate keys" : `Open ${p.teamName}`}</Action>
       {p.hadKeys && (
         <Note>
-          Rotation can't take back what they already saw. Change the important values, like API keys and database
-          passwords, at their providers.
+          They may have kept copies, so change any important API keys and passwords they could read.
         </Note>
       )}
     </EmailLayout>

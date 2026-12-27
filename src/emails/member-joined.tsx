@@ -9,7 +9,7 @@ export interface MemberJoinedProps extends EmailBase {
 }
 
 export const memberJoinedSubject = (p: Pick<MemberJoinedProps, "memberName" | "teamName">) =>
-  `${p.memberName} joined ${p.teamName}. Give them access`;
+  `${p.memberName} joined ${p.teamName} and needs access`;
 
 /**
  * Sent to a team's owner and admins when someone accepts an invite. Keys can
@@ -20,20 +20,19 @@ export default function MemberJoined(p: MemberJoinedProps) {
   return (
     <EmailLayout
       origin={p.origin}
-      context={p.teamName}
-      preview={`${p.memberName} can't open anything until you give them access. It takes one click.`}
-      footer={`You get this because you are an admin of ${p.teamName}.`}
+      preview="They can't open any files until you give them access."
+      footer={`Sent to admins of ${p.teamName}.`}
     >
-      <Title>{p.memberName} is waiting for access</Title>
-      <Para>They joined {p.teamName}, but can't open any values until you give them access. It takes one click.</Para>
+      <Title>{p.memberName} needs access</Title>
+      <Para>They joined {p.teamName}, but can't open any files until you give them access.</Para>
       <Details
         rows={[
           { label: "Member", value: p.memberName, note: p.memberEmail },
-          { label: "Access", value: p.access },
+          { label: "Invited as", value: p.access },
         ]}
       />
       <Action href={p.teamUrl}>Give access</Action>
-      <Note>Only an admin's browser can hand out keys. Klef never holds them, so it can't do this for you.</Note>
+      <Note>You'll check a short code with them first, so you know it's really them.</Note>
     </EmailLayout>
   );
 }

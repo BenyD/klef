@@ -41,11 +41,11 @@ describe("email templates", () => {
 
   it("says when a leaver's keys still need rotating, and when there is nothing to do", async () => {
     const say = async (p: object) => toPlainText(await render(<MemberLeft {...MemberLeft.PreviewProps} {...p} />));
-    expect(await say({ rotated: false })).toContain("not rotated yet");
-    expect(await say({ rotated: true })).not.toContain("not rotated yet");
+    expect(await say({ rotated: false })).toContain("rotated yet");
+    expect(await say({ rotated: true })).not.toContain("rotated yet");
     const none = await say({ hadKeys: false, couldRead: "Nothing", rotated: false });
-    expect(none).toContain("nothing to change");
-    expect(none).not.toContain("not rotated yet");
+    expect(none).toContain("nothing to do");
+    expect(none).not.toContain("rotated yet");
   });
 
   it("puts the invite link in the invite, as a button and as text", async () => {

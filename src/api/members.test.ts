@@ -576,19 +576,19 @@ describe("team emails", () => {
 
     expect((await bob.app.request(`/invites/${token}/accept`, { method: "POST" }, env)).status).toBe(200);
     const [joined] = to("mail-owner@test.dev");
-    expect(joined!.subject).toBe("mail-bob joined mail team. Give them access");
-    expect(joined!.text).toContain("can't open any values until you give them access");
+    expect(joined!.subject).toBe("mail-bob joined mail team and needs access");
+    expect(joined!.text).toContain("can't open any files until you give them access");
 
     const envKeys = { development: files.development!.key, production: files.production!.key };
     await fillPending(owner, teamId, workspace, envKeys, projectId);
-    const access = to("mail-bob@test.dev").filter((m) => m.subject === "You have access to mail team");
+    const access = to("mail-bob@test.dev").filter((m) => m.subject === "You now have access to mail team");
     expect(access).toHaveLength(1);
     expect(access[0]!.text).toContain("development");
     expect(access[0]!.text).not.toContain("production");
 
     // Handing out keys again later is not news.
     await fillPending(owner, teamId, workspace, envKeys, projectId);
-    expect(to("mail-bob@test.dev").filter((m) => m.subject === "You have access to mail team")).toHaveLength(1);
+    expect(to("mail-bob@test.dev").filter((m) => m.subject === "You now have access to mail team")).toHaveLength(1);
   });
 
   it("tells the owner when a member leaves, naming only what they could read", async () => {
