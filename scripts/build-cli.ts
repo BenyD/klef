@@ -17,7 +17,7 @@ const OUT = path.resolve(import.meta.dirname, "../dist/cli");
 /**
  * The keychain binding's range comes from the repo's own package.json, so the
  * published CLI declares the same major the tests ran against. Hardcoding it
- * here let the two drift: Dependabot bumps package.json, not this script.
+ * here let the two drift: an update bumps package.json, not this script.
  */
 const rootPkg = JSON.parse(
   await readFile(path.resolve(import.meta.dirname, "../package.json"), "utf8"),
