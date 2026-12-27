@@ -11,7 +11,7 @@ import { pull } from "./commands/pull.ts";
 import { push } from "./commands/push.ts";
 import { restore } from "./commands/restore.ts";
 import { sync } from "./commands/sync.ts";
-import type { CliError } from "./ui.ts";
+import { resetUi, setUiMode, type CliError } from "./ui.ts";
 
 // sync, diff, restore and link's defaults end to end against an in-memory API:
 // real crypto, real files, fake network. Same shape as sync-all.test.ts, with
@@ -35,6 +35,8 @@ let cwd: string;
 let env: NodeJS.ProcessEnv;
 let files: Map<string, FakeFile>;
 let output: string[];
+/** What the fake server answers a new file with, when it refuses one. */
+let refuseCreate: Response | null;
 /** Runs just before the fake server stores a version: another person's save landing first. */
 let beforeSave: (() => Promise<void>) | null;
 
@@ -77,6 +79,7 @@ async function fakeFetch(input: string | URL | Request, init?: RequestInit): Pro
       environment: string | null;
     };
     expect(projectId).toBe("p");
+    if (refuseCreate) return refuseCreate;
     files.set(name, { environment, versions: [] });
     return json({ id: name, name }, 201);
   }
@@ -157,6 +160,7 @@ beforeEach(async () => {
   files = new Map();
   output = [];
   beforeSave = null;
+  refuseCreate = null;
   vi.stubGlobal("fetch", fakeFetch);
   const capture = (...parts: unknown[]) => void output.push(parts.join(" "));
   vi.spyOn(console, "log").mockImplementation(capture);
@@ -164,6 +168,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  resetUi();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   await rm(root, { recursive: true, force: true });
@@ -415,6 +420,104 @@ describe("push over someone else's save", () => {
 
     await expect(sync(parseArgs(["sync"]), env, cwd, prompt, yes)).rejects.toMatchObject({ code: "conflict" });
     expect(await stored(".env.local")).toBe(`${LOCAL}THEIRS=1\n`);
+  });
+});
+
+describe("push of a file the vault does not have", () => {
+  beforeEach(async () => {
+    await writeConfig();
+    await save(".env.local", LOCAL);
+    await writeFile(path.join(cwd, ".env.local"), `${LOCAL}NEW=1\n`);
+    await writeFile(path.join(cwd, ".env.production"), PROD);
+  });
+
+  it("creates a listed one, labelled by its name, after the one confirmation", async () => {
+    const questions: string[] = [];
+    const ask = async (q: string) => {
+      questions.push(q);
+      // Nothing is created before the yes.
+      expect(files.has(".env.production")).toBe(false);
+      return true;
+    };
+    expect(await push(parseArgs(["push", "--all"]), env, cwd, prompt, ask)).toBe(0);
+
+    expect(questions).toEqual(["Push 2 files?"]);
+    expect(output).toContain("Push .env.production to Personal / lensdrop as a new file: 1 variable (+2 lines)");
+    expect(files.get(".env.production")?.environment).toBe("production");
+    expect(await stored(".env.production")).toBe(PROD);
+    expect(await stored(".env.local")).toBe(`${LOCAL}NEW=1\n`);
+
+    // Recorded as synced, so sync has nothing left to do.
+    expect(await sync(parseArgs(["sync"]), env, cwd, prompt, no)).toBe(0);
+    expect(output).toContain("✓ Everything is in sync");
+  });
+
+  it("creates nothing when declined, or when nobody can answer", async () => {
+    expect(await push(parseArgs(["push", "--all"]), env, cwd, prompt, no)).toBe(1);
+    expect(files.has(".env.production")).toBe(false);
+
+    setUiMode({ json: true });
+    await expect(push(parseArgs(["push", "--all"]), env, cwd, prompt, yes)).rejects.toMatchObject({
+      code: "confirmation_required",
+      data: { files: [{ file: ".env.local", new: false }, { file: ".env.production", new: true }] },
+    });
+    expect(files.has(".env.production")).toBe(false);
+    expect(files.get(".env.local")!.versions).toHaveLength(1);
+  });
+
+  it("refuses a name that neither .klef.json nor the vault has, and says how to add it", async () => {
+    await writeFile(path.join(cwd, ".env.staging"), PROD);
+    await expect(push(parseArgs(["push", "--file", ".env.staging", "--yes"]), env, cwd, prompt, yes)).rejects.toMatchObject({
+      code: "not_found",
+      next: [{ command: "klef link --add .env.staging --as .env.staging" }, { command: "klef list" }],
+    });
+    expect(files.has(".env.staging")).toBe(false);
+  });
+
+  it("stops before pushing anything when a listed file is closed to you", async () => {
+    await save(".env.production", PROD);
+    files.get(".env.production")!.access = "none";
+    await expect(push(parseArgs(["push", "--all", "--yes"]), env, cwd, prompt, yes)).rejects.toMatchObject({ code: "no_access" });
+    expect(files.get(".env.local")!.versions).toHaveLength(1);
+  });
+
+  it("reports no_access, from push and sync alike, when the server refuses the new file", async () => {
+    const refusal = () => json({ ok: false, error: "You cannot add files in this environment", code: "no_access" }, 403);
+    refuseCreate = refusal();
+    await expect(push(parseArgs(["push", "--file", ".env.production", "--yes"]), env, cwd, prompt, yes)).rejects.toMatchObject({ code: "no_access" });
+    await writeFile(path.join(cwd, ".env.local"), LOCAL);
+    refuseCreate = refusal();
+    await expect(sync(parseArgs(["sync", "--yes"]), env, cwd, prompt, yes)).rejects.toMatchObject({ code: "no_access" });
+  });
+});
+
+describe("push --json", () => {
+  const KEYS = { onlyLocal: ["NEW"], onlyVault: ["PORT"], changed: ["API_KEY"] };
+  beforeEach(async () => {
+    await writeConfig();
+    await save(".env.local", LOCAL);
+    await save(".env.production", PROD);
+    await writeFile(path.join(cwd, ".env.local"), `# App\nAPI_KEY=${SECRET}_mine\nNEW=1\n`);
+    await writeFile(path.join(cwd, ".env.production"), PROD);
+    setUiMode({ json: true });
+  });
+
+  it("names the keys that differ in the confirmation, beside the line counts", async () => {
+    const err = await push(parseArgs(["push", "--all"]), env, cwd, prompt, yes).catch((e: CliError) => e);
+    expect(err).toMatchObject({
+      code: "confirmation_required",
+      data: { files: [{ file: ".env.local", path: ".env.local", new: false, variables: 2, added: 2, removed: 2, keys: KEYS }] },
+    });
+    expect(JSON.stringify((err as CliError).data)).not.toContain(SECRET);
+  });
+
+  it("names them in the result too, and none for an unchanged file", async () => {
+    expect(await push(parseArgs(["push", "--all", "--yes"]), env, cwd, prompt, yes)).toBe(0);
+    const result = JSON.parse(output.find((line) => line.startsWith("{"))!) as { data: { files: { file: string; keys: unknown }[] } };
+    const byName = Object.fromEntries(result.data.files.map((f) => [f.file, f]));
+    expect(byName[".env.local"]).toMatchObject({ action: "pushed", added: 2, removed: 2 });
+    expect(byName[".env.local"]!.keys).toEqual(KEYS);
+    expect(byName[".env.production"]).toMatchObject({ action: "unchanged", keys: { onlyLocal: [], onlyVault: [], changed: [] } });
   });
 });
 

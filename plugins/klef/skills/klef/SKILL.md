@@ -146,7 +146,7 @@ before running anything.
     npx @klefsh/cli run -- npm run dev    # run with the variables, output redacted
     npx @klefsh/cli ask NAME --json       # the user enters a missing value in the browser
     npx @klefsh/cli sync --dry-run --json # what a sync would do, writing nothing
-    npx @klefsh/cli push --all --json     # without --yes: stops with each file's counts
+    npx @klefsh/cli push --all --json     # without --yes: stops with the keys that differ
     npx @klefsh/cli sync --yes            # pull or push each file, whichever side changed
     npx @klefsh/cli diff --all --json     # which keys differ (names, never values)
     npx @klefsh/cli pull --all            # write every file in .klef.json to disk
@@ -188,8 +188,11 @@ agent: where it would need a person, it stops with one of these codes.
   says. Exit codes are shared (`confirmation_required` and `choice_required`
   are both 2), so always act on `error.code`.
 - **Before pushing**, say which files will change and get a yes in the chat,
-  then use `--yes`. Push reports only how many lines changed, and every
-  earlier version is kept, so a bad push can be restored in the web app.
+  then use `--yes`. Without it, push stops and lists each file in `data`:
+  `keys` names the variables that differ (never values), `added` and
+  `removed` count lines, and `new` marks a file the vault does not have
+  yet. Every earlier version is kept, so a bad push can be restored in the
+  web app.
 - **Before pulling** over a file the user may have edited, ask first: pull
   overwrites the local copy and that cannot be undone. `sync` is the safe
   choice: it never pulls over a local edit.

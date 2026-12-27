@@ -50,12 +50,30 @@ On failure:
 
 No value is ever in the output, in any field.
 
+### Lines and variables
+
+In `push` data, `added` and `removed` count lines, as a text diff does, while `variables` counts variables. To say which variables a push changes, read `keys`:
+
+```json
+{
+  "file": ".env.local",
+  "path": ".env.local",
+  "new": false,
+  "variables": 14,
+  "added": 2,
+  "removed": 1,
+  "keys": { "onlyLocal": ["STRIPE_KEY"], "onlyVault": [], "changed": ["DATABASE_URL"] }
+}
+```
+
+`onlyLocal` is what the push adds, `onlyVault` what it drops, and `changed` what gets a new value. `diff` and a `sync` conflict use the same three names.
+
 ## Error codes
 
 | Code | Means | Exit |
 | --- | --- | --- |
 | `usage` | Unknown command or flag, or a bad value | 2 |
-| `confirmation_required` | A yes was needed and nobody could give one. `data` holds what a yes would change (files and actions, names only). Ask the user, then run `next` (the same command with `--yes`) | 2 |
+| `confirmation_required` | A yes was needed and nobody could give one. `data` holds what a yes would change (files, key names and actions, never a value). Nothing has been written or created yet. Ask the user, then run `next` (the same command with `--yes`) | 2 |
 | `choice_required` | A choice was needed, such as which project to link. `data.choices` lists the options. Ask the user, then run `next` with their pick | 2 |
 | `unsafe_path` | A path outside this directory | 2 |
 | `not_signed_in` | No token on this machine | 3 |

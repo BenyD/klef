@@ -50,6 +50,12 @@ export function keyDiff(local: string, vault: string): KeyDiff {
   };
 }
 
+/** Only the names that differ, as `push --json` reports them. */
+export function changedKeys(local: string, vault: string): Pick<KeyDiff, "onlyLocal" | "onlyVault" | "changed"> {
+  const { onlyLocal, onlyVault, changed } = keyDiff(local, vault);
+  return { onlyLocal, onlyVault, changed };
+}
+
 export function isEmptyDiff(diff: KeyDiff): boolean {
   return !diff.onlyLocal.length && !diff.onlyVault.length && !diff.changed.length;
 }

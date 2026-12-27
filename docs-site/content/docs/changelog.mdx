@@ -36,6 +36,15 @@ Klef's web app deploys continuously from `main`; the CLI is versioned on npm as 
 - **Send a secret once.** A link that opens one value, once, in any browser and with no account, encrypted in your browser under a key that lives only in the link. Pick an expiry, how many opens, and an optional passphrase; revoke it any time. From the account menu, or the send button on a row of a file. See [Sending a secret once](/docs/guides/sends/).
 - **The CLI and the encryption core are now MIT.** [github.com/BenyD/klef](https://github.com/BenyD/klef) held only the CLI and the core it encrypts with, under MIT, while the server and web app were not published. Everything published before, up to the `monorepo-final` tag and every CLI release before the first MIT one, stays AGPL-3.0. Since December 6, 2026 everything is AGPL-3.0-or-later (see above).
 
+## CLI 0.16.0
+
+Published to npm as `@klefsh/cli@0.16.0`:
+
+- **`klef push` creates new files.** A file `.klef.json` lists that the vault does not have yet is created, as `klef sync` does, after the same question. Before, one new file stopped `push --all` from pushing anything. A `--file` name in neither place is still refused, and the error now says how to add it.
+- **`klef setup` writes nothing before the yes.** `.klef.json` and the project `--create` makes now wait for the same question as the agent files, and a no leaves everything as it was. For an agent, `confirmation_required` lists all of them in `data`.
+- **`klef push --json` names the keys.** Each file has `keys` (`onlyLocal`, `onlyVault`, `changed`), names only, in the result and in the confirmation, and `new` for a file the vault did not have. `added` and `removed` are unchanged: they count lines, not variables.
+- **A refused new file says why.** When a team does not let you add a file in an environment, `push` and `sync` stop with `no_access` (exit 3) instead of a general server error.
+
 ## CLI 0.15.0
 
 Published to npm as `@klefsh/cli@0.15.0`:

@@ -60,7 +60,8 @@ export const COMMANDS: CommandSpec[] = [
       "Runs every step a repo needs and skips the ones already done, so it is safe to rerun. " +
       "Naming targets only writes the agent instructions: a Claude Code skill (claude), a Cursor " +
       "rule (cursor), a block in CLAUDE.md (claude-md) or AGENTS.md (agents). Without a terminal " +
-      "it stops at each choice and prints the command to rerun once the user has answered.",
+      "it stops at each choice and prints the command to rerun once the user has answered. " +
+      "Nothing is written, and no project created, before the yes.",
     flags: [
       { name: "workspace", value: "name", description: "Link to a project in this workspace" },
       { name: "project", value: "name", description: "Link to this project, without the menu" },
@@ -228,14 +229,17 @@ export const COMMANDS: CommandSpec[] = [
     group: "Everyday",
     summary: "Save local env files to the vault as new versions",
     description:
-      "Shows what will change in line counts and asks once. Every earlier version is kept, so a " +
-      "push can be undone in the web app.",
+      "Shows what will change in line counts and asks once. A file .klef.json lists that the vault " +
+      "does not have yet is created. Every earlier version is kept, so a push can be undone in the " +
+      "web app.",
     flags: [FILE, PATH, ALL],
     examples: [
       ["klef push", "The linked file"],
       ["klef push --all --yes", "Every listed file, no question (after asking the user)"],
     ],
-    json: "{ files: [ { file, path, action, variables, added, removed, version } ] }  action: pushed | unchanged",
+    json:
+      "{ files: [ { file, path, action, new, variables, added, removed, keys: { onlyLocal, onlyVault, changed }, version } ] }  " +
+      "action: pushed | unchanged; new: created by this push; added and removed count lines, keys names the variables",
   },
   {
     name: "diff",

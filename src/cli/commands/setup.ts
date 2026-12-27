@@ -142,27 +142,35 @@ export async function setup(
   report.signedIn = true;
   report.email = account.email;
 
-  // 2. Linked.
-  let config = await readProjectConfig(cwd);
-  if (config) {
-    step(2, `Linked to ${config.workspace} / ${config.project}`);
+  // 2. Linked, or what linking would write. Nothing is written or created
+  // until the one yes that covers it and the agent files.
+  const existing = await readProjectConfig(cwd);
+  let link: PlannedLink | null = null;
+  if (existing) {
+    step(2, `Linked to ${existing.workspace} / ${existing.project}`);
   } else {
-    const choice = hasFlag(args, "create")
-      ? await createProject(args, account.tree, deps, path.basename(cwd), report)
-      : await chooseProject(args, projectChoices(account.tree), deps, path.basename(cwd));
+    const { choice, create } = hasFlag(args, "create")
+      ? await planProject(args, account.tree, deps, path.basename(cwd))
+      : { choice: await chooseProject(args, projectChoices(account.tree), deps, path.basename(cwd)), create: null };
     // Names only: an empty project links the env files found here, which
     // `sync` then creates in the vault. None of them is opened.
     const localNames = choice.files.length ? [] : await findEnvFiles(cwd, 0);
-    config = { ...configForChoice(choice, localNames), minVersion: CLI_VERSION };
-    await writeProjectConfig(cwd, config);
-    step(2, `Linked to ${config.workspace} / ${config.project} (${allFiles(config).length} files)`);
-    say(style.dim(`     Wrote ${CONFIG_FILENAME}: names only, safe to commit.`));
+    link = { config: { ...configForChoice(choice, localNames), minVersion: CLI_VERSION }, create };
+    const count = allFiles(link.config).length;
+    step(2, `Link to ${link.config.workspace} / ${link.config.project} (${count} ${count === 1 ? "file" : "files"})`);
+    if (create) say(`     ${VERB.create.padEnd(8)} project ${create.name} in ${create.workspace.name}`);
+    say(`     ${VERB.create.padEnd(8)} ./${CONFIG_FILENAME} ${style.dim("(names only, safe to commit)")}`);
   }
-  report.linked = { workspace: config.workspace, project: config.project, files: allFiles(config) };
 
   // 3. Agents taught.
   step(3, "Instructions for Claude Code and Cursor");
-  const agentCode = await installAgentFiles(args, cwd, deps, report);
+  const agents = await planAgentFiles(args, cwd, deps);
+  report.agentFiles = agents.files;
+  const agreed = await confirmWrites(args, deps, agents, link);
+  if (!agreed && link) return 1;
+  const config = link ? await applyLink(link, cwd, deps, report) : existing!;
+  report.linked = { workspace: config.workspace, project: config.project, files: allFiles(config) };
+  const agentCode = agreed ? await writeAgentFiles(agents) : 1;
 
   // 4. Files on disk. Only the missing ones: pull overwrites, and a local
   // file may hold edits that are not in the vault yet.
@@ -324,22 +332,45 @@ async function chooseProject(
   return picked;
 }
 
+/** The link setup makes once it has its yes. */
+interface PlannedLink {
+  config: ProjectConfig;
+  /** The project to create first, or null when it is already in the vault. */
+  create: { workspace: WorkspaceNode; name: string } | null;
+}
+
+/** After the yes: create the project if it needs one, then write `.klef.json`. */
+async function applyLink(
+  link: PlannedLink,
+  cwd: string,
+  deps: SetupDeps,
+  report: Record<string, unknown>,
+): Promise<ProjectConfig> {
+  let config = link.config;
+  if (link.create) {
+    const created = await createProject(link.create, deps);
+    report.created = true;
+    config = { ...config, project: created.name };
+    done(`Created ${created.name} in ${link.create.workspace.name}`, "     ");
+  }
+  await writeProjectConfig(cwd, config);
+  done(`Linked to ${config.workspace} / ${config.project}`, "     ");
+  return config;
+}
+
 /**
- * `setup --create`: make the project this directory links to, named by
+ * `setup --create`: the project this directory links to, named by
  * `--project` or after the directory, in the workspace `--workspace` names or
  * the only one this account can add projects to. A project by that name
- * already there is linked rather than duplicated, so rerunning is safe.
- *
- * It creates a name and nothing else: the env files reach the vault later,
- * through `sync`, encrypted on this machine like any push.
+ * already there is linked rather than duplicated, so rerunning is safe. This
+ * only decides; `applyLink` creates it, after the yes.
  */
-async function createProject(
+async function planProject(
   args: ParsedArgs,
   tree: VaultTree,
   deps: SetupDeps,
   dirName: string,
-  report: Record<string, unknown>,
-): Promise<ProjectChoice> {
+): Promise<{ choice: ProjectChoice; create: PlannedLink["create"] }> {
   const name = (flagValue(args, "project") ?? dirName).trim();
   if (!name) throw new CliError("usage", "Name the project.", { next: [command("setup --create --project <name>")] });
   const workspace = await createIn(args, tree, deps, name);
@@ -347,12 +378,22 @@ async function createProject(
   const existing = workspace.projects.find((p) => p.name.toLowerCase() === name.toLowerCase());
   if (existing) {
     note(`${workspace.name} already has ${existing.name}; linking it.`);
-    return { workspace: workspace.name, project: existing.name, files: existing.files.map((f) => ({ name: f.name, environment: f.environment })) };
+    const files = existing.files.map((f) => ({ name: f.name, environment: f.environment }));
+    return { choice: { workspace: workspace.name, project: existing.name, files }, create: null };
   }
+  return { choice: { workspace: workspace.name, project: name, files: [] }, create: { workspace, name } };
+}
 
-  let created: { id: string; name: string };
+/**
+ * Create the planned project: a name and nothing else. The env files reach the
+ * vault later, through `sync`, encrypted on this machine like any push.
+ */
+async function createProject(
+  { workspace, name }: NonNullable<PlannedLink["create"]>,
+  deps: SetupDeps,
+): Promise<{ id: string; name: string }> {
   try {
-    created = await deps.createProject(workspace.id, name);
+    return await deps.createProject(workspace.id, name);
   } catch (err) {
     if (err instanceof ApiError && err.reason === "not_admin") {
       throw new CliError("no_access", `Only a team admin can add projects to ${workspace.name}.`, {
@@ -362,9 +403,6 @@ async function createProject(
     }
     throw err;
   }
-  report.created = true;
-  say(style.dim(`     Created ${created.name} in ${workspace.name}`));
-  return { workspace: workspace.name, project: created.name, files: [] };
 }
 
 /** Which workspace `setup --create` adds the project to. */
@@ -421,15 +459,31 @@ const VERB = { create: "create", update: "update" } as const;
  * Nothing is written without a yes: typed at the terminal, or `--yes` from an
  * agent that has already asked the user in its chat. Files we did not write
  * are never overwritten, and shared ones only ever have our marked block
- * replaced. `report` is setup's own --json result when called from setup;
- * otherwise this is the whole command and emits its own.
+ * replaced.
  */
-async function installAgentFiles(
-  args: ParsedArgs,
-  cwd: string,
-  deps: SetupDeps,
-  report: Record<string, unknown> | null = null,
-): Promise<number> {
+async function installAgentFiles(args: ParsedArgs, cwd: string, deps: SetupDeps): Promise<number> {
+  const agents = await planAgentFiles(args, cwd, deps);
+  if (!(await confirmWrites(args, deps, agents, null))) return 1;
+  const code = await writeAgentFiles(agents);
+  emit({ agentFiles: agents.files });
+  return code;
+}
+
+type AgentWrite = PlannedWrite & { action: "create" | "update"; contents: string };
+
+interface AgentFilesPlan {
+  /** The directory the paths are relative to, and how it is shown. */
+  root: string;
+  where: string;
+  /** Every target and what happens to it, for --json. */
+  files: { path: string; action: PlannedWrite["action"] }[];
+  writes: AgentWrite[];
+  /** Whether a file klef did not write was left alone. */
+  conflict: boolean;
+}
+
+/** Work out the agent files and print the plan. Writes nothing. */
+async function planAgentFiles(args: ParsedArgs, cwd: string, deps: SetupDeps): Promise<AgentFilesPlan> {
   const global = hasFlag(args, "global");
   const root = global ? deps.home : cwd;
 
@@ -461,8 +515,6 @@ async function installAgentFiles(
 
   const where = global ? "~" : ".";
   const files = plan.map((item) => ({ path: `${where}/${item.path}`, action: item.action }));
-  if (report) report.agentFiles = files;
-  const own = report === null;
   for (const item of plan) {
     if (item.action === "conflict") {
       say(`     ${style.yellow("skip".padEnd(8))} ${where}/${item.path} ${style.dim("(not written by klef; left alone)")}`);
@@ -472,13 +524,13 @@ async function installAgentFiles(
   }
 
   const writes = plan.filter(
-    (item): item is PlannedWrite & { action: "create" | "update"; contents: string } =>
+    (item): item is AgentWrite =>
       item.contents !== null && (item.action === "create" || item.action === "update"),
   );
+  const planned = { root, where, files, writes, conflict: plan.some((item) => item.action === "conflict") };
   if (writes.length === 0) {
     say(style.dim("     Nothing to write."));
-    if (own) emit({ agentFiles: files });
-    return plan.some((item) => item.action === "conflict") ? 1 : 0;
+    return planned;
   }
 
   for (const item of writes) say(`     ${VERB[item.action].padEnd(8)} ${where}/${item.path}`);
@@ -489,16 +541,49 @@ async function installAgentFiles(
         : "     They teach coding agents here how to use Klef: commands and rules, never a value. Safe to commit.",
     ),
   );
+  return planned;
+}
 
-  // An agent may only go ahead once the user has said yes in its chat, so
-  // without a terminal this fails with the exact command to rerun with --yes.
-  const question = writes.length === 1 ? "Write it?" : `Write ${writes.length} files?`;
-  const toWrite = { agentFiles: writes.map((item) => ({ path: `${where}/${item.path}`, action: item.action })) };
-  if (!(await confirmOrFail(question, "setup", args, deps.ask, toWrite))) {
-    say("     Nothing written.");
-    return 1;
-  }
+/**
+ * The one yes for everything setup is about to write or create. With nothing
+ * to do it asks nothing. An agent may only go ahead once the user has said yes
+ * in its chat, so without a terminal this fails with the exact command to
+ * rerun with --yes, and in `data` everything that yes covers.
+ */
+async function confirmWrites(
+  args: ParsedArgs,
+  deps: SetupDeps,
+  { writes, where }: AgentFilesPlan,
+  link: PlannedLink | null,
+): Promise<boolean> {
+  const count = writes.length + (link ? 1 : 0);
+  if (count === 0) return true;
+  const what = count === 1 ? "it" : `${count} files`;
+  const question = link?.create
+    ? `Create the project and write ${count === 1 ? "1 file" : what}?`
+    : `Write ${what}?`;
+  const agentFiles = writes.map((item) => ({ path: `${where}/${item.path}`, action: item.action }));
+  const plan = link
+    ? {
+        config: {
+          path: `./${CONFIG_FILENAME}`,
+          action: "create",
+          workspace: link.config.workspace,
+          project: link.config.project,
+          files: allFiles(link.config),
+        },
+        createProject: link.create ? { workspace: link.create.workspace.name, project: link.create.name } : null,
+        agentFiles,
+      }
+    : { agentFiles };
+  const agreed = await confirmOrFail(question, "setup", args, deps.ask, plan);
+  if (!agreed) say("     Nothing written.");
+  return agreed;
+}
 
+/** Write the planned agent files, after the yes. Returns setup's exit code. */
+async function writeAgentFiles({ root, writes, conflict }: AgentFilesPlan): Promise<number> {
+  if (writes.length === 0) return conflict ? 1 : 0;
   for (const item of writes) {
     const file = path.join(root, item.path);
     await mkdir(path.dirname(file), { recursive: true });
@@ -506,7 +591,6 @@ async function installAgentFiles(
   }
   const one = writes.length === 1;
   done(`Wrote ${writes.length} ${one ? "file" : "files"}. New agent sessions pick ${one ? "it" : "them"} up`, "     ");
-  if (own) emit({ agentFiles: files });
   return 0;
 }
 

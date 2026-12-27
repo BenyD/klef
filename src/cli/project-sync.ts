@@ -7,7 +7,7 @@
 import path from "node:path";
 import type { VaultTree } from "../shared/api-types.ts";
 import { diffLines, diffStats } from "../shared/diff.ts";
-import type { KlefApi } from "./api.ts";
+import { ApiError, type KlefApi } from "./api.ts";
 import { environmentFor } from "./default-files.ts";
 import { readLocalFile, writeEnvFile, type LocalFile } from "./env-file.ts";
 import { countVariables, describePush, describeWrite } from "./output.ts";
@@ -20,6 +20,7 @@ import type { VaultCipher } from "./vault-key.ts";
 import { resolveWritePath } from "./write-path.ts";
 import { vaultFiles, type VaultFiles } from "./vault-files.ts";
 import { environmentFromName } from "../shared/env-from-name.ts";
+import { CliError } from "./ui.ts";
 
 export interface FileSync {
   /** The vault name and the local path, relative to the project directory. */
@@ -103,6 +104,33 @@ export function describePending(file: FileSync): string {
 }
 
 /**
+ * Add a file the vault does not have yet, empty and labelled by its name, for
+ * a save to fill. `sync` and `push` both create files here, and only for a
+ * name `.klef.json` lists, after the yes. In a team the server decides who may
+ * add one in that environment, so its refusal is reported as `no_access`.
+ */
+export async function createVaultFile(
+  ctx: { api: Pick<KlefApi, "createFile">; tree: VaultTree; files: VaultFiles },
+  config: ProjectConfig,
+  file: string,
+): Promise<{ id: string; name: string }> {
+  const { workspace, project } = resolveProject(ctx.tree, config);
+  const environment = environmentFor(file);
+  const created = await ctx.api.createFile(project.id, file, environment).catch((err: unknown) => {
+    if (err instanceof ApiError && err.reason === "no_access") {
+      throw new CliError("no_access", `You cannot add ${file} to ${workspace.name}: ${err.message}.`, {
+        hint: "Ask a team admin for edit access to this environment.",
+      });
+    }
+    throw err;
+  });
+  // The tree predates this file: tell the file layer where it lives, with the
+  // label a team stores for it (its name's, when none given).
+  ctx.files.track(created.id, { projectId: project.id, environment: environment ?? environmentFromName(file) });
+  return created;
+}
+
+/**
  * Carry out the pulls, pushes and creates among `files`, and refresh the
  * record of what matched. Files whose action is not in `actions` are left
  * alone. Returns the lines to print, none of which carries a value.
@@ -150,14 +178,7 @@ export async function applySync(
       let fileId = file.resolved?.fileId;
       let fileName = file.resolved?.fileName ?? file.entry.file;
       if (!fileId) {
-        const { project } = resolveProject(ctx.tree, config);
-        const environment = environmentFor(file.entry.file);
-        const created = await ctx.api.createFile(project.id, file.entry.file, environment);
-        fileId = created.id;
-        fileName = created.name;
-        // The tree predates this file: tell the file layer where it lives,
-        // with the label a team stores for it (its name's, when none given).
-        filesOf(ctx).track(fileId, { projectId: project.id, environment: environment ?? environmentFromName(file.entry.file) });
+        ({ id: fileId, name: fileName } = await createVaultFile({ ...ctx, files: filesOf(ctx) }, config, file.entry.file));
       }
       const saved = await filesOf(ctx).save(fileId, file.local!.text, file.vault?.versionId ?? null);
       // The file as inspected, which is what was pushed: an edit since then
