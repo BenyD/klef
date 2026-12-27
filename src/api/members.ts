@@ -415,7 +415,7 @@ members.post("/workspaces/:id/invites", async (c) => {
     await sendMailLater(
       requestCtx(c),
       c.env,
-      await inviteMails(c.env, { teamId: ws.workspaceId, inviterId: c.get("user").id, role, preset: preset as MemberPreset, invites: created, days: INVITE_DAYS }),
+      await inviteMails(c.env, { teamId: ws.workspaceId, inviterId: c.get("user").id, invites: created, days: INVITE_DAYS }),
     );
   }
   return c.json({ invites: created, skipped, expiresAt }, 201);
@@ -546,7 +546,7 @@ members.post("/invites/:token/accept", async (c) => {
     throw e;
   }
   if (results[0]!.meta.changes === 0) return used();
-  await sendMailLater(requestCtx(c), c.env, await joinedMails(c.env, { teamId: invite.workspace_id, userId: user.id, role, preset: invite.preset }));
+  await sendMailLater(requestCtx(c), c.env, await joinedMails(c.env, { teamId: invite.workspace_id, userId: user.id }));
   return c.json({ ok: true, workspaceId: invite.workspace_id });
 });
 

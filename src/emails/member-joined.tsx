@@ -1,10 +1,9 @@
-import { Action, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, Para, Part, Steps, Strong, Title } from "./layout.tsx";
 
 export interface MemberJoinedProps extends EmailBase {
   memberName: string;
   memberEmail: string;
   teamName: string;
-  access: string;
   teamUrl: string;
 }
 
@@ -21,18 +20,22 @@ export default function MemberJoined(p: MemberJoinedProps) {
     <EmailLayout
       origin={p.origin}
       preview="They can't open any files until you give them access."
-      footer={`Sent to admins of ${p.teamName}.`}
+      footer={`You got this because you manage ${p.teamName} on Klef.`}
     >
-      <Title>{p.memberName} needs access</Title>
-      <Para>They joined {p.teamName}, but can't open any files until you give them access.</Para>
-      <Details
-        rows={[
-          { label: "Member", value: p.memberName, note: p.memberEmail },
-          { label: "Invited as", value: p.access },
-        ]}
-      />
+      <Title>{p.memberName} is waiting for access</Title>
+      <Para>
+        They joined {p.teamName} as <Strong>{p.memberEmail}</Strong>, but can't open any files until you give them
+        access.
+      </Para>
       <Action href={p.teamUrl}>Give access</Action>
-      <Note>You'll check a short code with them first, so you know it's really them.</Note>
+      <Part title="What happens next">
+        <Steps
+          steps={[
+            { text: "Check a short code with them first, so you know it's really them." },
+            { text: "Give them access. We email them when their files are ready." },
+          ]}
+        />
+      </Part>
     </EmailLayout>
   );
 }
@@ -41,7 +44,6 @@ MemberJoined.PreviewProps = {
   memberName: "Ada Lovelace",
   memberEmail: "ada@acme.dev",
   teamName: "Acme",
-  access: "Developer",
   teamUrl: "https://klef.sh/acme",
   origin: "https://klef.sh",
 } satisfies MemberJoinedProps;

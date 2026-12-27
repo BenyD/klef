@@ -1,4 +1,4 @@
-import { Action, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, Para, Part, Steps, Strong, Title } from "./layout.tsx";
 
 export interface NewDeviceProps extends EmailBase {
   /** What the token is called, e.g. "macOS on work-laptop". */
@@ -18,22 +18,23 @@ export default function NewDevice(p: NewDeviceProps) {
     <EmailLayout
       origin={p.origin}
       preview="If this wasn't you, revoke it now."
-      footer="Sent every time a new device signs in."
+      footer="You get this every time a new device signs in to your account."
     >
-      <Title>A new device signed in</Title>
-      <Para>If this was you, you're all set. If not, revoke it now.</Para>
-      <Details
-        rows={[
-          { label: "Device", value: p.deviceName, mono: true },
-          { label: "Approved", value: p.when },
-          {
-            label: "It can",
-            value: p.unlocked ? "Read and change your env files" : "See file names only",
-          },
-        ]}
-      />
+      <Title>A new device signed in to your account</Title>
+      <Para>
+        <Strong>{p.deviceName}</Strong> signed in on {p.when}. It can{" "}
+        {p.unlocked ? "read and change your env files" : "see your file names, but not what's in them"}.
+      </Para>
+      <Para>If this was you, there's nothing to do.</Para>
       <Action href={p.settingsUrl}>Review devices</Action>
-      {p.unlocked && <Note>If it wasn't you, change your important API keys and passwords too.</Note>}
+      <Part title="If this wasn't you">
+        <Steps
+          steps={[
+            { text: "Revoke the device now, so it can't use your account." },
+            ...(p.unlocked ? [{ text: "Change the important API keys and passwords in your files." }] : []),
+          ]}
+        />
+      </Part>
     </EmailLayout>
   );
 }

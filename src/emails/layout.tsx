@@ -1,7 +1,6 @@
-// The frame every Klef email shares: a plain page, like a letter. The logo,
-// then the words, the facts as label and value, and one ember button. No card
-// and no boxes: only a file or a command sits on a quiet fill, and those are
-// mono. A value is always masked. The rules are src/web/styles/DESIGN.md's.
+// The frame every Klef email shares: the ember band, then a white panel with
+// a headline, what happened, one ember button, and titled parts below it for
+// what comes next. The rules are src/web/styles/DESIGN.md's.
 //
 // Mail clients ignore custom properties and oklch, so light colours are
 // inline hex, and dark ones come from the classes in DARK_CSS, for the
@@ -13,12 +12,12 @@ import { Body, Button, Column, Container, Head, Heading, Hr, Html, Img, Link, Pr
 import { LEGAL } from "../shared/legal.ts";
 
 const LIGHT = {
-  canvas: "#FFFFFF",
-  well: "#F4F5F6",
+  canvas: "#F4F5F6",
+  panel: "#FFFFFF",
   line: "#E1E3E6",
+  well: "#F1F2F4",
   text: "#17181B",
   muted: "#5D6067",
-  key: "#0068A7",
   ember: "#F88A3D",
   onEmber: "#1E130E",
 } as const;
@@ -26,18 +25,21 @@ const LIGHT = {
 const DARK_CSS = `
 :root { color-scheme: light dark; supported-color-schemes: light dark; }
 @media (prefers-color-scheme: dark) {
-  .k-canvas { background-color: #121314 !important; }
-  .k-well { background-color: #1E1F22 !important; }
+  .k-canvas { background-color: #0B0C0E !important; }
+  .k-panel { background-color: #161719 !important; }
+  .k-well { background-color: #222326 !important; }
   .k-line { border-color: #2A2C2F !important; }
   .k-text { color: #EFF0F2 !important; }
   .k-muted { color: #9EA2A8 !important; }
-  .k-key { color: #77BFF3 !important; }
 }
 @media (max-width: 480px) {
   /* A Section's padding lands on its cell, not on the table with the class. */
-  .k-outer > tbody > tr > td { padding: 24px 20px 32px !important; }
+  .k-outer > tbody > tr > td { padding: 0 0 32px !important; }
+  .k-panel > tbody > tr > td { padding: 32px 24px 36px !important; }
+  .k-foot > tbody > tr > td { padding: 24px 24px 0 !important; }
+  .k-band { border-radius: 0 !important; }
   .k-stack { display: block !important; width: 100% !important; text-align: left !important; }
-  .k-links { padding-top: 8px !important; }
+  .k-links { padding-top: 10px !important; }
 }
 `;
 
@@ -47,8 +49,8 @@ const mono = "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monosp
 
 /** The app's scale, one step up in body size because mail is read, not scanned. */
 export const TYPE = {
-  title: { fontSize: 22, lineHeight: "30px", fontWeight: 600, letterSpacing: "-0.014em" },
-  body: { fontSize: 15, lineHeight: "24px" },
+  title: { fontSize: 24, lineHeight: "32px", fontWeight: 600, letterSpacing: "-0.014em" },
+  body: { fontSize: 16, lineHeight: "25px" },
   row: { fontSize: 14, lineHeight: "20px" },
   meta: { fontSize: 12, lineHeight: "18px" },
   // Ligatures off: a command has to read back exactly as typed.
@@ -56,7 +58,7 @@ export const TYPE = {
 } satisfies Record<string, CSSProperties>;
 
 const RADIUS = 8;
-const WIDTH = 480;
+const WIDTH = 560;
 
 // The React Email preview server (pnpm email:dev) serves src/emails/static;
 // real mail loads the copy klef.sh serves from public/email.
@@ -78,7 +80,7 @@ export function EmailLayout({
   preview: string;
   origin?: string;
   /** Why this person got this email, in a sentence. */
-  footer: ReactNode;
+  footer: string;
   children: ReactNode;
 }) {
   const meta = { ...TYPE.meta, color: LIGHT.muted } as const;
@@ -97,39 +99,46 @@ export function EmailLayout({
       </Head>
       <Preview>{preview}</Preview>
       <Body className="k-canvas" style={{ backgroundColor: LIGHT.canvas, margin: 0, padding: 0, fontFamily: font }}>
-        <Section className="k-canvas k-outer" style={{ backgroundColor: LIGHT.canvas, padding: "40px 24px 48px" }}>
+        <Section className="k-canvas k-outer" style={{ backgroundColor: LIGHT.canvas, padding: "40px 16px 48px" }}>
           <Container style={{ maxWidth: WIDTH, margin: "0 auto" }}>
-            <Row style={{ margin: "0 0 32px" }}>
-              <Column style={{ width: 36 }}>
-                <Img src={asset(origin, "logo.png")} width="28" height="28" alt="" style={{ borderRadius: 7 }} />
-              </Column>
-              <Column>
-                <Link href={origin} className="k-text" style={{ ...TYPE.body, fontWeight: 600, color: LIGHT.text, textDecoration: "none" }}>
-                  Klef
-                </Link>
-              </Column>
-            </Row>
-            {children}
-            <Hr className="k-line" style={{ borderColor: LIGHT.line, margin: "40px 0 16px" }} />
-            <Text className="k-muted" style={{ ...meta, margin: "0 0 8px" }}>
-              {footer}
-            </Text>
-            <Row>
-              <Column className="k-stack k-muted" style={meta}>
-                © {new Date().getFullYear()} Klef. All rights reserved.
-              </Column>
-              <Column className="k-stack k-links" align="right" style={meta}>
-                {links.map(([label, href], i) => (
-                  // The space keeps the links apart in the plain-text version.
-                  <Fragment key={label}>
-                    {i > 0 && " "}
-                    <Link href={href} className="k-muted" style={{ ...meta, textDecoration: "none", marginLeft: i ? 12 : 0 }}>
-                      {label}
-                    </Link>
-                  </Fragment>
-                ))}
-              </Column>
-            </Row>
+            <Link href={origin}>
+              <Img
+                className="k-band"
+                src={asset(origin, "band.png")}
+                width={WIDTH}
+                alt="Klef"
+                style={{ width: "100%", height: "auto", borderRadius: "12px 12px 0 0" }}
+              />
+            </Link>
+            <Section className="k-panel" style={{ backgroundColor: LIGHT.panel, borderRadius: "0 0 12px 12px", padding: "40px 40px 44px" }}>
+              {children}
+            </Section>
+            <Section className="k-foot" style={{ padding: "24px 40px 0" }}>
+              <Text className="k-muted" style={{ ...meta, margin: "0 0 16px" }}>
+                {footer}
+              </Text>
+              <Hr className="k-line" style={{ border: 0, borderTop: `1px solid ${LIGHT.line}`, margin: "0 0 16px" }} />
+              <Row>
+                <Column className="k-stack k-muted" style={{ ...meta, verticalAlign: "top" }}>
+                  © {new Date().getFullYear()} Klef. All rights reserved.
+                </Column>
+                <Column className="k-stack k-links" align="right" style={{ ...meta, verticalAlign: "top" }}>
+                  {links.map(([label, href], i) => (
+                    // The space keeps the links apart in the plain-text version.
+                    <Fragment key={label}>
+                      {i > 0 && " "}
+                      <Link
+                        href={href}
+                        className="k-text"
+                        style={{ ...meta, color: LIGHT.text, fontWeight: 500, textDecoration: "none", marginLeft: i ? 14 : 0 }}
+                      >
+                        {label}
+                      </Link>
+                    </Fragment>
+                  ))}
+                </Column>
+              </Row>
+            </Section>
           </Container>
         </Section>
       </Body>
@@ -139,28 +148,34 @@ export function EmailLayout({
 
 export function Title({ children }: { children: ReactNode }) {
   return (
-    <Heading as="h1" className="k-text" style={{ ...TYPE.title, color: LIGHT.text, margin: "0 0 8px", padding: 0 }}>
+    <Heading as="h1" className="k-text" style={{ ...TYPE.title, color: LIGHT.text, margin: "0 0 12px", padding: 0 }}>
       {children}
     </Heading>
   );
 }
 
-/** Body copy; `muted` is the small print under the action. */
-export function Para({ children, muted = false }: { children: ReactNode; muted?: boolean }) {
+/** What happened, in a sentence or two. */
+export function Para({ children }: { children: ReactNode }) {
   return (
-    <Text
-      className={muted ? "k-muted" : "k-text"}
-      style={{ ...(muted ? TYPE.row : TYPE.body), color: muted ? LIGHT.muted : LIGHT.text, margin: "0 0 24px" }}
-    >
+    <Text className="k-text" style={{ ...TYPE.body, color: LIGHT.text, margin: "0 0 16px" }}>
       {children}
     </Text>
+  );
+}
+
+/** What matters most in a sentence: a device, an environment. */
+export function Strong({ children }: { children: ReactNode }) {
+  return (
+    <strong className="k-text" style={{ color: LIGHT.text, fontWeight: 600 }}>
+      {children}
+    </strong>
   );
 }
 
 /** The one primary in view. */
 export function Action({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Section style={{ margin: "0 0 24px" }}>
+    <Section style={{ paddingTop: 8 }}>
       <Button
         href={href}
         style={{
@@ -169,49 +184,13 @@ export function Action({ href, children }: { href: string; children: ReactNode }
           backgroundColor: LIGHT.ember,
           color: LIGHT.onEmber,
           borderRadius: RADIUS,
-          padding: "10px 16px",
+          padding: "12px 20px",
           textDecoration: "none",
           display: "inline-block",
         }}
       >
         {children}
       </Button>
-    </Section>
-  );
-}
-
-export interface Detail {
-  label: string;
-  value: ReactNode;
-  /** A second, quieter line under the value. */
-  note?: ReactNode;
-  /** For what is typed or named by a machine: a device, an environment. */
-  mono?: boolean;
-}
-
-/** The facts: a quiet label and its value, lined up. */
-export function Details({ rows }: { rows: Detail[] }) {
-  return (
-    <Section style={{ margin: "0 0 20px" }}>
-      {rows.map((r) => (
-        <Section key={r.label} style={{ padding: "4px 0" }}>
-          <Row>
-            <Column className="k-muted" style={{ ...TYPE.row, color: LIGHT.muted, width: 104, verticalAlign: "top" }}>
-              {r.label}
-            </Column>
-            <Column style={{ verticalAlign: "top" }}>
-              <Text className="k-text" style={{ ...TYPE.row, ...(r.mono ? TYPE.mono : { fontWeight: 500 }), color: LIGHT.text, margin: 0, overflowWrap: "break-word" }}>
-                {r.value}
-              </Text>
-              {r.note && (
-                <Text className="k-muted" style={{ ...TYPE.meta, color: LIGHT.muted, margin: "2px 0 0" }}>
-                  {r.note}
-                </Text>
-              )}
-            </Column>
-          </Row>
-        </Section>
-      ))}
     </Section>
   );
 }
@@ -235,17 +214,49 @@ export function Command({ children }: { children: string }) {
   );
 }
 
-/** Numbered steps, each with its command tucked under it. */
+/** Names of things, such as environments, each on its own quiet fill. */
+export function Names({ names }: { names: string[] }) {
+  return (
+    <Text style={{ ...TYPE.mono, lineHeight: "34px", margin: "0 0 16px" }}>
+      {names.map((n, i) => (
+        <Fragment key={n}>
+          {i > 0 && " "}
+          <span
+            className="k-well k-text"
+            style={{ backgroundColor: LIGHT.well, color: LIGHT.text, borderRadius: 6, padding: "5px 10px", marginRight: 4 }}
+          >
+            {n}
+          </span>
+        </Fragment>
+      ))}
+    </Text>
+  );
+}
+
+/** A titled part below the button, ruled off from what is above it. */
+export function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Section style={{ paddingTop: 32 }}>
+      <Hr className="k-line" style={{ border: 0, borderTop: `1px solid ${LIGHT.line}`, margin: "0 0 28px" }} />
+      <Heading as="h2" className="k-text" style={{ ...TYPE.body, fontWeight: 600, color: LIGHT.text, margin: "0 0 8px" }}>
+        {title}
+      </Heading>
+      {children}
+    </Section>
+  );
+}
+
+/** Numbered steps in a part, each with its command tucked under it. */
 export function Steps({ steps }: { steps: { text: ReactNode; command?: string }[] }) {
   return (
-    <Section style={{ margin: "0 0 8px" }}>
+    <Section>
       {steps.map((s, i) => (
-        <Row key={i} style={{ marginBottom: 16 }}>
+        <Row key={i} style={{ marginTop: i ? 12 : 0 }}>
           <Column className="k-muted" style={{ ...TYPE.mono, color: LIGHT.muted, lineHeight: "24px", width: 28, verticalAlign: "top" }}>
             {i + 1}
           </Column>
           <Column style={{ verticalAlign: "top" }}>
-            <Text className="k-text" style={{ ...TYPE.body, color: LIGHT.text, margin: 0 }}>
+            <Text className="k-muted" style={{ ...TYPE.row, lineHeight: "24px", color: LIGHT.muted, margin: 0 }}>
               {s.text}
             </Text>
             {s.command && <Command>{s.command}</Command>}
@@ -256,55 +267,10 @@ export function Steps({ steps }: { steps: { text: ReactNode; command?: string }[
   );
 }
 
-/**
- * An env file as Klef's servers have it: names in the clear, values masked.
- * A picture of the product, so the plain-text version leaves it out.
- */
-export function MaskedFile({ name, keys }: { name: string; keys: string[] }) {
-  return (
-    <Section
-      className="k-well"
-      style={{ backgroundColor: LIGHT.well, borderRadius: RADIUS, borderCollapse: "separate", padding: "12px 16px", margin: "0 0 24px" }}
-      data-skip-in-text="true"
-    >
-      <Row style={{ marginBottom: 4 }}>
-        <Column className="k-muted" style={{ ...TYPE.mono, color: LIGHT.muted }}>
-          {name}
-        </Column>
-        <Column align="right" className="k-muted" style={{ ...TYPE.meta, color: LIGHT.muted }}>
-          Encrypted
-        </Column>
-      </Row>
-      {keys.map((k, i) => (
-        <Text key={k} style={{ ...TYPE.mono, lineHeight: "24px", margin: 0, whiteSpace: "nowrap" }}>
-          <span className="k-key" style={{ color: LIGHT.key }}>
-            {k}
-          </span>
-          <span className="k-muted" style={{ color: LIGHT.muted }}>
-            ={"•".repeat(8 + ((i * 3) % 5))}
-          </span>
-        </Text>
-      ))}
-    </Section>
-  );
-}
-
-/** A plain fallback link under a button, for clients that hide buttons. */
-export function Fallback({ href }: { href: string }) {
-  return (
-    <Text className="k-muted" style={{ ...TYPE.meta, color: LIGHT.muted, margin: "-8px 0 24px", wordBreak: "break-all" }}>
-      Or open{" "}
-      <Link href={href} className="k-muted" style={{ color: LIGHT.muted, textDecoration: "underline" }}>
-        {href}
-      </Link>
-    </Text>
-  );
-}
-
-/** The last line before the footer, which brings its own space. */
+/** Supporting text, under the button or in a part. */
 export function Note({ children }: { children: ReactNode }) {
   return (
-    <Text className="k-muted" style={{ ...TYPE.row, color: LIGHT.muted, margin: 0 }}>
+    <Text className="k-muted" style={{ ...TYPE.row, lineHeight: "22px", color: LIGHT.muted, margin: 0 }}>
       {children}
     </Text>
   );

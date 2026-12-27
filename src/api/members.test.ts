@@ -572,7 +572,7 @@ describe("team emails", () => {
     const [inv] = to("mail-bob@test.dev");
     expect(inv).toMatchObject({ subject: "mail-owner invited you to mail team on Klef" });
     expect(inv!.text).toContain(`/invite/${token}`);
-    expect(inv!.text).toContain("Edits every environment except production");
+    expect(inv!.text).toMatch(/expires in 7 days/i);
 
     expect((await bob.app.request(`/invites/${token}/accept`, { method: "POST" }, env)).status).toBe(200);
     const [joined] = to("mail-owner@test.dev");

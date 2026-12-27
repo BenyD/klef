@@ -1,4 +1,4 @@
-import { Action, Command, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, Command, Names, Note, Para, Part, Title } from "./layout.tsx";
 
 export interface AccessGivenProps extends EmailBase {
   adminName: string;
@@ -16,14 +16,16 @@ export default function AccessGiven(p: AccessGivenProps) {
     <EmailLayout
       origin={p.origin}
       preview={`${p.adminName} gave you access. Your files are ready.`}
-      footer={`Sent to you as a member of ${p.teamName}.`}
+      footer={`You got this because you're a member of ${p.teamName} on Klef.`}
     >
       <Title>You now have access to {p.teamName}</Title>
-      <Para>{p.adminName} gave you access. Your files are ready to open.</Para>
-      <Details rows={[{ label: p.environments.length === 1 ? "Environment" : "Environments", value: p.environments.join(", ") }]} />
+      <Para>{p.adminName} gave you access to the env files for:</Para>
+      <Names names={p.environments} />
       <Action href={p.teamUrl}>Open {p.teamName}</Action>
-      <Note>Or run your app with its variables, from a linked repo.</Note>
-      <Command>npx @klefsh/cli run -- npm run dev</Command>
+      <Part title="Use them in your project">
+        <Note>In a repo that's linked to Klef, this starts your app with its variables loaded.</Note>
+        <Command>npx @klefsh/cli run -- npm run dev</Command>
+      </Part>
     </EmailLayout>
   );
 }
