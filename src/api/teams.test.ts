@@ -206,17 +206,17 @@ describe("creating a team", () => {
     expect(res.status).toBe(403);
   });
 
-  it("does not count against keeping a personal workspace", async () => {
+  it("counts as one of the owner's workspaces, and the last one stays", async () => {
     const owner = await ownerWithKey("t5");
     const personal = ((await (await owner.app.request("/workspaces", json("POST", { name: "Mine" }), env)).json()) as { id: string }).id;
     const team = await createTeam(owner, "Acme");
-    // The only personal workspace still cannot be deleted, a team can.
-    expect((await owner.app.request(`/workspaces/${personal}`, { method: "DELETE" }, env)).status).toBe(409);
-    expect((await owner.app.request(`/workspaces/${team.id}`, { method: "DELETE" }, env)).status).toBe(200);
+    expect((await owner.app.request(`/workspaces/${personal}`, { method: "DELETE" }, env)).status).toBe(200);
+    expect((await owner.app.request(`/workspaces/${team.id}`, { method: "DELETE" }, env)).status).toBe(409);
   });
 
   it("is deleted only once its owner is alone in it", async () => {
     const owner = await ownerWithKey("t5b");
+    await owner.app.request("/workspaces", json("POST", { name: "Mine" }), env);
     const team = await createTeam(owner, "Acme");
     for (const id of ["t5b-1", "t5b-2"]) {
       await seedUser(id);
@@ -229,11 +229,11 @@ describe("creating a team", () => {
 
     const refused = await owner.app.request(`/workspaces/${team.id}`, { method: "DELETE" }, env);
     expect(refused.status).toBe(409);
-    expect(((await refused.json()) as { error: string }).error).toBe("Remove the 2 other people from this team before deleting it.");
+    expect(((await refused.json()) as { error: string }).error).toBe("Remove the 2 other people before deleting it.");
 
     await env.DB.prepare("DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = 't5b-1'").bind(team.id).run();
     const one = await owner.app.request(`/workspaces/${team.id}`, { method: "DELETE" }, env);
-    expect(((await one.json()) as { error: string }).error).toBe("Remove the other person from this team before deleting it.");
+    expect(((await one.json()) as { error: string }).error).toBe("Remove the other person before deleting it.");
 
     await env.DB.prepare("DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = 't5b-2'").bind(team.id).run();
     expect((await owner.app.request(`/workspaces/${team.id}`, { method: "DELETE" }, env)).status).toBe(200);

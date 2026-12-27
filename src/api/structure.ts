@@ -13,10 +13,10 @@ import {
 import { RESERVED_SLUGS, slugify } from "../shared/slug.ts";
 import { environmentFromName } from "../shared/env-from-name.ts";
 import type { TeamInfo } from "../shared/api-types.ts";
-import { isPersonWrap } from "../shared/team-keys.ts";
 import {
   envKeyLabel,
   fileAccess,
+  firstWorkspaceWrapError,
   grantedAccess,
   isAdminRole,
   isLegacyClient,
@@ -313,7 +313,9 @@ structure.post("/workspaces", async (c) => {
   return c.json({ id, name }, 201);
 });
 
-// A new team: the workspace, its first workspace key (wrapped by the owner to
+// A workspace that is shareable from birth. The app no longer asks for one (a
+// workspace becomes shareable on its first invite, share.ts); tabs opened
+// before that change still do. The workspace, its first workspace key (wrapped by the owner to
 // themself) and the owner's membership.
 // Browser-only, like every change to who can open what.
 async function createTeam(
@@ -333,17 +335,9 @@ async function createTeam(
     return c.json({ ok: false, error: "Invalid workspace id" }, 409);
   }
   const wrap = team.wrappedKey;
-  if (!isPersonWrap(wrap) || wrap.gen !== 1) {
-    return c.json({ ok: false, error: "Invalid workspace key" }, 400);
-  }
   const userId = c.get("user").id;
-  const key = await c.env.DB.prepare("SELECT fingerprint FROM user_keys WHERE user_id = ?")
-    .bind(userId)
-    .first<{ fingerprint: string }>();
-  if (!key) return c.json({ ok: false, error: "Set up your sharing key first" }, 409);
-  if (wrap.sender !== key.fingerprint) {
-    return c.json({ ok: false, error: "The workspace key must be wrapped by you" }, 400);
-  }
+  const wrapError = await firstWorkspaceWrapError(c.env.DB, userId, wrap);
+  if (wrapError) return c.json({ ok: false, error: wrapError.error }, wrapError.status);
 
   const now = new Date();
   await c.env.DB.batch([
@@ -409,21 +403,6 @@ structure.delete("/workspaces/:id", async (c) => {
     return c.json({ ok: false, error: "Not found" }, 404);
   }
 
-  // Every account keeps at least one workspace; the last one can only be
-  // renamed, never deleted (mirrored in the UI's account settings).
-  // Teams do not count: everyone keeps a personal workspace of their own.
-  const row = await c.env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM workspaces WHERE user_id = ? AND key_gen IS NULL",
-  )
-    .bind(userId)
-    .first<{ n: number }>();
-  if (!(await isTeamWorkspace(c.env.DB, id)) && (row?.n ?? 0) <= 1) {
-    return c.json(
-      { ok: false, error: "You can't delete your only workspace" },
-      409,
-    );
-  }
-
   // A team is deleted only once its owner is alone in it: deleting it would
   // take everyone else's secrets with it. Removing people first tells each
   // of them (they are emailed).
@@ -434,10 +413,25 @@ structure.delete("/workspaces/:id", async (c) => {
     if ((others?.n ?? 0) > 0) {
       const n = others!.n;
       return c.json(
-        { ok: false, error: `Remove the ${n === 1 ? "other person" : `${n} other people`} from this team before deleting it.` },
+        { ok: false, error: `Remove the ${n === 1 ? "other person" : `${n} other people`} before deleting it.` },
         409,
       );
     }
+  }
+
+  // Every account keeps at least one workspace; the last one can only be
+  // renamed, never deleted (mirrored in the UI's account settings).
+  // Shared or not makes no difference; one they only joined does not count.
+  const row = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM workspaces WHERE user_id = ?",
+  )
+    .bind(userId)
+    .first<{ n: number }>();
+  if ((row?.n ?? 0) <= 1) {
+    return c.json(
+      { ok: false, error: "You can't delete your only workspace" },
+      409,
+    );
   }
 
   await c.env.DB.prepare("DELETE FROM workspaces WHERE id = ? AND user_id = ?")
@@ -768,7 +762,7 @@ structure.post("/files/:id/versions", async (c) => {
   let keyGen: number | null = null;
   if (file.team_key_gen != null) {
     if (isLegacyClient(c)) return upgradeRequired(c);
-    if (!Number.isInteger(body.keyGen)) return c.json({ ok: false, error: "Missing key generation" }, 400);
+    if (!Number.isInteger(body.keyGen)) return c.json({ ok: false, error: "This workspace is shared now. Reload to save to it." }, 400);
     const envKey = await c.env.DB.prepare("SELECT id, gen FROM env_keys WHERE project_id = ? AND environment = ?")
       .bind(file.project_id, envKeyLabel(file.environment))
       .first<{ id: string; gen: number }>();
@@ -789,12 +783,17 @@ structure.post("/files/:id/versions", async (c) => {
   // The generation check is part of the write: if a rotation lands between
   // the read above and this batch, the insert matches nothing and the
   // version is refused, rather than stored under a revoked generation. The
+  // same goes for a version under the account key when the workspace has just
+  // been shared: nobody else could open it. The
   // base check is too, so of two saves from the same base one wins.
   const [inserted] = await c.env.DB.batch([
     c.env.DB.prepare(
       `INSERT INTO env_versions (id, env_file_id, blob, created_at, key_scope, key_gen)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6
-       WHERE (?5 IS NULL OR EXISTS (SELECT 1 FROM env_keys WHERE id = ?5 AND gen = ?6))
+       WHERE CASE WHEN ?5 IS NULL
+               THEN EXISTS (SELECT 1 FROM env_files f JOIN projects p ON p.id = f.project_id
+                            JOIN workspaces w ON w.id = p.workspace_id WHERE f.id = ?2 AND w.key_gen IS NULL)
+               ELSE EXISTS (SELECT 1 FROM env_keys WHERE id = ?5 AND gen = ?6) END
          AND (?7 = 0 OR (SELECT current_version_id FROM env_files WHERE id = ?2) IS ?8)`,
     ).bind(id, file.id, JSON.stringify(body.blob), createdAt, keyScope, keyGen, checkBase ? 1 : 0, base),
     c.env.DB.prepare(
@@ -818,7 +817,8 @@ structure.post("/files/:id/versions", async (c) => {
         );
       }
     }
-    return c.json({ ok: false, error: "The key changed; fetch it again", code: "key_rotated" }, 409);
+    const error = keyScope ? "The key changed; fetch it again" : "This workspace was just shared. Reload to save to it.";
+    return c.json({ ok: false, error, code: "key_rotated" }, 409);
   }
 
   return c.json({ id, createdAt }, 201);

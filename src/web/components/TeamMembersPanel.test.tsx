@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
 const files = vi.hoisted(() => ({
   giveAccess: vi.fn(async () => 1),
   rotateDueKeys: vi.fn(async () => true),
+  shareWorkspace: vi.fn(async (_dek: unknown, _id: string, _onProgress?: unknown) => {}),
   exposedKeyNames: vi.fn(async () => ({ names: ["STRIPE_KEY"], files: 1 })),
 }));
 vi.mock("../team-api.ts", () => api);
@@ -58,7 +59,7 @@ const nothingPending: PendingWraps = { workspaceGen: 1, admins: [], grants: [], 
 function open(role: "owner" | "member", pending: PendingWraps = nothingPending) {
   api.getMembers.mockResolvedValue(roster(role));
   api.getPending.mockResolvedValue(pending);
-  render(<TeamMembersPanel workspace={team} myEmail={role === "owner" ? "ada@acme.dev" : "bob@acme.dev"} onLeft={() => {}} onChanged={() => {}} />);
+  render(<TeamMembersPanel workspace={team} myName="Ada" myEmail={role === "owner" ? "ada@acme.dev" : "bob@acme.dev"} onLeft={() => {}} onChanged={() => {}} />);
 }
 
 describe("TeamMembersPanel", () => {
@@ -105,7 +106,7 @@ describe("TeamMembersPanel", () => {
     api.getPending.mockResolvedValue(nothingPending);
     api.createInvites.mockResolvedValue({ invites: [{ id: "new", email: "dee@acme.dev", token: "fresh" }], skipped: [], expiresAt: "" });
     api.cancelInvite.mockResolvedValue({ ok: true });
-    render(<TeamMembersPanel workspace={team} myEmail="ada@acme.dev" onLeft={() => {}} onChanged={() => {}} />);
+    render(<TeamMembersPanel workspace={team} myName="Ada" myEmail="ada@acme.dev" onLeft={() => {}} onChanged={() => {}} />);
     expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "New link" }));
     await waitFor(() => expect(api.cancelInvite).toHaveBeenCalledWith("ws", "old"));
@@ -126,5 +127,60 @@ describe("TeamMembersPanel", () => {
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
     expect(screen.getByRole("button", { name: "Leave" })).toBeTruthy();
     expect(api.getPending).not.toHaveBeenCalled();
+  });
+
+  describe("in a workspace nobody was invited to yet", () => {
+    const file = { id: "f", name: ".env", environment: null } as WorkspaceNode["projects"][number]["files"][number];
+    const solo: WorkspaceNode = { ...team, team: null, projects: [{ id: "p", name: "web", files: [file] } as WorkspaceNode["projects"][number]] };
+    const show = (workspace = solo) => {
+      const onChanged = vi.fn();
+      render(<TeamMembersPanel workspace={workspace} myName="Ada" myEmail="ada@acme.dev" onLeft={() => {}} onChanged={onChanged} />);
+      return onChanged;
+    };
+    const invite = async (emails: string) => {
+      fireEvent.change(await screen.findByPlaceholderText(/name@company.com/), { target: { value: emails } });
+      fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    };
+
+    it("lists only you, without asking the server, and says what the first invite does", async () => {
+      show();
+      expect(await screen.findByText("ada@acme.dev")).toBeTruthy();
+      expect(screen.getByText(/The first invite encrypts this workspace again/)).toBeTruthy();
+      expect(screen.queryByText(/has not unlocked Klef/)).toBeNull();
+      expect(api.getMembers).not.toHaveBeenCalled();
+      cleanup();
+      show({ ...solo, projects: [] });
+      expect(await screen.findByText("ada@acme.dev")).toBeTruthy();
+      expect(screen.queryByText(/The first invite/)).toBeNull();
+    });
+
+    it("shares the workspace, then invites", async () => {
+      const onChanged = show();
+      api.getMembers.mockResolvedValue(invited("i", "cy@acme.dev"));
+      api.getPending.mockResolvedValue(nothingPending);
+      api.createInvites.mockResolvedValue({ invites: [{ id: "i", email: "cy@acme.dev", token: "tok" }], skipped: [], expiresAt: "" });
+      await invite("cy@acme.dev");
+      expect(await screen.findByRole("button", { name: "Copy link" })).toBeTruthy();
+      expect(files.shareWorkspace.mock.calls[0]!.slice(0, 2)).toEqual([expect.anything(), "ws"]);
+      expect(files.shareWorkspace.mock.invocationCallOrder[0]!).toBeLessThan(api.createInvites.mock.invocationCallOrder[0]!);
+      expect(onChanged).toHaveBeenCalled();
+      expect(screen.queryByText(/The first invite/)).toBeNull();
+    });
+
+    it("invites nobody when sharing fails, and keeps what was typed", async () => {
+      show();
+      files.shareWorkspace.mockRejectedValueOnce(new Error("offline"));
+      await invite("cy@acme.dev");
+      await waitFor(() => expect((screen.getByRole("button", { name: "Invite" }) as HTMLButtonElement).disabled).toBe(false));
+      expect(api.createInvites).not.toHaveBeenCalled();
+      expect((screen.getByPlaceholderText(/name@company.com/) as HTMLInputElement).value).toBe("cy@acme.dev");
+    });
+
+    it("does not share a workspace for an invite to yourself", async () => {
+      show();
+      await invite("Ada@acme.dev");
+      expect(files.shareWorkspace).not.toHaveBeenCalled();
+      expect(api.createInvites).not.toHaveBeenCalled();
+    });
   });
 });

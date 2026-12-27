@@ -16,7 +16,7 @@ function show(members: number | null) {
     projects: [],
   };
   render(
-    <WorkspaceSwitcher workspaces={[workspace]} workspace={workspace} onPick={vi.fn()} onNew={vi.fn()} onOpenSettings={vi.fn()} />,
+    <WorkspaceSwitcher workspaces={[workspace]} workspace={workspace} onPick={vi.fn()} onNew={vi.fn()} onMembers={vi.fn()} onOpenSettings={vi.fn()} />,
   );
 }
 

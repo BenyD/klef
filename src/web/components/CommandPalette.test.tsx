@@ -84,7 +84,7 @@ function open(
         onNewFile={noop}
         onNewProject={noop}
         onNewWorkspace={noop}
-        onNewTeam={noop}
+        onMembers={noop}
         onSendSecret={noop}
         onCompareEnvironments={noop}
         onShowShortcuts={noop}

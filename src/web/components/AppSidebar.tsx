@@ -455,7 +455,7 @@ function EnvironmentSubmenu({
         {locked ? (
           // Said in place: a disabled row would give no reason.
           <P.Item disabled className="max-w-60 text-xs text-pretty data-disabled:opacity-100">
-            <span className="text-muted-foreground">A team file keeps its environment once it has versions.</span>
+            <span className="text-muted-foreground">A shared file keeps its environment once it has versions.</span>
           </P.Item>
         ) : (
           <>

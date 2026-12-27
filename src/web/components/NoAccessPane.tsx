@@ -18,7 +18,7 @@ export function NoAccessPane({ file }: { file: Pick<SelectedFile, "name" | "envi
           </EmptyMedia>
           <EmptyTitle>You don't have access to {where}</EmptyTitle>
           <EmptyDescription>
-            Its values are encrypted with a key you were not given. Ask a team admin if you need it.
+            Its values are encrypted with a key you were not given. Ask an admin if you need it.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

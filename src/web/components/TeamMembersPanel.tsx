@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy, Link2, LogOut, RotateCw, TriangleAlert, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import type { PendingWraps, TeamMembersResponse, WorkspaceNode } from "../../shared/api-types.ts";
@@ -16,7 +16,7 @@ import {
   type AccessChoice,
 } from "../lib/team-labels.ts";
 import * as teamApi from "../team-api.ts";
-import { exposedKeyNames, giveAccess, rotateDueKeys } from "../team-files.ts";
+import { exposedKeyNames, giveAccess, rotateDueKeys, shareWorkspace } from "../team-files.ts";
 import { useVault } from "../vault-context.ts";
 import {
   AlertDialog,
@@ -35,17 +35,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Skeleton } from "./ui/skeleton.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
 
-// Who is in a team and what they can open, as Settings › Members. Every
+// Who is in a workspace and what they can open, as Settings › Members. Every
 // change here runs in this browser: the server only stores what this client
 // wraps (see team-files.ts), which is why giving access and rotating keys are
 // buttons an admin presses rather than something the server does on its own.
+//
+// A workspace nobody was invited to yet has no members on the server, only its
+// owner; the first invite makes it shareable first (shareWorkspace).
 export function TeamMembersPanel({
   workspace,
+  myName,
   myEmail,
   onChanged,
   onLeft,
 }: {
   workspace: WorkspaceNode;
+  myName: string;
   myEmail: string;
   onChanged: () => void;
   onLeft: () => void;
@@ -60,11 +65,24 @@ export function TeamMembersPanel({
   const remember = (made: { email: string; url: string }[]) =>
     setLinks((prev) => new Map([...prev, ...made.map((l) => [l.email, l.url] as const)]));
 
+  // Set from the tree, and here the moment a first invite shares it, before
+  // the tree has reloaded.
+  const shared = useRef(!!workspace.team);
+  if (workspace.team) shared.current = true;
+
   const load = useCallback(async () => {
+    if (!shared.current) {
+      setRoster({
+        role: "owner",
+        members: [{ userId: "me", name: myName, email: myEmail, role: "owner", preset: "admin", fingerprint: null }],
+        invites: [],
+      });
+      return;
+    }
     const next = await teamApi.getMembers(workspaceId);
     setRoster(next);
     setPending(isAdmin(next.role) ? await teamApi.getPending(workspaceId) : null);
-  }, [workspaceId]);
+  }, [workspaceId, myName, myEmail]);
 
   useEffect(() => {
     void load().catch((e: unknown) => toast.error(e instanceof Error ? e.message : String(e)));
@@ -100,6 +118,23 @@ export function TeamMembersPanel({
   const invites = admin ? (roster.invites ?? []) : [];
   const now = Date.now();
 
+  /** Before the first invite: encrypt the workspace again under keys that can be shared. */
+  async function makeShareable() {
+    if (shared.current) return;
+    if (!dek) throw new Error("Unlock the vault first.");
+    // A toast, so it is still in view if Settings is closed meanwhile.
+    const progress = toast.loading(`Getting ${workspace.name} ready to share...`);
+    try {
+      await shareWorkspace(dek, workspaceId, (done, total) =>
+        toast.loading(`Encrypting ${done} of ${total} versions for sharing...`, { id: progress }),
+      );
+    } finally {
+      toast.dismiss(progress);
+    }
+    shared.current = true;
+    onChanged();
+  }
+
   // A new invite's link exists only here, right after it is made: the
   // server keeps a hash of the token. Older invites get a fresh one.
   async function newLink(invite: NonNullable<TeamMembersResponse["invites"]>[number]) {
@@ -131,7 +166,20 @@ export function TeamMembersPanel({
         />
       )}
 
-      {admin && <InviteForm workspaceId={workspaceId} ownerView={roster.role === "owner"} onInvited={async (made) => (remember(made), load())} />}
+      {admin && (
+        <InviteForm
+          workspaceId={workspaceId}
+          myEmail={myEmail}
+          ownerView={roster.role === "owner"}
+          note={
+            !shared.current && workspace.projects.some((p) => p.files.length > 0)
+              ? "The first invite encrypts this workspace again so it can be shared. Keep this tab open until it finishes."
+              : null
+          }
+          beforeInvite={makeShareable}
+          onInvited={async (made) => (remember(made), load())}
+        />
+      )}
 
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">
@@ -389,11 +437,18 @@ function RemoveButton({
 
 function InviteForm({
   workspaceId,
+  myEmail,
   ownerView,
+  note,
+  beforeInvite,
   onInvited,
 }: {
   workspaceId: string;
+  myEmail: string;
   ownerView: boolean;
+  /** What the first invite will do, while it is still to come. */
+  note: string | null;
+  beforeInvite: () => Promise<void>;
   onInvited: (links: { email: string; url: string }[]) => Promise<void>;
 }) {
   const [emails, setEmails] = useState("");
@@ -401,13 +456,20 @@ function InviteForm({
   const [sending, setSending] = useState(false);
 
   async function invite() {
-    const list = parseEmails(emails);
-    if (list.length === 0) return;
+    if (sending) return;
+    const all = parseEmails(emails);
+    if (all.length === 0) return;
+    const list = all.filter((e) => e.toLowerCase() !== myEmail.toLowerCase());
+    if (list.length === 0) {
+      toast.info("You are already in this workspace");
+      return;
+    }
     setSending(true);
     try {
+      await beforeInvite();
       const res = await teamApi.createInvites(workspaceId, { emails: list, ...choiceToAccess(choice) });
       const made = res.invites.map((i) => ({ email: i.email, url: inviteUrl(window.location.origin, i.token) }));
-      if (res.skipped.length) toast.info(`${res.skipped.join(", ")} ${res.skipped.length === 1 ? "is" : "are"} already in the team`);
+      if (res.skipped.length) toast.info(`${res.skipped.join(", ")} ${res.skipped.length === 1 ? "is" : "are"} already in this workspace`);
       setEmails("");
       await onInvited(made);
       // One person: their link goes straight to the clipboard. Several: each
@@ -459,6 +521,7 @@ function InviteForm({
           Invite
         </Button>
       </div>
+      {note && <p className="text-muted-foreground text-xs text-pretty">{note}</p>}
     </section>
   );
 }

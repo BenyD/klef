@@ -41,8 +41,14 @@ export const getMyKey = () => req<UserKeyResponse>("/api/keys/me");
 export const putMyKey = (record: UserKeyRecord) => req<{ ok: true }>("/api/keys/me", jsonBody("PUT", record));
 export const putPins = (pins: WrappedKey) => req<{ ok: true }>("/api/keys/me/pins", jsonBody("PUT", { pins }));
 
-export const createTeamWorkspace = (id: string, name: string, icon: string | null, wrappedKey: PersonWrap) =>
-  req<{ id: string; name: string; team: TeamInfo }>("/api/workspaces", jsonBody("POST", { name, icon, team: { id, wrappedKey } }));
+export const shareWorkspaceRequest = (
+  workspaceId: string,
+  body: {
+    wrappedKey: PersonWrap;
+    envKeys: { projectId: string; environment: string; adminWrapped: WrappedKey }[];
+    versions: { id: string; environment: string; blob: EncryptedBlob }[];
+  },
+) => req<{ id: string; team: TeamInfo }>(`/api/workspaces/${workspaceId}/team`, jsonBody("POST", body));
 
 export const getWorkspaceKeys = (workspaceId: string) => req<WorkspaceKeysResponse>(`/api/workspaces/${workspaceId}/keys`);
 

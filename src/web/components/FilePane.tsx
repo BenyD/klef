@@ -146,7 +146,7 @@ export function FilePane({
   // Say why, then refresh the tree so a removed team or file drops out of
   // the sidebar, rather than leaving an empty editor with "Not found".
   const reportGone = () => {
-    toast.error("This file is gone, or you are no longer in this team.");
+    toast.error("This file is gone, or you are no longer in this workspace.");
     onGone?.();
   };
   const isMobile = useIsMobile();
@@ -603,7 +603,7 @@ export function FilePane({
       ) : (noKey || readOnly) && (
         <div role="status" className="bg-muted-subtle text-muted-foreground border-b px-4 py-2 text-sm text-pretty">
           {noKey
-            ? "Waiting for a team admin to give you access."
+            ? "Waiting for an admin to give you access."
             : "Read only."}
         </div>
       )}

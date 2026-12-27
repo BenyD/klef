@@ -315,6 +315,11 @@ Serving altered JavaScript to the browser is the general limit of web E2E.
 
 ### 6.1 Account model
 
+**Changed December 2026:** the app has one kind of workspace. "New team" is
+gone; every workspace has a Members page, and its first invite makes it a team
+(6.2). "Personal" and "team" below still name the two key states a workspace
+can be in, and nothing else.
+
 - **Personal workspaces stay** exactly as they are, under the account DEK.
   Joining a team adds a team to the
   workspace switcher; it never touches personal workspaces.
@@ -326,11 +331,16 @@ Serving altered JavaScript to the browser is the general limit of web E2E.
 
 ### 6.2 Making a team
 
-- **New team**: a workspace that is a team from birth. Workspace key gen 1,
+- **New team** (the API only; the app stopped offering it in December 2026):
+  a workspace that is a team from birth. Workspace key gen 1,
   wrapped to the owner. Projects created in it get environment keys as files
   are added. Nothing to re-encrypt.
-- **Turn a personal workspace into a team**: each of its projects goes through
-  6.3's personal-to-team path. The workspace keeps its id.
+- **Turn a personal workspace into a team**: its first invite does this
+  (`POST /api/workspaces/:id/team`, `src/api/share.ts`). The owner's browser
+  re-encrypts every version of every project as 6.3 does, and the server swaps
+  all of them, the keys and the owner's membership in one batch, so it is never
+  half converted. Unlabelled files take the label their name implies. The
+  workspace keeps its id. There is no way back to personal.
 
 Keypairs appear lazily: the first unlock after release, in the browser or a
 CLI that knows about them, generates one. An invitee who has never unlocked
@@ -769,8 +779,9 @@ Each a PR against `main` in BenyD/klef, signed off, with tests and docs.
 2. **Two role layers**: owner, admin, member at the workspace; none, read,
    write per project and environment, with Admin / Developer / Read only /
    Custom presets.
-3. **Personal workspaces stay and teams sit beside them**; team data belongs
-   to the team.
+3. ~~Personal workspaces stay and teams sit beside them~~; since December 2026
+   there is one kind of workspace, shared by its first invite (6.1). Team data
+   belongs to the team.
 4. **Moves in all three directions**, team to team without re-encryption;
    team to personal by admins only.
 5. **Invite links copied by the inviter**, since Klef sends no email yet.

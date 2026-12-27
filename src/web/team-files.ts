@@ -7,7 +7,8 @@ import { decryptVersion, encryptForFile, keyringFor, NoEnvironmentKeyError } fro
 import type { ProjectNode, TeamMember, WorkspaceNode } from "../shared/api-types.ts";
 import { decryptBlob, encryptBlob, importAesKey } from "../shared/crypto.ts";
 import { keysOf } from "../shared/env-drift.ts";
-import { getVersion, listVersions } from "./structure-api.ts";
+import { effectiveEnvironment } from "../shared/env-from-name.ts";
+import { getTree, getVersion, listVersions } from "./structure-api.ts";
 import {
   nextEnvKey,
   nextWorkspaceKey,
@@ -45,7 +46,7 @@ export async function saveFileText(dek: CryptoKey, fileId: string, text: string,
 // --- team administration, from this browser ---------------------------------
 //
 // Only an owner's or admin's client can make a key or a wrap; the server
-// stores them. These run the steps the design describes: create a team, give
+// stores them. These run the steps the design describes: share a workspace, give
 // waiting people their keys, and rotate what someone could open.
 
 
@@ -55,14 +56,68 @@ function keyringOrThrow(dek: CryptoKey) {
   return keyring;
 }
 
-/** A new team: its workspace key, wrapped by me to myself, under an id I pick. */
-export async function createTeam(dek: CryptoKey, name: string, icon: string | null) {
-  const me = await keyringOrThrow(dek).keypair();
-  const id = crypto.randomUUID();
+/**
+ * Make a workspace shareable, just before its first invite (design 6.2). It
+ * keeps its id; its files, history included, go from this person's DEK to
+ * fresh environment keys under a new workspace key. Nothing changes on the
+ * server until everything is encrypted, and then all of it does at once, so
+ * closing the tab part way leaves the workspace as it was. Does nothing when
+ * it is already shareable (another tab got there first).
+ */
+export async function shareWorkspace(
+  dek: CryptoKey,
+  workspaceId: string,
+  onProgress?: (done: number, total: number) => void,
+): Promise<void> {
+  const keyring = keyringOrThrow(dek);
+  // Fresh, because the server refuses anything but the files as they are now.
+  const node = (await getTree()).workspaces.find((w) => w.id === workspaceId);
+  if (!node) throw new Error("This workspace is gone.");
+  if (node.team) return;
+
+  const me = await keyring.keypair();
   const self = { userId: "me", publicJwk: me.publicJwk, fingerprint: me.fingerprint };
-  const ws = await nextWorkspaceKey({ workspaceId: id, sender: me, admins: [self] });
+  const ws = await nextWorkspaceKey({ workspaceId, sender: me, admins: [self] });
+  const envKeys: { projectId: string; environment: string; adminWrapped: WrappedKey }[] = [];
+  const files: { fileId: string; environment: string; key: CryptoKey }[] = [];
+  for (const project of node.projects) {
+    const keys = new Map<string, CryptoKey>();
+    for (const f of project.files) {
+      // The server gives an unlabelled file the label its name implies.
+      const environment = effectiveEnvironment(f.name, f.environment) ?? "";
+      let key = keys.get(environment);
+      if (!key) {
+        const made = await nextEnvKey({
+          workspaceId,
+          projectId: project.id,
+          environment,
+          workspace: { gen: 1, key: ws.key },
+          sender: me,
+          grantees: [],
+        });
+        key = await importAesKey(made.key);
+        made.key.fill(0);
+        keys.set(environment, key);
+        envKeys.push({ projectId: project.id, environment, adminWrapped: made.generation.adminWrapped });
+      }
+      files.push({ fileId: f.id, environment, key });
+    }
+  }
   ws.key.fill(0);
-  return teamApi.createTeamWorkspace(id, name, icon, ws.wraps[0]!.wrap);
+
+  const versions = await reencrypt(dek, files, "Nothing was changed.", onProgress);
+  try {
+    await teamApi.shareWorkspaceRequest(workspaceId, {
+      wrappedKey: ws.wraps[0]!.wrap,
+      envKeys,
+      versions: versions.map(({ id, file, blob }) => ({ id, environment: file.environment, blob })),
+    });
+  } catch (e) {
+    // Another tab shared it while this one was encrypting: that is the
+    // outcome asked for, and this tab's keys were never stored.
+    if (!(e instanceof TeamApiError && e.code === "already_shared")) throw e;
+  }
+  keyring.forget(workspaceId);
 }
 
 /**
@@ -178,6 +233,31 @@ export async function rotateDueKeys(dek: CryptoKey, workspaceId: string): Promis
 const MOVE_CONCURRENCY = 8;
 
 /**
+ * Every stored version of these files, decrypted here and encrypted again
+ * under each file's new key. The contract: each new blob is checked to
+ * decrypt to the same text, byte for byte, before any of it is sent.
+ */
+async function reencrypt<F extends { fileId: string; key: CryptoKey }>(
+  dek: CryptoKey,
+  files: readonly F[],
+  unchanged: string,
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ id: string; file: F; blob: EncryptedBlob }[]> {
+  const all = (
+    await mapPool(files, MOVE_CONCURRENCY, async (file) => (await listVersions(file.fileId)).versions.map((v) => ({ file, id: v.id })))
+  ).flat();
+  let done = 0;
+  return mapPool(all, MOVE_CONCURRENCY, async ({ file, id }) => {
+    const { version } = await getVersion(file.fileId, id);
+    const text = await decryptVersion(dek, version, file.fileId);
+    const blob = await encryptBlob(file.key, text);
+    if ((await decryptBlob(file.key, blob)) !== text) throw new Error(`A version did not survive re-encryption. ${unchanged}`);
+    onProgress?.(++done, all.length);
+    return { id, file, blob };
+  });
+}
+
+/**
  * Move a project to another workspace (design 6.3): every version of every
  * file, history included, is decrypted here and encrypted again for the
  * target, under fresh environment keys for a team or this person's DEK for
@@ -216,26 +296,17 @@ export async function moveProject(
     }
   }
 
-  const all = (await Promise.all(project.files.map(async (f) => ({ f, versions: (await listVersions(f.id)).versions })))).flatMap(
-    ({ f, versions }) => versions.map((v) => ({ file: f, id: v.id })),
+  const out = await reencrypt(
+    dek,
+    project.files.map((f) => ({ fileId: f.id, key: target.team ? envKeys.get(f.environment ?? "")!.key : dek })),
+    "Nothing was moved.",
+    onProgress,
   );
-  let done = 0;
-  type Moved = { id: string; blob: EncryptedBlob; keyGen?: number };
-  const out = await mapPool(all, MOVE_CONCURRENCY, async (v): Promise<Moved> => {
-    const { version } = await getVersion(v.file.id, v.id);
-    const text = await decryptVersion(dek, version, v.file.id);
-    const key = target.team ? envKeys.get(v.file.environment ?? "")!.key : dek;
-    const blob = await encryptBlob(key, text);
-    // The contract: the plaintext is unchanged, byte for byte.
-    if ((await decryptBlob(key, blob)) !== text) throw new Error("A version did not survive re-encryption; nothing was moved.");
-    onProgress?.(++done, all.length);
-    return target.team ? { id: v.id, blob, keyGen: 1 } : { id: v.id, blob };
-  });
 
   await teamApi.moveProjectRequest(project.id, {
     targetWorkspaceId: target.id,
     envKeys: [...envKeys].map(([environment, k]) => ({ environment, adminWrapped: k.adminWrapped, workspaceGen })),
-    versions: out,
+    versions: out.map(({ id, blob }) => (target.team ? { id, blob, keyGen: 1 } : { id, blob })),
   });
   for (const id of new Set([target.id, keyring.place(project.files[0]?.id ?? "")?.workspaceId ?? ""])) {
     if (id) keyring.forget(id);

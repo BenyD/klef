@@ -51,7 +51,7 @@ interface SettingsDialogProps {
 // Profile = the person (avatar, display name). Security = secrets and locking
 // (passkeys, passphrase, auto-lock, recovery key). Workspace = the data,
 // including its destructive actions — those live only here, not in the
-// sidebar switcher. Members = who is in a team workspace (teams only).
+// sidebar switcher. Members = who is in the workspace and what they can open.
 export function SettingsDialog({
   open,
   onOpenChange,
@@ -68,9 +68,6 @@ export function SettingsDialog({
   onRequestDeleteWorkspace,
   onMembersChanged,
 }: SettingsDialogProps) {
-  const team = workspace?.team ? workspace : null;
-  // Members only exists for a team; a stale deep link lands on Workspace.
-  const current = tab === "members" && !team ? "workspace" : tab;
   // A left tab rail on desktop. On phones the dialog takes the whole screen
   // and the rail becomes a tab bar, icon over label, so all five sections
   // stay in view without scrolling sideways.
@@ -99,7 +96,7 @@ export function SettingsDialog({
       >
         <Tabs
           orientation={isMobile ? "horizontal" : "vertical"}
-          value={current}
+          value={tab}
           onValueChange={(value) => onTabChange(value as SettingsTab)}
           // min-w-0: as a grid item the tabs would otherwise widen to fit a
           // wide child and push every page past the dialog's edge.
@@ -129,12 +126,10 @@ export function SettingsDialog({
                 <Boxes />
                 Workspace
               </TabsTrigger>
-              {team && (
-                <TabsTrigger {...tabProps("members")}>
-                  <Users />
-                  Members
-                </TabsTrigger>
-              )}
+              <TabsTrigger {...tabProps("members")}>
+                <Users />
+                Members
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -183,15 +178,16 @@ export function SettingsDialog({
             </SettingsPage>
           </TabsContent>
 
-          {team && (
+          {workspace && (
             <TabsContent value="members" className={panelClass}>
               <SettingsPage
                 title="Members"
                 description="Each person opens only the environments their access covers."
               >
                 <TeamMembersPanel
-                  key={team.id}
-                  workspace={team}
+                  key={workspace.id}
+                  workspace={workspace}
+                  myName={name}
                   myEmail={email}
                   onChanged={onMembersChanged}
                   onLeft={() => {

@@ -3,17 +3,25 @@ title: Teams
 description: Share a workspace with your team, with access per project and environment, end to end encrypted.
 ---
 
-A team is a workspace you share. Everyone in it sees the same projects, and each person opens only the environments their access covers. Like everything in Klef, values are encrypted and decrypted in browsers; the server stores keys only in forms it cannot open.
+There is one kind of workspace. It is private until you invite someone; from then on it is shared, and the rest of this page calls it a team. Everyone in it sees the same projects, and each person opens only the environments their access covers. Like everything in Klef, values are encrypted and decrypted in browsers; the server stores keys only in forms it cannot open.
 
-Your personal workspaces stay yours. Joining or making a team adds it to the workspace switcher and changes nothing else. Teams are free, on klef.sh and on a [self-hosted server](/docs/guides/self-hosting/), where an invite is also how someone gets an account.
+Your other workspaces stay private. Joining someone else's workspace adds it to your workspace switcher and changes nothing else. Sharing is free, on klef.sh and on a [self-hosted server](/docs/guides/self-hosting/), where an invite is also how someone gets an account.
 
-## Make a team
+## Share a workspace
 
-Open the workspace switcher and choose **New team**. Your browser makes the team's key and stores it wrapped to your own sharing key, which is created the first time you need one.
+Any workspace you own can be shared: invite someone from its **Members** page. The first invite does some work first. Your browser makes a key for the workspace and one for each environment of each project, and encrypts every version again under them, history included, checking that each one opens to exactly the same text. Keep the tab open until it finishes. Nothing changes on the server until all of it is ready, so closing the tab early leaves the workspace private, as it was.
+
+The workspace keeps its name, address, projects and links, so a repo's `.klef.json` still works. Three things differ from then on:
+
+- A file with no environment label gets the one its name implies, so `.env.production` counts as production.
+- A file's environment is fixed once it has a saved version.
+- A CLI from before team support refuses its files with a message to update.
+
+A shared workspace does not turn private again when people leave. To make a project private, move it to a workspace you have not shared.
 
 ## Invite people
 
-In a team, open **Settings › Members** (or choose **Members** in the workspace switcher or the command palette), enter one or more email addresses and pick their access:
+Open **Settings › Members** (or choose **Members** in the workspace switcher or the command palette), enter one or more email addresses and pick their access:
 
 | Access | Can |
 | --- | --- |
@@ -35,7 +43,7 @@ Members who are not admins can still use **Compare environments** on a project; 
 
 ## Move a project in or out
 
-Use **Move** on a project and pick a workspace. Moving a personal project into a team, from one team to another, or out of a team into your own personal workspace encrypts every version again, history included, in your browser, for where it goes; each one is checked to open to exactly the same text before anything is sent. The project keeps its links, so a repo's `.klef.json` still works. Moving into a team takes admin there; moving out of one takes admin of it, and a project can only leave a team for your own personal workspace. Team members get the project's environments as their access says, after an admin gives access.
+Use **Move** on a project and pick a workspace. Moving a project from a private workspace into a team, from one team to another, or out of a team into your own private workspace encrypts every version again, history included, in your browser, for where it goes; each one is checked to open to exactly the same text before anything is sent. The project keeps its links, so a repo's `.klef.json` still works. Moving into a team takes admin there; moving out of one takes admin of it, and a project can only go to another team you administer or to your own private workspace. Team members get the project's environments as their access says, after an admin gives access.
 
 ## Remove someone
 

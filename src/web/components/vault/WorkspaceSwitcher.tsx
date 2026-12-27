@@ -38,7 +38,6 @@ export function WorkspaceSwitcher({
   workspace,
   onPick,
   onNew,
-  onNewTeam,
   onMembers,
   onOpenSettings,
 }: {
@@ -46,10 +45,7 @@ export function WorkspaceSwitcher({
   workspace: WorkspaceNode | null;
   onPick: (id: string) => void;
   onNew: () => void;
-  /** Absent where teams are off (a self-hosted server). */
-  onNewTeam?: () => void;
-  /** Present when the current workspace is a team. */
-  onMembers?: () => void;
+  onMembers: () => void;
   onOpenSettings: () => void;
 }) {
   // The menu mounts its rows only when it opens; load every workspace's
@@ -99,18 +95,10 @@ export function WorkspaceSwitcher({
           <Plus />
           New workspace
         </DropdownMenuItem>
-        {onNewTeam && (
-          <DropdownMenuItem onClick={onNewTeam}>
-            <Users />
-            New team
-          </DropdownMenuItem>
-        )}
-        {onMembers && (
-          <DropdownMenuItem onClick={onMembers}>
-            <Users />
-            Members
-          </DropdownMenuItem>
-        )}
+        <DropdownMenuItem onClick={onMembers}>
+          <Users />
+          Members
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={onOpenSettings}>
           <Settings />
           Workspace settings
