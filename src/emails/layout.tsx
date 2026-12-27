@@ -113,7 +113,7 @@ export function EmailLayout({
             <Section className="k-panel" style={{ backgroundColor: LIGHT.panel, borderRadius: "0 0 12px 12px", padding: "40px 40px 44px" }}>
               {children}
             </Section>
-            <Section className="k-foot" style={{ padding: "24px 40px 0" }}>
+            <Section className="k-foot" style={{ padding: "24px 0 0" }}>
               <Text className="k-muted" style={{ ...meta, margin: "0 0 16px" }}>
                 {footer}
               </Text>
