@@ -4,6 +4,7 @@ import { command } from "../invocation.ts";
 import { requireApi } from "../session.ts";
 import { formatListing, listFiles, listingJson } from "../listing.ts";
 import { flagValue, hasFlag, type ParsedArgs } from "../args.ts";
+import { fileFlag } from "../targets.ts";
 import { requireConfig } from "../common.ts";
 import { resolveTarget } from "../resolve.ts";
 import type { KlefApi } from "../api.ts";
@@ -44,7 +45,7 @@ export async function list(args: ParsedArgs, env: NodeJS.ProcessEnv, cwd: string
  */
 async function listVersions(args: ParsedArgs, api: KlefApi, tree: VaultTree, cwd: string): Promise<number> {
   const config = await requireConfig(cwd);
-  const file = flagValue(args, "file") ?? config.file;
+  const file = fileFlag(args) ?? config.file;
   const resolved = resolveTarget(tree, { ...config, file });
   const { versions } = await api.versions(resolved.fileId);
   emit({ file: resolved.fileName, versions });

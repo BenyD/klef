@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import path from "node:path";
-import { flagValue, type ParsedArgs } from "../args.ts";
+import type { ParsedArgs } from "../args.ts";
+import { fileFlag } from "../targets.ts";
 import { requireConfig } from "../common.ts";
 import { encodeValue } from "../dotenv-values.ts";
 import { readLocalFile, writeEnvFile } from "../env-file.ts";
@@ -35,7 +36,7 @@ export async function set(
   }
   if (!isKeyName(name)) throw new CliError("usage", `"${name}" is not a variable name.`);
   const config = await requireConfig(cwd);
-  const target = localTarget(config, flagValue(args, "file"), cwd);
+  const target = localTarget(config, fileFlag(args), cwd);
 
   if (!uiMode().input) {
     throw new CliError("no_terminal", "set reads the value at a terminal, and prompts are off.", {

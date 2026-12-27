@@ -36,7 +36,7 @@ Every command takes these, before or after the command name:
 | `-h`, `--help` | Show help for klef or a command |
 | `--version` | Print the version (`-v` works too) |
 
-Short flags combine (`-qy`), `--flag=value` and `--flag value` both work, and `--` ends the flags. An unknown command or flag is an error (exit 2) with a suggestion, never silently ignored.
+Short flags combine (`-qy`), `--flag=value` and `--flag value` both work, and `--` ends the flags. An unknown command or flag is an error (exit 2) with a suggestion, never silently ignored. So is an argument a command does not take, or `--file` with no name after it.
 
 ## Output and colour
 

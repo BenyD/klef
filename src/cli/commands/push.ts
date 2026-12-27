@@ -6,24 +6,24 @@ import { diffLines, diffStats, finalNewlineNote, isUnchanged } from "../../share
 import { requireApi } from "../session.ts";
 import { findFile, requireAccess, resolveProject, type ResolvedTarget } from "../resolve.ts";
 import { confirmOrFail, requireConfig, requireVault, shellArg, unlockedVault } from "../common.ts";
-import { allFiles, CONFIG_FILENAME, type ProjectConfig } from "../project-config.ts";
+import { CONFIG_FILENAME, listedFile, type ProjectConfig } from "../project-config.ts";
 import { changedKeys } from "../key-diff.ts";
 import { createVaultFile } from "../project-sync.ts";
 import type { VaultTree } from "../../shared/api-types.ts";
 import { CliError, done, emit, say, style, warn } from "../ui.ts";
 import path from "node:path";
-import { syncTargets, type SyncTarget } from "../targets.ts";
+import { syncTargets, targetFlags, type SyncTarget } from "../targets.ts";
 import { countVariables, describePush } from "../output.ts";
 import { confirm } from "../prompt.ts";
 import { pullTarget } from "./pull.ts";
 import { resolveWritePath } from "../write-path.ts";
-import { flagValue, hasFlag, type ParsedArgs } from "../args.ts";
+import type { ParsedArgs } from "../args.ts";
 import { loadSyncState, recordSynced } from "../sync-state.ts";
 import { vaultFiles } from "../vault-files.ts";
 
 /**
  * Send this directory's env files to the vault as new versions: the linked
- * one, the one `--file` names, or with `--all` every file `.klef.json` lists.
+ * one, the one named (`push <file>` or `--file`), or with `--all` every file `.klef.json` lists.
  *
  * Two properties make this safer than it sounds. Saves are append-only, so the
  * previous version stays and a mistake is recoverable from the web app. And
@@ -46,11 +46,7 @@ export async function push(
 ): Promise<number> {
   const config = await requireConfig(cwd);
 
-  const targets = syncTargets(config, {
-    all: hasFlag(args, "all"),
-    file: flagValue(args, "file"),
-    path: flagValue(args, "path"),
-  });
+  const targets = syncTargets(config, targetFlags(args));
 
   // Read every file before touching the network, so a missing or empty one
   // stops the whole push rather than half of it.
@@ -65,6 +61,12 @@ export async function push(
       if (err instanceof CliError) throw err;
       return null;
     });
+    if (!read && target.file !== config.file && !listedFile(config, target.file)) {
+      throw new CliError("not_found", `Can't read ${shown} here, and ${CONFIG_FILENAME} does not list ${target.file}. Nothing pushed.`, {
+        hint: "Check the name, or pull it first if the vault has it:",
+        next: [{ command: command("list"), description: "the files the vault has" }, { command: command(`pull --file ${shellArg(target.file)}`) }],
+      });
+    }
     if (!read) {
       throw new CliError("not_found", `Can't read ${shown} here. Nothing pushed.`, {
         hint: "Pull it first, or check the path in .klef.json.",
@@ -193,7 +195,7 @@ function destinationOf(
   const resolved = findFile(tree, pullTarget(config, target.file));
   if (resolved) return { fileName: requireAccess(resolved, true).fileName, resolved };
 
-  const listed = allFiles(config).find((entry) => entry.file.toLowerCase() === target.file.toLowerCase());
+  const listed = listedFile(config, target.file);
   if (listed) return { fileName: listed.file, resolved: null };
 
   const { project } = resolveProject(tree, config);

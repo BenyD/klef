@@ -2,6 +2,7 @@
 
 import { readFile } from "node:fs/promises";
 import { flagValue, hasFlag, type ParsedArgs } from "../args.ts";
+import { fileFlag } from "../targets.ts";
 import { parseLockAfter } from "../agent-protocol.ts";
 import { requireConfig, requireVault, unlockedVault } from "../common.ts";
 import { openBrowser } from "../device-login.ts";
@@ -97,7 +98,7 @@ export async function ask(
   }
 
   const config = await requireConfig(cwd);
-  const target = localTarget(config, flagValue(args, "file"), cwd);
+  const target = localTarget(config, fileFlag(args), cwd);
   const api = await requireApi(env);
   const tree = await api.tree();
   const resolved = requireAccess(resolveTarget(tree, pullTarget(config, target.file)));

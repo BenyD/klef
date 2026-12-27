@@ -13,6 +13,7 @@ import { CliError, cmd, done, emit, note, say, style, uiMode } from "../ui.ts";
 import { vaultNameFor } from "../env-scan.ts";
 import { resolveWritePath } from "../write-path.ts";
 import { flagValue, type ParsedArgs } from "../args.ts";
+import { fileFlag } from "../targets.ts";
 import { DEFAULT_FILES, defaultFileList, defaultLinkedFile } from "../default-files.ts";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -30,6 +31,14 @@ export async function link(
   cwd: string,
 ): Promise<number> {
   const adding = flagValue(args, "add");
+  if (args.flags.has("add") && args.positionals.length > 0) {
+    throw new CliError("usage", "--add lists one file in .klef.json, so it takes no other arguments.");
+  }
+  for (const [i, flag] of ["workspace", "project", "file"].entries()) {
+    if (args.flags.has(flag) && args.positionals[i] !== undefined) {
+      throw new CliError("usage", `Name the ${flag} once: as an argument or with --${flag}, not both.`);
+    }
+  }
   if (adding !== null || args.flags.has("add")) return addFile(adding, flagValue(args, "as"), cwd);
 
   const api = await requireApi(env);
@@ -46,7 +55,7 @@ export async function link(
   const vaultNames = projectFileNames(tree, workspace, project);
   const localNames = DEFAULT_FILES.filter((name) => existsSync(path.join(cwd, name)));
   const file =
-    flagValue(args, "file") ?? args.positionals[2] ?? defaultLinkedFile(vaultNames);
+    fileFlag(args) ?? args.positionals[2] ?? defaultLinkedFile(vaultNames);
 
   const resolved = resolveTarget(tree, { workspace, project, file });
 

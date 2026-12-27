@@ -18,6 +18,8 @@ export interface CommandSpec {
   group: Group;
   /** Arguments after the name, as shown in usage: "[workspace] [project]". */
   args?: string;
+  /** The most of them it takes, where it does not check for itself. None at all without `args`. */
+  maxArgs?: number;
   summary: string;
   /** A paragraph for `klef help <command>`; the summary when absent. */
   description?: string;
@@ -101,6 +103,7 @@ export const COMMANDS: CommandSpec[] = [
     name: "link",
     group: "Get started",
     args: "[workspace] [project] [file]",
+    maxArgs: 3,
     summary: "Link this directory to a project in the vault (.klef.json)",
     description:
       "Writes .klef.json, which holds names only and is safe to commit. Records .env.local and " +
@@ -183,6 +186,7 @@ export const COMMANDS: CommandSpec[] = [
   {
     name: "pull",
     group: "Everyday",
+    args: "[file]",
     summary: "Write the vault's copy of env files here",
     description:
       "Writes each file at mode 0600 and reports how many variables it holds; never a value. " +
@@ -192,7 +196,7 @@ export const COMMANDS: CommandSpec[] = [
     flags: [FILE, PATH, ALL, FORCE],
     examples: [
       ["klef pull --all", "Every file listed in .klef.json"],
-      ["klef pull --file .env.production", "One file"],
+      ["klef pull .env.production", "One file, the same as --file .env.production"],
       ["klef pull --force", "Replace local edits with the vault's copy"],
     ],
     json: "{ files: [ { file, path, variables, version } ] }",
@@ -227,6 +231,7 @@ export const COMMANDS: CommandSpec[] = [
   {
     name: "push",
     group: "Everyday",
+    args: "[file]",
     summary: "Save local env files to the vault as new versions",
     description:
       "Shows what will change in line counts and asks once. A file .klef.json lists that the vault " +
@@ -235,6 +240,7 @@ export const COMMANDS: CommandSpec[] = [
     flags: [FILE, PATH, ALL],
     examples: [
       ["klef push", "The linked file"],
+      ["klef push .env.production", "One file, the same as --file .env.production"],
       ["klef push --all --yes", "Every listed file, no question (after asking the user)"],
     ],
     json:
@@ -244,6 +250,7 @@ export const COMMANDS: CommandSpec[] = [
   {
     name: "diff",
     group: "Everyday",
+    args: "[file]",
     summary: "Compare local files with the vault, by key, writing nothing",
     description:
       "Lists, per file, the keys only here (+), only in the vault (-) and with different values " +
@@ -252,6 +259,7 @@ export const COMMANDS: CommandSpec[] = [
     flags: [FILE, PATH, ALL, EXIT_CODE],
     examples: [
       ["klef diff --all", "Which keys differ, and how"],
+      ["klef diff .env.production", "One file, the same as --file .env.production"],
       ["klef diff --all --exit-code", "Exit 10 if anything differs, for scripts"],
     ],
     json: "{ files: [ { file, path, state, reason, onlyLocal, onlyVault, changed, declaredUnsetLocal, declaredUnsetVault } ] }",
@@ -305,6 +313,7 @@ export const COMMANDS: CommandSpec[] = [
     name: "recover",
     group: "Everyday",
     args: "<NAME> --from <version>",
+    maxArgs: 1,
     summary: "Bring one variable back from an earlier vault version",
     description:
       "For when a push replaced a file and took a key with it: copies that key's line from an " +
@@ -379,6 +388,7 @@ export const COMMANDS: CommandSpec[] = [
     name: "audit",
     group: "Look around",
     args: "[vercel|github|cloudflare]",
+    maxArgs: 1,
     summary: "Key names on Vercel, GitHub or Cloudflare vs your local files",
     description:
       "Read-only, names only, through your own vercel, gh and wrangler sign-ins. klef never " +
@@ -407,6 +417,7 @@ export const COMMANDS: CommandSpec[] = [
     name: "restore",
     group: "New machine",
     args: "[dir]",
+    maxArgs: 1,
     summary: "Pull every linked checkout under a directory",
     description:
       "For a new or reset machine: clone your repos, then run this once. It lists the checkouts " +
@@ -428,6 +439,7 @@ export const COMMANDS: CommandSpec[] = [
     name: "completion",
     group: "More",
     args: "<bash|zsh|fish>",
+    maxArgs: 1,
     summary: "Print a shell completion script",
     flags: [],
     examples: [
@@ -506,6 +518,18 @@ export function unknownFlag(spec: CommandSpec | null, given: Iterable<string>): 
     return { flag, suggestion: suggest(flag, known.map((f) => f.name)) };
   }
   return null;
+}
+
+/**
+ * What to say when a command is given more arguments than it takes, or null.
+ * It never repeats them: one could be a passphrase or a token typed in the
+ * wrong place.
+ */
+export function extraArgs(spec: CommandSpec, count: number): string | null {
+  const max = spec.args === undefined ? 0 : (spec.maxArgs ?? Infinity);
+  if (count <= max) return null;
+  if (max === 0) return `${spec.name} takes no arguments.`;
+  return `${spec.name} takes ${max === 1 ? "one argument" : `${max} arguments`} at most.`;
 }
 
 function flagLabel(f: FlagSpec): string {

@@ -147,6 +147,11 @@ export function allFiles(config: ProjectConfig): FileEntry[] {
   return config.files ?? [{ file: config.file, path: config.file }];
 }
 
+/** The entry `.klef.json` has for a vault file name, in any casing. */
+export function listedFile(config: ProjectConfig, file: string): FileEntry | undefined {
+  return allFiles(config).find((entry) => entry.file.toLowerCase() === file.toLowerCase());
+}
+
 /**
  * Where a vault file lives locally according to its `files` entry, matching
  * names case-insensitively as the vault does. Null when it has no entry, which

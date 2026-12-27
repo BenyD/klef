@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { flagValue, type ParsedArgs } from "../args.ts";
+import { fileFlag } from "../targets.ts";
 import { requireConfig, requireVault, unlockedVault } from "../common.ts";
 import { command } from "../invocation.ts";
 import { requireAccess, resolveTarget } from "../resolve.ts";
@@ -33,7 +34,7 @@ export async function recover(
   if (!isKeyName(name)) throw new CliError("usage", `"${name}" is not a variable name.`);
 
   const config = await requireConfig(cwd);
-  const target = localTarget(config, flagValue(args, "file"), cwd);
+  const target = localTarget(config, fileFlag(args), cwd);
   const api = await requireApi(env);
   const tree = await api.tree();
   const resolved = requireAccess(resolveTarget(tree, { ...config, file: target.file }));

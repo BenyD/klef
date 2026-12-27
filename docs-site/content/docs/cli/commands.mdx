@@ -177,7 +177,7 @@ JSON `data`: `{ dryRun, files: [ { file, path, action, reason, keys? } ] }`. `ac
 Writes the vault's copy of env files here, each at mode `0600`, and reports how many variables each holds; never a value. If a local file has edits that aren't in the vault, it writes nothing and exits with `conflict`. `klef sync` merges those edits, and `--force` replaces them with the vault's copy.
 
 ```bash
-klef pull [flags]
+klef pull [file] [flags]
 ```
 
 | Flag | Does |
@@ -189,9 +189,11 @@ klef pull [flags]
 
 ```bash
 klef pull --all                     # every file listed in .klef.json
-klef pull --file .env.production    # one file
+klef pull .env.production           # one file, the same as --file .env.production
 klef pull --force                   # replace local edits with the vault's copy
 ```
+
+`klef pull <file>` is the same as `--file <file>`: a file's name in the vault, one at a time, and not beside `--file` or `--all`.
 
 Each file is written to a new file that then replaces the old one, so an interrupted pull never leaves half a file. A file that is a symlink, or whose folder leads outside this directory, is refused. With `--all`, every file is checked before anything is written, so it writes all of them or none. To run something with the variables and no file on disk, use [`klef run`](/docs/cli/run/).
 
@@ -201,12 +203,12 @@ JSON `data`: `{ files: [ { file, path, variables, version } ] }`
 
 Saves local env files to the vault as new versions. It shows what will change in line counts and asks once for all of them. Every earlier version is kept, so a push can be undone in the web app. An empty local file is refused.
 
-A file `.klef.json` lists that the vault does not have yet is created, as `klef sync` does, after the same question; the summary says it is a new file. A `--file` name that neither `.klef.json` nor the vault has is refused with `not_found`, and `next` holds the `klef link --add` that lists it.
+A file `.klef.json` lists that the vault does not have yet is created, as `klef sync` does, after the same question; the summary says it is a new file. `klef push <file>` is the same as `--file <file>`: a file's name in the vault, one at a time, and not beside `--file` or `--all`. A name that neither `.klef.json` nor the vault has is refused with `not_found`, and `next` holds the `klef link --add` that lists it.
 
 If someone saved a newer version since this machine last synced the file, it says so before asking (`klef sync` merges instead). If someone saves while the push is writing, the push stops with `conflict` (exit 5) and writes nothing, rather than replacing a version you never saw.
 
 ```bash
-klef push [flags]
+klef push [file] [flags]
 ```
 
 | Flag | Does |
@@ -216,8 +218,9 @@ klef push [flags]
 | `--all` | Every file listed in `.klef.json` |
 
 ```bash
-klef push                 # the linked file
-klef push --all --yes     # every listed file, no question (after asking the user)
+klef push                    # the linked file
+klef push .env.production    # one file, the same as --file .env.production
+klef push --all --yes        # every listed file, no question (after asking the user)
 ```
 
 JSON `data`: `{ files: [ { file, path, action, new, variables, added, removed, keys: { onlyLocal, onlyVault, changed }, version } ] }`. `action` is `pushed` or `unchanged`, and `new` is true for a file this push created in the vault. `variables` counts the variables in the local file. `added` and `removed` count **lines**, not variables: an edited line is one of each, and comments count. `keys` names the variables that differ from the version the push was compared with, never a value. With `confirmation_required`, `data` lists the files a yes would push in the same shape, without `action` and `version`.
@@ -292,7 +295,7 @@ JSON `data`: `{ name, file, path, version, added }`
 Compares local files with the vault, by key, writing nothing. Each differing key is `+` (only here), `-` (only in the vault) or `~` (value differs), by name.
 
 ```bash
-klef diff [flags]
+klef diff [file] [flags]
 ```
 
 | Flag | Does |
@@ -304,8 +307,11 @@ klef diff [flags]
 
 ```bash
 klef diff --all              # which keys differ, and how
+klef diff .env.production    # one file, the same as --file .env.production
 klef diff --all --exit-code  # exit 10 if anything differs, for scripts
 ```
+
+`klef diff <file>` is the same as `--file <file>`: one at a time, and not beside `--file` or `--all`. A name that neither `.klef.json` nor the vault has is refused with `not_found`.
 
 A commented-out line such as `# STRIPE_KEY=` is reported apart from set keys, as "declared, unset" on that side, and annotates a key the other side does set (`- STRIPE_KEY  only in the vault (declared, unset here)`). Like `sync --dry-run`, `diff` is read-only: a conflict is part of its answer, so it exits 0 unless `--exit-code`.
 
