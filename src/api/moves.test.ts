@@ -85,6 +85,30 @@ async function intoTeamBody(owner: Person, target: { id: string; workspace: { ge
   return { body: { targetWorkspaceId: target.id, envKeys: [{ environment: "development", adminWrapped: generation.adminWrapped, workspaceGen: 1 }], versions }, key };
 }
 
+/** A personal project whose files carry no label: one production file with a version, two files without. */
+async function unlabelledProject(owner: Person) {
+  const ws = (await body<{ id: string }>(owner.app.request("/workspaces", json("POST", { name: `${owner.id} home` }), env))).id;
+  const projectId = (await body<{ id: string }>(owner.app.request("/projects", json("POST", { workspaceId: ws, name: "side" }), env))).id;
+  const file = async (name: string) => (await body<{ id: string }>(owner.app.request("/files", json("POST", { projectId, name }), env))).id;
+  const prodId = await file(".env.production");
+  const emptyId = await file("web.env.production");
+  const plainId = await file(".env");
+  expect((await owner.app.request(`/files/${prodId}/versions`, json("POST", { blob: await encryptBlob(owner.dek, "SECRET=live\n") }), env)).status).toBe(201);
+  const { versions } = await body<{ versions: { id: string }[] }>(owner.app.request(`/files/${prodId}/versions`, {}, env));
+  return { projectId, prodId, emptyId, plainId, versionId: versions[0]!.id };
+}
+
+/** The browser's half of moving unlabelledProject, with its one version under the named environment's key. */
+async function unlabelledMove(owner: Person, target: { id: string; workspace: { gen: number; key: Bytes } }, projectId: string, versionId: string, environment: string) {
+  const made = async (label: string) => ({ label, ...(await nextEnvKey({ workspaceId: target.id, projectId, environment: label, workspace: target.workspace, sender: owner.keypair, grantees: [] })) });
+  const keys = [await made(""), await made(environment)];
+  return {
+    targetWorkspaceId: target.id,
+    envKeys: keys.map((k) => ({ environment: k.label, adminWrapped: k.generation.adminWrapped, workspaceGen: 1 })),
+    versions: [{ id: versionId, blob: await encryptBlob(await importAesKey(keys[1]!.key), "SECRET=live\n"), keyGen: 1 }],
+  };
+}
+
 describe("moving a project into a team", () => {
   it("re-keys every version, keeps the project id, and gives preset members access", async () => {
     const owner = await person("mv-owner");
@@ -175,6 +199,56 @@ describe("moving a project into a team", () => {
     expect((await post(other, move)).status).toBe(404);
     const theirs = await team(other, "Theirs");
     expect((await post(owner, { ...move, targetWorkspaceId: theirs.id })).status).toBe(404);
+  });
+
+  it("puts an unlabelled production file under production, not under a key a Developer or Read only member is granted", async () => {
+    const owner = await person("mv-prod");
+    const acme = await team(owner, "Prod");
+    for (const [id, preset] of [["mv-prod-dev", "developer"], ["mv-prod-read", "read"]] as const) {
+      const member = await person(id);
+      const invite = await body<{ invites: { token: string }[] }>(owner.app.request(`/workspaces/${acme.id}/invites`, json("POST", { emails: [`${id}@test.dev`], role: "member", preset }), env));
+      expect((await member.app.request(`/invites/${invite.invites[0]!.token}/accept`, { method: "POST" }, env)).status).toBe(200);
+    }
+
+    const { projectId, prodId, plainId, emptyId, versionId } = await unlabelledProject(owner);
+    const move = await unlabelledMove(owner, acme, projectId, versionId, "production");
+    // Keys for the stored labels alone would leave production unlabelled.
+    const stale = { ...move, envKeys: move.envKeys.filter((k) => k.environment === "") };
+    expect((await owner.app.request(`/projects/${projectId}/move`, json("POST", stale), env)).status).toBe(400);
+    expect((await owner.app.request(`/projects/${projectId}/move`, json("POST", move), env)).status).toBe(200);
+
+    const files = await env.DB.prepare("SELECT id, environment FROM env_files WHERE project_id = ?").bind(projectId).all<{ id: string; environment: string | null }>();
+    expect(Object.fromEntries(files.results.map((f) => [f.id, f.environment]))).toEqual({ [prodId]: "production", [emptyId]: "production", [plainId]: null });
+    const scope = await env.DB.prepare("SELECT k.environment FROM env_versions v JOIN env_keys k ON k.id = v.key_scope WHERE v.id = ?").bind(versionId).first<{ environment: string }>();
+    expect(scope?.environment).toBe("production");
+    const grants = await env.DB.prepare("SELECT user_id, environment FROM env_grants WHERE project_id = ? ORDER BY user_id").bind(projectId).all();
+    expect(grants.results).toEqual([
+      { user_id: "mv-prod-dev", environment: "" },
+      { user_id: "mv-prod-read", environment: "" },
+    ]);
+  });
+
+  it("refuses a move when a file is renamed after its label is read", async () => {
+    const owner = await person("mv-rename");
+    const acme = await team(owner, "Rename");
+    const { projectId, plainId, versionId } = await unlabelledProject(owner);
+    const move = await unlabelledMove(owner, acme, projectId, versionId, "production");
+    const racing = raceEnv(env, "preset IN ('developer', 'read')", async () => {
+      expect((await owner.app.request(`/files/${plainId}`, json("PATCH", { name: ".env.production.local" }), env)).status).toBe(200);
+    });
+    expect((await owner.app.request(`/projects/${projectId}/move`, json("POST", move), racing)).status).toBe(409);
+    const row = await env.DB.prepare("SELECT workspace_id FROM projects WHERE id = ?").bind(projectId).first<{ workspace_id: string }>();
+    expect(row?.workspace_id).not.toBe(acme.id);
+  });
+
+  it("leaves labels alone when the target is a personal workspace", async () => {
+    const owner = await person("mv-personal");
+    const { projectId, prodId, versionId } = await unlabelledProject(owner);
+    const other = (await body<{ id: string }>(owner.app.request("/workspaces", json("POST", { name: "Second" }), env))).id;
+    const versions = [{ id: versionId, blob: await encryptBlob(owner.dek, "SECRET=live\n") }];
+    expect((await owner.app.request(`/projects/${projectId}/move`, json("POST", { targetWorkspaceId: other, versions }), env)).status).toBe(200);
+    const file = await env.DB.prepare("SELECT environment FROM env_files WHERE id = ?").bind(prodId).first<{ environment: string | null }>();
+    expect(file?.environment).toBeNull();
   });
 });
 

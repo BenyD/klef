@@ -271,7 +271,9 @@ export async function moveProject(
   onProgress?: (done: number, total: number) => void,
 ): Promise<void> {
   const keyring = keyringOrThrow(dek);
-  const labels = [...new Set(project.files.map((f) => f.environment ?? ""))];
+  // The server gives an unlabelled file the label its name implies.
+  const labelOf = (f: ProjectNode["files"][number]) => effectiveEnvironment(f.name, f.environment) ?? "";
+  const labels = [...new Set(project.files.map(labelOf))];
 
   // Fresh keys for a team target, made under its workspace key.
   const envKeys = new Map<string, { key: CryptoKey; adminWrapped: WrappedKey }>();
@@ -298,7 +300,7 @@ export async function moveProject(
 
   const out = await reencrypt(
     dek,
-    project.files.map((f) => ({ fileId: f.id, key: target.team ? envKeys.get(f.environment ?? "")!.key : dek })),
+    project.files.map((f) => ({ fileId: f.id, key: target.team ? envKeys.get(labelOf(f))!.key : dek })),
     "Nothing was moved.",
     onProgress,
   );
