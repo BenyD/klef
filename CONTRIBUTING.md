@@ -40,10 +40,13 @@ works on Windows too.
 git clone https://github.com/BenyD/klef.git
 cd klef
 pnpm install
-cp .dev.vars.example .dev.vars   # auth secrets for local dev
-pnpm db:migrate:local            # apply migrations to local D1
-pnpm dev                         # SPA + Worker + local D1, one server
+cp .env.example .env.local   # auth secrets for local dev
+pnpm db:migrate:local        # apply migrations to local D1
+pnpm dev                     # SPA + Worker + local D1, one server
 ```
+
+If you still have a `.dev.vars` from before, rename it to `.env.local`:
+Wrangler ignores `.env.local` while a `.dev.vars` exists.
 
 The docs site is separate: `pnpm docs:dev` serves it at `/docs`. To run the
 CLI from source, use `pnpm cli <command>`. The [README](./README.md#develop)
@@ -62,7 +65,7 @@ pnpm build        # typecheck + production build
 New behaviour ships with tests. Crypto and other pure logic goes in small
 headless functions tested in isolation. Worker tests (`src/api/**`) run in
 real `workerd` through `@cloudflare/vitest-pool-workers` and need no
-`.dev.vars`.
+`.env.local`.
 
 On Windows, some unit tests are known to fail only because of file modes,
 path separators or CRLF line endings. CI runs on Linux and is the
