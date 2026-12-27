@@ -1,40 +1,75 @@
-// The frame every Klef email shares, modelled on the best product mail (the
-// Slack confirm email in React Email's demos): the mark, a bold heading,
-// readable body text, one highlight box for the thing that matters, and a
-// footer of links and fine print. Email clients ignore most CSS, so styles
-// are inline and colours are the fixed brand values from
-// src/web/styles/tokens.css, not tokens.
+// The frame every Klef email shares: the app's own layout, drawn for a mail
+// client. A white panel sits on the cool grey canvas, a header strip says
+// what the email is about, hairlines separate rows, and there is one ember
+// button. What stands for a file or a command is mono, and a value is always
+// masked. The rules are src/web/styles/DESIGN.md's; its framed panel owes
+// something to Barebone and the Vercel invite in React Email's gallery.
+//
+// Mail clients ignore custom properties and oklch, so light colours are
+// inline hex, and dark ones come from the classes in DARK_CSS, for the
+// clients that honour prefers-color-scheme. Both are the values in
+// src/web/styles/tokens.css, converted.
 
-import type { CSSProperties, ReactNode } from "react";
-import { Body, Button, Column, Container, Head, Heading, Html, Img, Link, Preview, Row, Section, Text } from "react-email";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Body, Button, Column, Container, Head, Heading, Hr, Html, Img, Link, Preview, Row, Section, Text } from "react-email";
 import { LEGAL } from "../shared/legal.ts";
 
-export const BRAND = {
-  ember: "#F4823A",
-  ink: "#17181B",
-  text: "#1D1C1D",
-  muted: "#6B6F78",
-  box: "#F5F4F5",
-  page: "#FFFFFF",
+const LIGHT = {
+  canvas: "#F6F7F8",
+  panel: "#FFFFFF",
+  well: "#F8F9F9",
+  line: "#E1E3E6",
+  text: "#17181B",
+  muted: "#5D6067",
+  key: "#0068A7",
+  ember: "#F88A3D",
+  onEmber: "#1E130E",
+  warning: "#9D6800",
+  warningWell: "#FBF6EC",
+  warningLine: "#EBDCBD",
 } as const;
+
+const DARK_CSS = `
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .k-canvas { background-color: #0B0C0E !important; }
+  .k-panel { background-color: #121314 !important; }
+  .k-well { background-color: #1A1B1D !important; }
+  .k-panel, .k-well, .k-line { border-color: #2A2C2F !important; }
+  .k-text { color: #EFF0F2 !important; }
+  .k-muted { color: #9EA2A8 !important; }
+  .k-key { color: #77BFF3 !important; }
+  .k-warning { background-color: #241E12 !important; border-color: #4A3C1D !important; }
+  .k-warning-title { color: #E4B750 !important; }
+}
+@media (max-width: 480px) {
+  /* A Section's padding lands on its cell, not on the table with the class. */
+  .k-outer > tbody > tr > td { padding: 16px 12px 32px !important; }
+  .k-pad > tbody > tr > td { padding-left: 20px !important; padding-right: 20px !important; }
+  .k-stack { display: block !important; width: 100% !important; text-align: left !important; }
+  .k-links { padding-top: 8px !important; }
+}
+`;
 
 const font =
   "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const mono = "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
 
-/**
- * The whole type scale: four sizes and nothing else, each with its own line
- * height, so every email reads the same. Spacing below runs on 8px steps.
- */
+/** The app's scale, one step up in body size because mail is read, not scanned. */
 export const TYPE = {
-  title: { fontSize: 28, lineHeight: "36px", fontWeight: 700, letterSpacing: "-0.5px" },
-  body: { fontSize: 16, lineHeight: "26px" },
-  small: { fontSize: 14, lineHeight: "22px" },
-  caption: { fontSize: 13, lineHeight: "20px" },
+  title: { fontSize: 20, lineHeight: "28px", fontWeight: 600, letterSpacing: "-0.014em" },
+  body: { fontSize: 15, lineHeight: "24px" },
+  row: { fontSize: 14, lineHeight: "20px" },
+  meta: { fontSize: 12, lineHeight: "18px" },
+  // Ligatures off: a command has to read back exactly as typed.
+  mono: { fontSize: 13, lineHeight: "20px", fontFamily: mono, fontVariantLigatures: "none" },
 } satisfies Record<string, CSSProperties>;
 
+const RADIUS = { panel: 12, control: 8 } as const;
+const GUTTER = 32;
+
 // The React Email preview server (pnpm email:dev) serves src/emails/static;
-// real mail loads the copies klef.sh serves from public/email.
+// real mail loads the copy klef.sh serves from public/email.
 const previewing = typeof process !== "undefined" && process.env?.NODE_ENV === "development";
 const asset = (origin: string, file: string) => (previewing ? `/static/${file}` : `${origin}/email/${file}`);
 
@@ -46,60 +81,90 @@ export interface EmailBase {
 export function EmailLayout({
   preview,
   origin = "https://klef.sh",
+  context,
   footer,
   children,
 }: {
   /** The line inboxes show next to the subject. */
   preview: string;
   origin?: string;
+  /** What this is about, in the header strip: a workspace's name, or "Security". */
+  context: string;
   /** Why this person got this email, in a sentence. */
   footer: ReactNode;
   children: ReactNode;
 }) {
-  const caption = { ...TYPE.caption, color: BRAND.muted } as const;
-  const footerLink = { ...TYPE.caption, color: BRAND.muted, fontWeight: 500, textDecoration: "none" } as const;
-  // Links sit apart on spacing alone, no separator character.
-  const gap = "     ";
+  const meta = { ...TYPE.meta, color: LIGHT.muted } as const;
+  const links = [
+    ["Docs", `${origin}/docs`],
+    ["Privacy", `${origin}/privacy`],
+    ["Terms", `${origin}/terms`],
+    ["Help", `mailto:${LEGAL.email}`],
+  ] as const;
   return (
     <Html lang="en">
-      <Head />
+      <Head>
+        <meta name="color-scheme" content="light dark" />
+        <meta name="supported-color-schemes" content="light dark" />
+        <style dangerouslySetInnerHTML={{ __html: DARK_CSS }} />
+      </Head>
       <Preview>{preview}</Preview>
-      <Body style={{ backgroundColor: BRAND.page, margin: "0 auto", fontFamily: font }}>
-        <Container style={{ maxWidth: 560, margin: "0 auto", padding: "0 20px" }}>
-          <Section style={{ marginTop: 32 }}>
-            <Link href={origin}>
-              <Img src={asset(origin, "logo.png")} width="40" height="40" alt="Klef" style={{ borderRadius: 9 }} />
-            </Link>
-          </Section>
-          {children}
-          <Text style={{ ...TYPE.small, color: BRAND.muted, margin: "32px 0 0" }}>{footer}</Text>
-          <Section style={{ borderTop: `1px solid ${BRAND.box}`, marginTop: 32, paddingTop: 32 }}>
-            <Link href={origin}>
-              <Img src={asset(origin, "wordmark.png")} width="100" height="30" alt="Klef" />
-            </Link>
-            <Text style={{ ...caption, margin: "16px 0 0" }}>
-              The end-to-end encrypted .env vault your coding agent can use but cannot read.
-            </Text>
-            <Text style={{ ...caption, margin: "16px 0 0" }}>
-              <Link href={`${origin}/docs`} style={footerLink}>
-                Docs
-              </Link>
-              {gap}
-              <Link href={`${origin}/privacy`} style={footerLink}>
-                Privacy
-              </Link>
-              {gap}
-              <Link href={`${origin}/terms`} style={footerLink}>
-                Terms
-              </Link>
-              {gap}
-              <Link href={`mailto:${LEGAL.email}`} style={footerLink}>
-                Help
-              </Link>
-            </Text>
-            <Text style={{ ...caption, margin: "16px 0 48px" }}>© {new Date().getFullYear()} Klef. All rights reserved.</Text>
-          </Section>
-        </Container>
+      <Body className="k-canvas" style={{ backgroundColor: LIGHT.canvas, margin: 0, padding: 0, fontFamily: font }}>
+        <Section className="k-canvas k-outer" style={{ backgroundColor: LIGHT.canvas, padding: "40px 16px 48px" }}>
+          <Container
+            className="k-panel"
+            style={{
+              maxWidth: 560,
+              margin: "0 auto",
+              backgroundColor: LIGHT.panel,
+              border: `1px solid ${LIGHT.line}`,
+              borderRadius: RADIUS.panel,
+              borderCollapse: "separate",
+              overflow: "hidden",
+            }}
+          >
+            <Section className="k-line k-pad" style={{ padding: `14px ${GUTTER}px`, borderBottom: `1px solid ${LIGHT.line}` }}>
+              <Row>
+                <Column style={{ width: 32 }}>
+                  <Img src={asset(origin, "logo.png")} width="24" height="24" alt="" style={{ borderRadius: 6 }} />
+                </Column>
+                <Column>
+                  <Link href={origin} className="k-text" style={{ ...TYPE.row, fontWeight: 600, color: LIGHT.text, textDecoration: "none" }}>
+                    Klef
+                  </Link>
+                </Column>
+                <Column align="right" className="k-muted" style={{ ...TYPE.meta, color: LIGHT.muted }}>
+                  {context}
+                </Column>
+              </Row>
+            </Section>
+            <Section className="k-pad" style={{ padding: `32px ${GUTTER}px` }}>{children}</Section>
+          </Container>
+          <Container style={{ maxWidth: 560, margin: "0 auto" }}>
+            <Section className="k-pad" style={{ padding: `24px ${GUTTER}px 0` }}>
+              <Text className="k-muted" style={{ ...meta, margin: 0 }}>
+                {footer}
+              </Text>
+              <Hr className="k-line" style={{ borderColor: LIGHT.line, margin: "16px 0" }} />
+              <Row>
+                <Column className="k-stack k-muted" style={meta}>
+                  © {new Date().getFullYear()} Klef. All rights reserved.
+                </Column>
+                <Column className="k-stack k-links" align="right" style={meta}>
+                  {links.map(([label, href], i) => (
+                    // The space keeps the links apart in the plain-text version.
+                    <Fragment key={label}>
+                      {i > 0 && " "}
+                      <Link href={href} className="k-muted" style={{ ...meta, textDecoration: "none", marginLeft: i ? 12 : 0 }}>
+                        {label}
+                      </Link>
+                    </Fragment>
+                  ))}
+                </Column>
+              </Row>
+            </Section>
+          </Container>
+        </Section>
       </Body>
     </Html>
   );
@@ -107,32 +172,37 @@ export function EmailLayout({
 
 export function Title({ children }: { children: ReactNode }) {
   return (
-    <Heading as="h1" style={{ ...TYPE.title, color: BRAND.text, margin: "32px 0 16px", padding: 0 }}>
+    <Heading as="h1" className="k-text" style={{ ...TYPE.title, color: LIGHT.text, margin: "0 0 8px", padding: 0 }}>
       {children}
     </Heading>
   );
 }
 
+/** Body copy; `muted` is the small print under the action. */
 export function Para({ children, muted = false }: { children: ReactNode; muted?: boolean }) {
   return (
-    <Text style={{ ...(muted ? TYPE.small : TYPE.body), color: muted ? BRAND.muted : BRAND.text, margin: "0 0 16px" }}>
+    <Text
+      className={muted ? "k-muted" : "k-text"}
+      style={{ ...(muted ? TYPE.row : TYPE.body), color: muted ? LIGHT.muted : LIGHT.text, margin: "0 0 24px" }}
+    >
       {children}
     </Text>
   );
 }
 
+/** The one primary in view. */
 export function Action({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Section style={{ margin: "8px 0 24px" }}>
+    <Section style={{ margin: "0 0 24px" }}>
       <Button
         href={href}
         style={{
-          ...TYPE.body,
-          fontWeight: 600,
-          backgroundColor: BRAND.ember,
-          color: BRAND.ink,
-          borderRadius: 6,
-          padding: "12px 20px",
+          ...TYPE.row,
+          fontWeight: 500,
+          backgroundColor: LIGHT.ember,
+          color: LIGHT.onEmber,
+          borderRadius: RADIUS.control,
+          padding: "10px 16px",
           textDecoration: "none",
           display: "inline-block",
         }}
@@ -143,31 +213,80 @@ export function Action({ href, children }: { href: string; children: ReactNode }
   );
 }
 
-/**
- * The one thing that matters, in a soft box: an access level, a device, a
- * price. The value reads at body size, set apart by weight, not by size.
- */
-export function Fact({ label, value, detail }: { label: string; value: ReactNode; detail?: ReactNode }) {
+const boxed: CSSProperties = {
+  border: `1px solid ${LIGHT.line}`,
+  borderRadius: RADIUS.control,
+  borderCollapse: "separate",
+  overflow: "hidden",
+  margin: "0 0 24px",
+};
+
+export interface Detail {
+  label: string;
+  value: ReactNode;
+  /** A second, quieter line under the value. */
+  note?: ReactNode;
+  /** For what is typed or named by a machine: a device, an environment. */
+  mono?: boolean;
+}
+
+/** The facts, as the app's settings rows: a label, its value, a hairline between. */
+export function Details({ rows }: { rows: Detail[] }) {
   return (
-    <Section style={{ backgroundColor: BRAND.box, borderRadius: 6, padding: "16px 20px", margin: "8px 0 24px" }}>
-      <Text style={{ ...TYPE.caption, color: BRAND.muted, margin: 0 }}>{label}</Text>
-      <Text style={{ ...TYPE.body, fontWeight: 600, color: BRAND.text, margin: 0 }}>{value}</Text>
-      {detail && <Text style={{ ...TYPE.caption, color: BRAND.muted, margin: 0 }}>{detail}</Text>}
+    <Section className="k-line" style={boxed}>
+      {rows.map((r, i) => (
+        <Section key={r.label} className="k-line" style={{ padding: "10px 16px", ...(i ? { borderTop: `1px solid ${LIGHT.line}` } : {}) }}>
+          <Row>
+            <Column className="k-muted" style={{ ...TYPE.row, color: LIGHT.muted, width: 104, verticalAlign: "top" }}>
+              {r.label}
+            </Column>
+            <Column style={{ verticalAlign: "top" }}>
+              <Text className="k-text" style={{ ...TYPE.row, ...(r.mono ? TYPE.mono : { fontWeight: 500 }), color: LIGHT.text, margin: 0, overflowWrap: "break-word" }}>
+                {r.value}
+              </Text>
+              {r.note && (
+                <Text className="k-muted" style={{ ...TYPE.meta, color: LIGHT.muted, margin: "2px 0 0" }}>
+                  {r.note}
+                </Text>
+              )}
+            </Column>
+          </Row>
+        </Section>
+      ))}
     </Section>
   );
 }
 
-export function Code({ children }: { children: ReactNode }) {
+/** Something at risk to read first, on the warning tint; the text stays plain. */
+export function Callout({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Section
+      className="k-warning"
+      style={{ ...boxed, backgroundColor: LIGHT.warningWell, borderColor: LIGHT.warningLine, padding: "12px 16px" }}
+    >
+      <Text className="k-warning-title" style={{ ...TYPE.row, fontWeight: 500, color: LIGHT.warning, margin: 0 }}>
+        {title}
+      </Text>
+      <Text className="k-text" style={{ ...TYPE.row, color: LIGHT.text, margin: "2px 0 0" }}>
+        {children}
+      </Text>
+    </Section>
+  );
+}
+
+/** A command to run, on the quiet fill. */
+export function Command({ children }: { children: string }) {
   return (
     <Text
+      className="k-well k-text"
       style={{
-        ...TYPE.small,
-        fontFamily: mono,
-        color: BRAND.text,
-        backgroundColor: BRAND.box,
-        borderRadius: 6,
-        padding: "12px 16px",
-        margin: "0 0 16px",
+        ...TYPE.mono,
+        color: LIGHT.text,
+        backgroundColor: LIGHT.well,
+        border: `1px solid ${LIGHT.line}`,
+        borderRadius: RADIUS.control,
+        padding: "8px 12px",
+        margin: "8px 0 0",
       }}
     >
       {children}
@@ -175,52 +294,77 @@ export function Code({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * One numbered step, with its command tucked under it: 8px between the two,
- * 24px before the next step, so each command reads as part of its step.
- */
-export function Step({ n, children, command }: { n: number; children: ReactNode; command?: string }) {
+/** Numbered steps, each with its command tucked under it. */
+export function Steps({ steps }: { steps: { text: ReactNode; command?: string }[] }) {
   return (
-    <Section style={{ margin: "0 0 24px" }}>
-      <Row>
-        <Column style={{ width: 28, verticalAlign: "top" }}>
-          <Text style={{ ...TYPE.body, fontWeight: 600, color: BRAND.ember, margin: 0 }}>{n}</Text>
-        </Column>
-        <Column style={{ verticalAlign: "top" }}>
-          <Text style={{ ...TYPE.body, color: BRAND.text, margin: 0 }}>{children}</Text>
-          {command && (
-            <Text
-              style={{
-                ...TYPE.small,
-                fontFamily: mono,
-                color: BRAND.text,
-                backgroundColor: BRAND.box,
-                borderRadius: 6,
-                padding: "8px 12px",
-                margin: "8px 0 0",
-              }}
-            >
-              {command}
+    <Section style={{ margin: "0 0 8px" }}>
+      {steps.map((s, i) => (
+        <Row key={i} style={{ marginBottom: 16 }}>
+          <Column className="k-muted" style={{ ...TYPE.mono, color: LIGHT.muted, lineHeight: "24px", width: 28, verticalAlign: "top" }}>
+            {i + 1}
+          </Column>
+          <Column style={{ verticalAlign: "top" }}>
+            <Text className="k-text" style={{ ...TYPE.body, color: LIGHT.text, margin: 0 }}>
+              {s.text}
             </Text>
-          )}
-        </Column>
-      </Row>
+            {s.command && <Command>{s.command}</Command>}
+          </Column>
+        </Row>
+      ))}
     </Section>
   );
 }
 
-export function Divider() {
-  return <Section style={{ borderTop: `1px solid ${BRAND.box}`, margin: "8px 0 24px" }} />;
+/**
+ * An env file as Klef's servers have it: names in the clear, values masked.
+ * A picture of the product, so the plain-text version leaves it out.
+ */
+export function MaskedFile({ name, keys }: { name: string; keys: string[] }) {
+  return (
+    <Section className="k-line" style={boxed} data-skip-in-text="true">
+      <Section className="k-well" style={{ backgroundColor: LIGHT.well, padding: "8px 16px" }}>
+        <Row>
+          <Column className="k-text" style={{ ...TYPE.mono, color: LIGHT.text }}>
+            {name}
+          </Column>
+          <Column align="right" className="k-muted" style={{ ...TYPE.meta, color: LIGHT.muted }}>
+            Encrypted
+          </Column>
+        </Row>
+      </Section>
+      <Section className="k-line" style={{ borderTop: `1px solid ${LIGHT.line}`, padding: "10px 16px" }}>
+        {keys.map((k, i) => (
+          <Text key={k} style={{ ...TYPE.mono, lineHeight: "24px", margin: 0, whiteSpace: "nowrap" }}>
+            <span className="k-key" style={{ color: LIGHT.key }}>
+              {k}
+            </span>
+            <span className="k-muted" style={{ color: LIGHT.muted }}>
+              ={"•".repeat(8 + ((i * 3) % 5))}
+            </span>
+          </Text>
+        ))}
+      </Section>
+    </Section>
+  );
 }
 
 /** A plain fallback link under a button, for clients that hide buttons. */
 export function Fallback({ href }: { href: string }) {
   return (
-    <Text style={{ ...TYPE.caption, color: BRAND.muted, margin: "-8px 0 24px", wordBreak: "break-all" }}>
-      Or copy this link{" "}
-      <Link href={href} style={{ color: BRAND.muted, textDecoration: "underline" }}>
+    <Text className="k-muted" style={{ ...TYPE.meta, color: LIGHT.muted, margin: "-8px 0 24px", wordBreak: "break-all" }}>
+      Or open this link{" "}
+      <Link href={href} className="k-muted" style={{ color: LIGHT.muted, textDecoration: "underline" }}>
         {href}
       </Link>
+    </Text>
+  );
+}
+
+/** The last line in the panel: no space under it but the panel's own. */
+export function Note({ children }: { children: ReactNode }) {
+  return (
+    <Text className="k-muted" style={{ ...TYPE.row, color: LIGHT.muted, margin: 0 }}>
+      {children}
     </Text>
   );
 }

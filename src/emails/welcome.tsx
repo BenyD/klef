@@ -1,4 +1,4 @@
-import { Action, Divider, EmailLayout, type EmailBase, Para, Step, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, MaskedFile, Note, Para, Steps, Title } from "./layout.tsx";
 
 export interface WelcomeProps extends EmailBase {
   name: string;
@@ -11,27 +11,28 @@ export default function Welcome({ name, origin = "https://klef.sh" }: WelcomePro
   return (
     <EmailLayout
       origin={origin}
+      context="Your account"
       preview="Your vault is ready. Three steps to your first synced .env."
       footer="You get this once, because you created a Klef account."
     >
       <Title>Welcome to Klef, {name}</Title>
       <Para>
-        Your .env files are encrypted in your browser before they leave it. Klef never sees a value, and neither does
-        your coding agent.
+        Your env files are encrypted in your browser before they leave it. This is all Klef ever sees, and all your
+        coding agent sees.
       </Para>
-      <Step n={1}>Create a project and paste in an env file.</Step>
-      <Step n={2} command="npx @klefsh/cli setup">
-        In your repo, link the project and set up your coding agent.
-      </Step>
-      <Step n={3} command="klef run -- npm run dev">
-        Run your app with the values. Your agent can too, without ever reading them.
-      </Step>
+      <MaskedFile name=".env.local" keys={["DATABASE_URL", "STRIPE_SECRET_KEY", "OPENAI_API_KEY"]} />
+      <Steps
+        steps={[
+          { text: "Create a project and paste in an env file." },
+          { text: "In your repo, link the project and set up your coding agent.", command: "npx @klefsh/cli setup" },
+          { text: "Run your app with the values in place.", command: "npx @klefsh/cli run -- npm run dev" },
+        ]}
+      />
       <Action href={`${origin}/app`}>Open your vault</Action>
-      <Divider />
-      <Para muted>
-        Lost your passphrase? Nobody can reset it, us included. Keep your recovery key somewhere safe. Questions go to
-        hello@klef.sh, and a person answers.
-      </Para>
+      <Note>
+        Keep your recovery key somewhere safe. Nobody can reset a vault, us included. Stuck? Reply to this email and a
+        person answers.
+      </Note>
     </EmailLayout>
   );
 }

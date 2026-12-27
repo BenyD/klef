@@ -1,4 +1,4 @@
-import { Action, EmailLayout, type EmailBase, Fact, Fallback, Para, Title } from "./layout.tsx";
+import { Action, Details, EmailLayout, type EmailBase, Fallback, Note, Para, Title } from "./layout.tsx";
 
 export interface TeamInviteProps extends EmailBase {
   inviterName: string;
@@ -19,18 +19,22 @@ export default function TeamInvite(p: TeamInviteProps) {
   return (
     <EmailLayout
       origin={p.origin}
+      context="Invite"
       preview={`Join ${p.teamName} to share its env files, end to end encrypted.`}
       footer={`You get this because ${p.inviterName} invited this address. If you did not expect it, ignore it.`}
     >
-      <Title>Join {p.teamName}</Title>
-      <Para>{p.inviterName} invited you to share the team's env files on Klef.</Para>
-      <Fact label="Your access" value={p.access} detail={p.accessDetail} />
-      <Action href={p.inviteUrl}>Join team</Action>
+      <Title>Join {p.teamName} on Klef</Title>
+      <Para>{p.inviterName} invited you to share this workspace's env files, end to end encrypted.</Para>
+      <Details
+        rows={[
+          { label: "Workspace", value: p.teamName },
+          { label: "Your access", value: p.access, note: p.accessDetail },
+          { label: "Expires", value: `In ${p.expiresInDays} ${p.expiresInDays === 1 ? "day" : "days"}` },
+        ]}
+      />
+      <Action href={p.inviteUrl}>Accept invite</Action>
       <Fallback href={p.inviteUrl} />
-      <Para muted>
-        The link works once, only for this address, for {p.expiresInDays} days. An admin gives you access once you
-        join.
-      </Para>
+      <Note>The link works once, and only for this address. After you join, an admin gives you access to the files.</Note>
     </EmailLayout>
   );
 }
