@@ -1,7 +1,8 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { useTheme } from "next-themes";
 import { useSession } from "./auth.ts";
+import { isSigningOut } from "./lib/sign-out.ts";
 import { useReturnPath } from "./lib/return-path.ts";
 import { shouldLoadDocs } from "./lib/docs-route.ts";
 import { lazyPage } from "./lib/lazy-page.tsx";
@@ -111,12 +112,19 @@ function ThemeFavicon() {
 function AppArea() {
   const { data: session, isPending } = useSession();
   const { pathname } = useLocation();
+  const prefetchedFor = useRef<string | null>(null);
   if (isPending) return <AppShellSkeleton />;
+  if (!session && isSigningOut()) return <AppShellSkeleton />;
   // Remember where the user was headed (e.g. /my-team) so sign-in returns there.
   if (!session) return <Navigate to="/auth" replace state={{ from: pathname }} />;
   // Start the vault and tree requests now, alongside the app chunk, rather
-  // than one after another once it has mounted. Idempotent per user.
-  prefetchAppData(session.user.id);
+  // than one after another once it has mounted. Once per user, not on every
+  // render: one just after signing out would be refused, and a 401 sends the
+  // page to /auth.
+  if (prefetchedFor.current !== session.user.id) {
+    prefetchedFor.current = session.user.id;
+    prefetchAppData(session.user.id);
+  }
   return (
     <VaultArea
       userId={session.user.id}
@@ -125,6 +133,16 @@ function AppArea() {
       image={session.user.image}
     />
   );
+}
+
+/**
+ * The landing page, or the app for someone signed in. The Worker redirects a
+ * direct visit to "/"; this covers links followed inside the SPA. The landing
+ * page shows while the session loads, so visitors never wait on it.
+ */
+function HomeRoute() {
+  const { data: session } = useSession();
+  return session ? <Navigate to="/app" replace /> : <Landing />;
 }
 
 /** The CLI approval page, behind the same gate as the app itself. */
@@ -183,7 +201,7 @@ export function App() {
       <ThemeFavicon />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          <Route path="/" element={<Landing />} />
+          <Route path="/" element={<HomeRoute />} />
           <Route path="/compare" element={<Compare />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/security" element={<Security />} />

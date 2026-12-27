@@ -34,7 +34,12 @@ export interface PasskeySignInDeps {
 export async function signInAndUnlock(
   deps: PasskeySignInDeps,
   { autoFill = false }: { autoFill?: boolean } = {},
-): Promise<{ error: PasskeySignInResult["error"] | null; unlocked: boolean }> {
+): Promise<{
+  error: PasskeySignInResult["error"] | null;
+  unlocked: boolean;
+  /** Set when this passkey could unlock but isn't set up to: its credential id. */
+  canEnroll?: string;
+}> {
   const res = await deps.signIn({
     extensions: { prf: { eval: { first: unlockPrfSalt() } } },
     returnWebAuthnResponse: true,
@@ -50,7 +55,13 @@ export async function signInAndUnlock(
     const wrap = vault.passkeyWraps?.find(
       (w) => w.credentialId === credentialId && w.prfSalt === UNLOCK_PRF_SALT_B64,
     );
-    if (!wrap) return { error: null, unlocked: false };
+    if (!wrap) {
+      // One on an old salt is set up already, and moves over at its next unlock.
+      const enrolled = vault.passkeyWraps?.some((w) => w.credentialId === credentialId);
+      return vault.exists && !enrolled
+        ? { error: null, unlocked: false, canEnroll: credentialId }
+        : { error: null, unlocked: false };
+    }
     await deps.saveDek(userId, await unlockWithPrfSecret(secret, wrap.wrappedDek));
     return { error: null, unlocked: true };
   } catch {

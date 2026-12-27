@@ -21,9 +21,10 @@ Workspace, project and file names are stored in plaintext, so the server can lis
 | --- | --- |
 | New workspace | Workspace switcher in the sidebar. Give it a name and, optionally, an icon. |
 | Rename a workspace, change its icon | Settings, Workspace, General |
+| Reorder workspaces | Settings, Workspace, Order. The order is kept in this browser. Klef opens the workspace you used last there. |
 | Delete a workspace | Settings, Workspace, Danger zone. You type its name to confirm. Your only personal workspace cannot be deleted. A team can be deleted only by its owner, once everyone else is removed. |
 | New project | Sidebar. Name, optional tech stack, optional icon. |
-| Edit or move a project | The project's menu in the sidebar. Moving needs a second workspace. |
+| Edit or move a project | The project's menu in the sidebar. Moving needs a second workspace. Into or out of a team, your browser encrypts every version again, so keep the tab open until it finishes. In each repo linked to the project, change `workspace` in `.klef.json` to the new workspace's name. |
 | New file | The project's menu. Type a name or pick a suggested one; the environment comes from the name. |
 | Rename or delete a file | The file's menu in the sidebar. Deleting a file removes all of its versions. |
 
@@ -35,7 +36,7 @@ A workspace's slug is made from its name: lowercase letters, digits and dashes, 
 
 ### Project icons
 
-A new project or workspace starts with an optional **Link**. Paste a website address (its favicon becomes the icon), a GitHub address (the owner's avatar), or an image URL. Until you type a name yourself, the name is filled in from the link too: a repo's name, a hosted subdomain such as `my-app` in `my-app.vercel.app`, or the site's own name. To use your own image instead, click the icon next to the name and upload one.
+A new project starts with an optional **Link**. Paste a website address (its favicon becomes the icon), a GitHub address (the owner's avatar), or an image URL. Until you type a name yourself, the name is filled in from the link too: a repo's name, a hosted subdomain such as `my-app` in `my-app.vercel.app`, or the site's own name. To use your own image instead, click the icon next to the name and upload one. Workspaces and teams have the same icon button, without the link.
 
 ### Suggested file names
 

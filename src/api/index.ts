@@ -165,12 +165,42 @@ app.all("/.well-known/*", (c) => c.json({ ok: false, error: "Not found" }, 404))
 // the docs, which are the content worth reading in one fetch.
 app.on(["GET", "HEAD"], "/llms-full.txt", (c) => c.redirect("/docs/llms-full.txt", 301));
 
+/**
+ * A redirect to /app when the request carries a valid session, else null. The
+ * session is checked, not just the cookie's presence: a dead cookie would send
+ * its owner to sign-in and never let them see the landing page. The landing
+ * page must not depend on the database, so a failed check shows it.
+ */
+async function redirectSignedIn(env: Env, req: Request): Promise<Response | null> {
+  if (!req.headers.get("cookie")?.includes("session_token=")) return null;
+  try {
+    const { headers, response } = await createAuth(env).api.getSession({
+      headers: req.headers,
+      returnHeaders: true,
+    });
+    if (!response) return null;
+    const res = new Response(null, {
+      status: 302,
+      headers: { Location: "/app", "Cache-Control": "no-store" },
+    });
+    // The check may have renewed the session; pass its cookies on.
+    for (const cookie of headers.getSetCookie()) res.headers.append("set-cookie", cookie);
+    return res;
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}
+
 // The landing page. index.html is the bare app shell that /app, workspace URLs
 // and unknown paths fall back to (no landing markup to parse and throw away),
 // so the prerendered landing lives in home.html and "/" is routed here
 // (run_worker_first) to serve it. If there's no home.html, as under `pnpm dev`,
-// serve whatever the assets have for "/".
+// serve whatever the assets have for "/". Someone already signed in goes to
+// the dashboard instead.
 app.on(["GET", "HEAD"], "/", async (c) => {
+  const signedIn = await redirectSignedIn(c.env, c.req.raw);
+  if (signedIn) return signedIn;
   const home = await c.env.ASSETS.fetch(new URL("/home", c.req.url), {
     method: c.req.method,
   });

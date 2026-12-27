@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Fingerprint } from "lucide-react";
+import { toast } from "sonner";
+import { findPasskey } from "../auth.ts";
 import { VaultWriteError } from "../vault-api.ts";
 import { PasskeyPrfError } from "../lib/passkey-prf.ts";
 import { applyRememberDevice, remembersDevice } from "../lib/auto-lock.ts";
+import { getUnlockOffer, setUnlockOffer } from "../lib/unlock-offer.ts";
 import { useVault } from "../vault-context.ts";
 import { AuthShell } from "./AuthShell.tsx";
 import { Button } from "./ui/button.tsx";
@@ -23,8 +26,14 @@ import { StrengthMeter } from "./StrengthMeter.tsx";
 type Mode = "passphrase" | "recovery" | "passkey";
 
 export function UnlockScreen() {
-  const { unlock, recoverAndReset, passkeyWraps, unlockWithPasskey, hasPassphrase } =
-    useVault();
+  const {
+    unlock,
+    recoverAndReset,
+    passkeyWraps,
+    unlockWithPasskey,
+    enrollPasskey,
+    hasPassphrase,
+  } = useVault();
   // A vault set up with a passkey has no passphrase: lead with the passkey
   // and offer the recovery key, with no empty passphrase field to stare at.
   const home: Mode = hasPassphrase ? "passphrase" : "passkey";
@@ -41,6 +50,28 @@ export function UnlockScreen() {
   // Opt-in, per device: starts from what this browser already chose, and
   // takes effect only once an unlock succeeds. Clearing it is the revoke.
   const [remember, setRemember] = useState(() => remembersDevice());
+
+  // Signed in with a passkey that isn't set up to unlock: offer to turn that
+  // on with this passphrase, so next time one touch does both. Opt-in.
+  const [offer] = useState(getUnlockOffer);
+  const canEnroll = offer !== null && !passkeyWraps.some((w) => w.credentialId === offer);
+  const [enroll, setEnroll] = useState(false);
+
+  // Runs once the vault is open and this screen is gone, so it reports by
+  // toast, and a failure never costs the unlock.
+  async function enrollSignInPasskey(credentialId: string, passphrase: string) {
+    try {
+      const passkey = await findPasskey(credentialId);
+      if (!passkey) throw new Error("Passkey not found");
+      await enrollPasskey(passphrase, passkey);
+      setUnlockOffer(null);
+      toast.success("Next time, your passkey signs you in and unlocks your vault");
+    } catch {
+      toast.error("Passkey unlock wasn't turned on", {
+        description: "You can turn it on in Settings, Security, Passkeys.",
+      });
+    }
+  }
 
   // Passkey unlock is the least-effort path, so ask for it on arrival
   // instead of waiting for a click. Once per visit: a dismissed prompt
@@ -94,6 +125,9 @@ export function UnlockScreen() {
       else await recoverAndReset(value, newPassphrase);
       applyRememberDevice(remember);
       // On success the vault status flips to "unlocked" and this screen unmounts.
+      if (mode === "passphrase" && canEnroll && enroll) {
+        void enrollSignInPasskey(offer, value);
+      }
     } catch (err) {
       // A write failure means the recovery key was RIGHT; don't blame it.
       setError(
@@ -239,7 +273,21 @@ export function UnlockScreen() {
                     </Field>
                   </>
                 )}
-                <RememberDevice remember={remember} onChange={setRemember} />
+                <div className="grid gap-3">
+                  {mode === "passphrase" && canEnroll && (
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="enroll-passkey"
+                        checked={enroll}
+                        onCheckedChange={(checked) => setEnroll(checked === true)}
+                      />
+                      <Label htmlFor="enroll-passkey" className="font-normal">
+                        Unlock with my passkey next time
+                      </Label>
+                    </div>
+                  )}
+                  <RememberDevice remember={remember} onChange={setRemember} />
+                </div>
                 <Button
                   type="submit"
                   variant={passkeyFirst ? "outline" : "default"}

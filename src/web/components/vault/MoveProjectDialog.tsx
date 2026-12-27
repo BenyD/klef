@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import type { ProjectNode, WorkspaceNode } from "../../../shared/api-types.ts";
 import { isAdmin } from "../../../shared/team-roles.ts";
 import { WorkspaceIcon } from "../WorkspaceIcon.tsx";
@@ -5,13 +8,14 @@ import { Button } from "../ui/button.tsx";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog.tsx";
 
-// Picking a destination moves the project immediately (its files ride along).
-// A short list of workspaces, so buttons beat a Select here.
+// Pick a destination, then confirm: a move can encrypt a whole history again
+// and change who can read it, too much for one click on a row.
 export function MoveProjectDialog({
   project,
   workspaces,
@@ -28,42 +32,69 @@ export function MoveProjectDialog({
   // Into a team only where you are an admin; and every personal workspace
   // listed is your own (the tree shows nobody else's).
   const targets = workspaces.filter((w) => w.id !== currentWorkspaceId && (!w.team || isAdmin(w.team.role)));
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => setPicked(null), [project]);
+  // A lone destination needs no picking.
+  const target = targets.find((w) => w.id === picked) ?? (targets.length === 1 ? targets[0]! : null);
+  const fromTeam = Boolean(workspaces.find((w) => w.id === currentWorkspaceId)?.team);
+
   return (
     <Dialog open={project !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Move "{project?.name}"</DialogTitle>
+          <DialogTitle>Move {project?.name}</DialogTitle>
+          {/* The CLI finds a project by the names in .klef.json. Editing the
+              name beats `klef link`, which drops a hand-written files list. */}
+          <DialogDescription>
+            Its files and their history move with it. Repos linked to it need the new workspace name in{" "}
+            <code className="font-mono">.klef.json</code>.
+          </DialogDescription>
         </DialogHeader>
-        <p className="text-muted-foreground -mt-1 text-sm">
-          Its files move too. Choose a workspace.
-        </p>
-        <div className="flex flex-col gap-1">
-          {targets.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              onClick={() => project && onMove(project, w.id)}
-              className="hover:bg-muted focus-ring flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-interactive"
-            >
-              <WorkspaceIcon workspace={w} />
-              <span className="truncate font-medium">{w.name}</span>
-              {w.team && <span className="text-muted-foreground ml-auto text-xs">Team</span>}
-            </button>
-          ))}
-        </div>
-        {targets.some((w) => w.team) || workspaces.find((w) => w.id === currentWorkspaceId)?.team ? (
-          <p className="text-muted-foreground text-xs text-pretty">
-            Moving into or out of a team encrypts every version again, in this browser, for where it goes. Team members
-            get its environments as their access says.
-          </p>
-        ) : null}
-        {/* Picking a workspace moves it, so there is no primary: just a
-            way out that isn't the corner X. */}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-        </DialogFooter>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (project && target) onMove(project, target.id);
+          }}
+        >
+          <RadioGroup
+            aria-label="Move to"
+            value={target?.id ?? null}
+            onValueChange={(id) => setPicked(id as string)}
+            className="max-h-64 divide-y overflow-y-auto rounded-lg border"
+          >
+            {targets.map((w) => (
+              <label
+                key={w.id}
+                className="hover:bg-muted has-data-checked:bg-muted flex cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm transition-interactive"
+              >
+                <WorkspaceIcon workspace={w} />
+                <span className="min-w-0 truncate font-medium">{w.name}</span>
+                <Radio.Root
+                  value={w.id}
+                  className="border-input data-checked:border-primary data-checked:bg-primary focus-ring ml-auto flex size-4 shrink-0 items-center justify-center rounded-full border"
+                >
+                  <Radio.Indicator className="bg-primary-foreground size-1.5 rounded-full" />
+                </Radio.Root>
+              </label>
+            ))}
+          </RadioGroup>
+          {/* Only what the picked destination changes. */}
+          {target && (target.team || fromTeam) && (
+            <p className="text-muted-foreground text-xs text-pretty">
+              Every version is encrypted again in this browser, so keep this tab open until it's done.
+              {target.team && target.team.members > 1 && ` People in ${target.name} can open what their access covers.`}
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!target}>
+              Move project
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

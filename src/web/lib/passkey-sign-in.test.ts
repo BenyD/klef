@@ -57,16 +57,16 @@ describe("signInAndUnlock", () => {
   it("signs in and leaves the vault locked when it can't unlock", async () => {
     const { vault, secret } = await vaultWithPasskey();
     const old = await vaultWithPasskey(bytesToBase64(crypto.getRandomValues(new Uint8Array(32))));
-    const cases: Array<[PasskeySignInResult, typeof vault]> = [
+    const cases: Array<[PasskeySignInResult, typeof vault, string?]> = [
       [signedIn(null), vault], // no PRF
-      [signedIn(secret, "cred-other"), vault], // a passkey not set up for unlock
+      [signedIn(secret, "cred-other"), vault, "cred-other"], // a passkey not set up for unlock: offered
       [signedIn(old.secret), old.vault], // a wrap still on its own salt
       [signedIn(crypto.getRandomValues(new Uint8Array(32))), vault], // a different secret
     ];
-    for (const [result, v] of cases) {
+    for (const [result, v, canEnroll] of cases) {
       const saveDek = vi.fn(async () => {});
       const res = await signInAndUnlock({ signIn: async () => result, vault: async () => v, saveDek });
-      expect(res).toEqual({ error: null, unlocked: false });
+      expect(res).toEqual({ error: null, unlocked: false, canEnroll });
       expect(saveDek).not.toHaveBeenCalled();
     }
   });

@@ -2,6 +2,7 @@ import { env, SELF } from "cloudflare:test";
 import { getAuthTables } from "better-auth/db";
 import { makeSignature } from "better-auth/crypto";
 import { describe, expect, it } from "vitest";
+import app from "./index.ts";
 import {
   createAuth,
   SESSION_COOKIE_CACHE_SECONDS,
@@ -157,6 +158,33 @@ describe("auth", () => {
         .bind(session.token)
         .first<{ expiresAt: string }>();
       expect(new Date(row!.expiresAt).getTime()).toBeGreaterThan(aged.getTime() + DAY_MS);
+    });
+  });
+
+  // Opening klef.sh while signed in goes to the app, not the landing page.
+  describe("the landing page when signed in", () => {
+    const home = (cookie?: string) =>
+      app.request("https://klef.test/", cookie ? { headers: { cookie } } : {}, {
+        ...env,
+        ASSETS: { fetch: async () => new Response("landing") } as unknown as Fetcher,
+      });
+
+    it("redirects a valid session to /app, uncached", async () => {
+      await seedUser("home-user");
+      const ctx = await createAuth(env).$context;
+      const session = await ctx.internalAdapter.createSession("home-user");
+      const res = await home(await sessionCookie(session.token));
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe("/app");
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    });
+
+    it("shows the landing page signed out, or with a dead session", async () => {
+      for (const cookie of [undefined, await sessionCookie("no-such-session")]) {
+        const res = await home(cookie);
+        expect(res.status).toBe(200);
+        expect(await res.text()).toBe("landing");
+      }
     });
   });
 
