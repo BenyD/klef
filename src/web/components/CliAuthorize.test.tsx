@@ -9,7 +9,7 @@ afterEach(cleanup);
 // A stand-in server. With no vault yet nothing is offered to unlock; with one
 // (fake material: these tests never seal), the unlock path shows. The seal
 // itself is lib/cli-unlock.ts's to test.
-function standIn(withVault: boolean | "passkey-only" = false) {
+function standIn(withVault: boolean | "passkey-only" | "both" = false) {
   const json = (body: unknown) =>
     new Response(JSON.stringify(body), {
       headers: { "content-type": "application/json" },
@@ -27,10 +27,10 @@ function standIn(withVault: boolean | "passkey-only" = false) {
   const api = {
     fetch,
     vault: async () =>
-      withVault === "passkey-only"
+      withVault === "passkey-only" || withVault === "both"
         ? {
             exists: true,
-            hasPassphrase: false,
+            hasPassphrase: withVault === "both",
             keyMaterial: { kdfParams: null, wrappedDek: null },
             passkeyWraps: [{ passkeyId: "p", credentialId: "c", prfSalt: "s", wrappedDek: {} }],
           }
@@ -42,7 +42,7 @@ function standIn(withVault: boolean | "passkey-only" = false) {
   return { api, fetch };
 }
 
-function open(code = "WXYZ-2345", withVault: boolean | "passkey-only" = false) {
+function open(code = "WXYZ-2345", withVault: boolean | "passkey-only" | "both" = false) {
   const { api, fetch } = standIn(withVault);
   render(
     <MemoryRouter initialEntries={[`/cli?code=${code}`]}>
@@ -88,9 +88,12 @@ describe("CliAuthorize", () => {
     expect(approve.hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("switch")).toBeNull();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Shared computer? Ask for my passphrase every time" }),
-    );
+    // Nothing else competes with the buttons until it is asked for.
+    expect(screen.queryByText(/shared computer/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Other options" }));
+    // The passphrase is this account's only way, so there is none to switch to.
+    expect(screen.queryByRole("menuitem", { name: /^Use your/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("menuitem", { name: /shared computer.*passphrase every time/i }));
     expect(await screen.findByText("Terminal connected")).toBeTruthy();
     const body = JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body));
     expect(body).toMatchObject({ deny: false, sealedVaultKey: null });
@@ -101,13 +104,26 @@ describe("CliAuthorize", () => {
     const approve = await screen.findByRole("button", { name: "Approve and unlock" });
     expect(approve.hasAttribute("disabled")).toBe(false);
     expect(screen.queryByPlaceholderText("Vault passphrase")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Use your passphrase instead" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Shared computer? Sign in without keeping the key" }));
+    fireEvent.click(screen.getByRole("button", { name: "Other options" }));
+    const shared = await screen.findByRole("menuitem", { name: /shared computer.*stays locked/i });
+    expect(screen.queryByRole("menuitem", { name: "Use your passphrase" })).toBeNull();
+    fireEvent.click(shared);
     expect(await screen.findByText("Terminal connected")).toBeTruthy();
     expect(screen.getByText(/approve another klef login/)).toBeTruthy();
     const body = JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body));
     expect(body).toMatchObject({ deny: false, sealedVaultKey: null });
+  });
+
+  it("switches between the passkey and the passphrase", async () => {
+    open("WXYZ-2345", "both");
+    fireEvent.click(await screen.findByRole("button", { name: "Other options" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Use your passphrase" }));
+    expect(await screen.findByLabelText("Vault passphrase")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Other options" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Use your passkey" }));
+    expect(screen.queryByLabelText("Vault passphrase")).toBeNull();
   });
 
   it("asks for the code when the link carries none", () => {
