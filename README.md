@@ -143,9 +143,9 @@ Windows too.
 git clone https://github.com/BenyD/klef.git
 cd klef
 pnpm install
-cp .dev.vars.example .dev.vars   # auth secrets for local dev
-pnpm db:migrate:local            # apply migrations to local D1
-pnpm dev                         # SPA + Worker + local D1, one server
+cp .env.example .env.local   # auth secrets for local dev
+pnpm db:migrate:local        # apply migrations to local D1
+pnpm dev                     # SPA + Worker + local D1, one server
 ```
 
 | Command | Does |

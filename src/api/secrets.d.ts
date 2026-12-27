@@ -1,4 +1,4 @@
-// Secrets delivered via `.dev.vars` locally and `wrangler secret` in production.
+// Secrets delivered via `.env.local` locally and `wrangler secret` in production.
 // These are NOT in wrangler.jsonc, so `wrangler types` doesn't know about them —
 // declare them here so the Worker's `Env` is fully typed.
 //

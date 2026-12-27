@@ -124,7 +124,7 @@ has no provenance, which is the point of building in CI.
   `src/web/lib/auto-lock.test.ts`).
 - Worker tests (`src/api/**`) run in real workerd via
   `@cloudflare/vitest-pool-workers` with inline test secrets from
-  `vitest.config.ts`; no `.dev.vars` needed.
+  `vitest.config.ts`; no `.env.local` needed.
 
 ## Conventions
 
@@ -169,4 +169,11 @@ has no provenance, which is the point of building in CI.
   `<FieldLabel required>`, plus `aria-required` on the input) and never
   label anything "(optional)": no asterisk means it can be left empty. A
   form with a single field needs no mark.
-- Env-file style: terse `# Heading` comments only; variants mirrored.
+- **Env files are three, mirrored key for key**: `.env.example` (committed,
+  empty values), `.env.local` (local dev, read by `pnpm dev`) and
+  `.env.production` (a copy of what the live Worker has; nothing loads it on
+  deploy, the live values are the Worker's secrets in Cloudflare). Add or
+  remove a key in all three. Group keys under terse `# Heading` comments, no
+  other comments. A key with no value is commented out (`# KEY=`), never
+  `""`, except in `.env.example`. Never add a `.dev.vars`: Wrangler would
+  ignore `.env.local`.
