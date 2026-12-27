@@ -633,6 +633,27 @@ structure.patch("/files/:id", async (c) => {
     binds[envIndex] = environmentFromName(newName ?? current?.name ?? "");
   }
 
+  // Renaming an unlabelled team file labels it by its new name, as creation
+  // does: `.env` renamed to `.env.production` must not stay under the
+  // unlabelled key that a Developer is given. With history it cannot, for
+  // the reason below, so the name is refused.
+  if (newName !== null && envIndex < 0 && owned.team_key_gen != null && envKeyLabel(owned.environment) === "") {
+    const implied = environmentFromName(newName);
+    if (implied !== null) {
+      if (owned.current_version_id != null) {
+        return c.json(
+          {
+            ok: false,
+            error: `This file has history with no environment, and that name would make it a ${implied} file. Create it as a new file instead.`,
+          },
+          409,
+        );
+      }
+      sets.push("environment = ?");
+      binds.push(implied);
+    }
+  }
+
   // In a team each environment has its own key, so relabelling a file with
   // history would leave its versions under the other environment's key.
   // That move re-encrypts the history (design 4.8) and is not built yet.
