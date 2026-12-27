@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AuthVariables } from "./middleware.ts";
 import { isWrappedKey, normalizeEnvironment } from "../shared/api-types.ts";
+import { effectiveEnvironment } from "../shared/env-from-name.ts";
 import { presetAccess, type MemberPreset } from "../shared/team-roles.ts";
 import {
   browserOnly,
@@ -27,8 +28,9 @@ import {
 // mid-move makes the move fail (and the client retries) rather than leaving
 // one version behind under a key nobody holds any more. The request is
 // checked against the versions read below, and the batch re-checks that the
-// project still has exactly those versions, so a push that lands between
-// that read and the batch fails the move too.
+// project still has exactly those versions, and its files the same names and
+// labels, so a push or a rename that lands between that read and the batch
+// fails the move too.
 export const moves = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
 /** A request this large is refused rather than half-applied. */
@@ -70,14 +72,27 @@ moves.post("/projects/:id/move", async (c) => {
 
   // Every version of every file in the project, as stored now.
   const stored = await c.env.DB.prepare(
-    `SELECT v.id, f.environment FROM env_versions v JOIN env_files f ON f.id = v.env_file_id WHERE f.project_id = ?`,
+    `SELECT v.id, v.env_file_id FROM env_versions v JOIN env_files f ON f.id = v.env_file_id WHERE f.project_id = ?`,
   )
     .bind(projectId)
-    .all<{ id: string; environment: string | null }>();
-  const versionEnv = new Map(stored.results.map((v) => [v.id, envKeyLabel(v.environment)]));
-  const labels = new Set(stored.results.map((v) => envKeyLabel(v.environment)));
-  const files = await c.env.DB.prepare("SELECT environment FROM env_files WHERE project_id = ?").bind(projectId).all<{ environment: string | null }>();
-  for (const f of files.results) labels.add(envKeyLabel(f.environment));
+    .all<{ id: string; env_file_id: string }>();
+  // Read after the versions, so every version above finds its file here
+  // unless the file was deleted meanwhile.
+  const files = (
+    await c.env.DB.prepare("SELECT id, name, environment, json_array(id, name, environment) AS state FROM env_files WHERE project_id = ?")
+      .bind(projectId)
+      .all<{ id: string; name: string; environment: string | null; state: string }>()
+  ).results;
+  // Into a team, a file with no label takes the one its name implies, as a
+  // new file there does: a `.env.production` must not land under the
+  // unlabelled key that a Developer is given. A personal workspace has one
+  // key for everything, so labels stay as they are.
+  const environmentOf = new Map(
+    files.map((f) => [f.id, target.isTeam ? effectiveEnvironment(f.name, f.environment) : f.environment]),
+  );
+  if (stored.results.some((v) => !environmentOf.has(v.env_file_id))) return bad(changed, 409);
+  const versionEnv = new Map(stored.results.map((v) => [v.id, envKeyLabel(environmentOf.get(v.env_file_id) ?? null)]));
+  const labels = new Set([...environmentOf.values()].map(envKeyLabel));
 
   if (!Array.isArray(body.versions) || body.versions.length > MAX_MOVE_VERSIONS) return bad("Invalid versions");
   const versions = body.versions as { id?: unknown; blob?: unknown; keyGen?: unknown }[];
@@ -114,22 +129,38 @@ moves.post("/projects/:id/move", async (c) => {
   }
 
   // The swap, in one batch, which first re-checks that the project still has
-  // exactly the versions read above.
+  // exactly the versions and files read above.
   const projectVersions = "SELECT v.id FROM env_versions v JOIN env_files f ON f.id = v.env_file_id WHERE f.project_id = ?1";
+  const fileStates = "SELECT json_array(id, name, environment) AS state FROM env_files WHERE project_id = ?1";
   statements.push(
     unchangedGuard(
       c.env.DB,
       `(SELECT count(*) FROM (${projectVersions})) <> ?3
-       OR EXISTS (SELECT 1 FROM (${projectVersions}) WHERE id NOT IN (SELECT value FROM json_each(?2)))`,
+       OR EXISTS (SELECT 1 FROM (${projectVersions}) WHERE id NOT IN (SELECT value FROM json_each(?2)))
+       OR (SELECT count(*) FROM (${fileStates})) <> ?5
+       OR EXISTS (SELECT 1 FROM (${fileStates}) WHERE state NOT IN (SELECT value FROM json_each(?4)))`,
       projectId,
       JSON.stringify(stored.results.map((v) => v.id)),
       stored.results.length,
+      JSON.stringify(files.map((f) => f.state)),
+      files.length,
     ),
     c.env.DB.prepare("DELETE FROM env_keys WHERE project_id = ?").bind(projectId),
     c.env.DB.prepare("DELETE FROM env_grants WHERE project_id = ?").bind(projectId),
     c.env.DB.prepare("UPDATE projects SET workspace_id = ? WHERE id = ?").bind(target.workspaceId, projectId),
   );
   if (target.isTeam) {
+    const relabelled = files
+      .filter((f) => f.environment !== environmentOf.get(f.id))
+      .map((f) => ({ id: f.id, environment: environmentOf.get(f.id) }));
+    if (relabelled.length) {
+      statements.push(
+        c.env.DB.prepare(
+          `UPDATE env_files SET environment = j.value ->> 'environment'
+           FROM json_each(?1) AS j WHERE env_files.id = j.value ->> 'id'`,
+        ).bind(JSON.stringify(relabelled)),
+      );
+    }
     for (const k of body.envKeys as { environment: string; adminWrapped: unknown }[]) {
       const id = envKeyIds.get(k.environment)!;
       statements.push(
