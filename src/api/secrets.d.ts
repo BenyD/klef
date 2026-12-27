@@ -22,14 +22,17 @@ declare global {
     KLEF_SIGNUP_DOMAINS?: string;
     // Opening a one-time send, per client address (src/api/sends.ts).
     SEND_OPEN_LIMITER?: RateLimit;
-    // Product email through Resend (src/api/mail.ts). Without a key nothing
-    // is sent, and every flow still works.
+    // Product email on klef.sh, through Cloudflare (src/api/mail.ts).
+    EMAIL?: SendEmail;
+    // Product email on a self-hosted server, through Resend. Without a key
+    // and a sender nothing is sent, and every flow still works.
     RESEND_API_KEY?: string;
     /** The From line, e.g. "Klef <notifications@klef.sh>". */
     MAIL_FROM?: string;
   }
   namespace Cloudflare {
     interface Env {
+      EMAIL?: SendEmail;
       RESEND_API_KEY?: string;
       GITHUB_CLIENT_ID: string;
       GITHUB_CLIENT_SECRET: string;

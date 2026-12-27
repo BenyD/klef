@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Product email, rendered from the React Email templates in src/emails and
-// sent through Resend's HTTP API. Every send is best-effort: a missing key or
-// a Resend error never fails the request that caused it, because no flow in
-// Klef depends on an email arriving (invite links can still be copied, keys
-// are still handed out in the app). A self-hosted server sends with its
-// owner's own RESEND_API_KEY, and only once MAIL_FROM names a sender on a
-// domain that key may send from; it never sends as klef.sh.
+// sent through Cloudflare Email Sending (the EMAIL binding in wrangler.jsonc).
+// Every send is best-effort: a failed one never fails the request that caused
+// it, because no flow in Klef depends on an email arriving (invite links can
+// still be copied, keys are still handed out in the app). A self-hosted
+// server sends through Resend instead, with its owner's own RESEND_API_KEY,
+// and only once MAIL_FROM names a sender on a domain that key may send from;
+// it never sends as klef.sh.
 
 import type { ReactElement } from "react";
 import { render, toPlainText } from "react-email";
@@ -34,13 +35,26 @@ export interface Outgoing {
 
 type Transport = (env: Env, message: Outgoing) => Promise<boolean>;
 
+/** Splits "Klef <a@b.c>" into the name and address the binding wants; a bare address stays one. */
+export function parseSender(from: string): string | EmailAddress {
+  const m = /^\s*"?(.*?)"?\s*<([^<>]+)>\s*$/.exec(from);
+  if (!m) return from.trim();
+  const email = m[2]!.trim();
+  return m[1] ? { name: m[1], email } : email;
+}
+
+/** klef.sh's way out. A refused email throws, with Cloudflare's reason; sendMail logs it. */
+const cloudflare: Transport = async (env, { from, ...message }) => {
+  await env.EMAIL!.send({ ...message, from: parseSender(from), replyTo: "hello@klef.sh" });
+  return true;
+};
+
 const resend: Transport = async (env, message) => {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    // Replies reach klef.sh's inbox only from klef.sh; a self-hosted
-    // server's replies go to its own sender.
-    body: JSON.stringify(isSelfHosted(env) ? message : { ...message, reply_to: "hello@klef.sh" }),
+    // No reply_to: a self-hosted server's replies go to its own sender.
+    body: JSON.stringify(message),
   });
   if (!res.ok) console.error("Resend refused an email", res.status, (await res.text()).slice(0, 300));
   return res.ok;
@@ -48,7 +62,7 @@ const resend: Transport = async (env, message) => {
 
 let transport: Transport | null = null;
 
-/** Tests only: route every email to `t` (null puts Resend back). */
+/** Tests only: route every email to `t` (null puts the real one back). */
 export function setMailTransport(t: Transport | null): void {
   transport = t;
 }
@@ -56,17 +70,21 @@ export function setMailTransport(t: Transport | null): void {
 export const DEFAULT_FROM = "Klef <notifications@klef.sh>";
 
 /**
- * Whether this server sends through Resend: it needs a key, and a
- * self-hosted server also needs its own MAIL_FROM. Pure, for tests.
+ * How this server sends email, or null when it sends none: klef.sh through
+ * its Cloudflare binding, a self-hosted server through Resend once it has
+ * both its own key and its own sender. Pure, for tests.
  */
-export function mayUseResend(env: Env): boolean {
-  if (!env.RESEND_API_KEY) return false;
-  return !isSelfHosted(env) || Boolean(env.MAIL_FROM?.trim());
+export function mailProvider(env: Env): "cloudflare" | "resend" | null {
+  if (isSelfHosted(env)) return env.RESEND_API_KEY && env.MAIL_FROM?.trim() ? "resend" : null;
+  return env.EMAIL ? "cloudflare" : null;
 }
+
+const TRANSPORTS = { cloudflare, resend } satisfies Record<string, Transport>;
 
 /** Sends one email if this server sends email at all; true once it went out. */
 export async function sendMail(env: Env, mail: Mail): Promise<boolean> {
-  const send = transport ?? (mayUseResend(env) ? resend : null);
+  const provider = mailProvider(env);
+  const send = transport ?? (provider && TRANSPORTS[provider]);
   if (!send) return false;
 
   if (mail.once) {

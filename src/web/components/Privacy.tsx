@@ -104,20 +104,22 @@ const sections: DocSection[] = [
     body: (
       <ul>
         <li>
-          <strong>Cloudflare</strong> hosts Klef (Workers and D1) and
-          processes traffic under its own privacy terms. Because content is
-          end-to-end encrypted, Cloudflare cannot read your files either.
+          <strong>Cloudflare</strong> hosts Klef (Workers and D1), sends its
+          email and processes traffic under its own privacy terms. Because
+          content is end-to-end encrypted, Cloudflare cannot read your files
+          either.
         </li>
         <li>
           <strong>Google and GitHub</strong> handle sign-in when you choose
           them, under their own privacy terms.
         </li>
         <li>
-          <strong>Resend</strong> sends Klef&apos;s email: a welcome, a
-          heads-up when a new device signs in, and team invites and changes
-          (someone joined, left or was given access). It receives the address, the name
-          shown in the email and the email itself, never a secret. Klef keeps
-          a note of which one-off emails it sent, so none goes twice.
+          <strong>Klef&apos;s email</strong>, sent through Cloudflare, is a
+          welcome, a heads-up when a new device signs in, and team invites
+          and changes (someone joined, left or was given access). Cloudflare
+          receives the address, the name shown in the email and the email
+          itself, never a secret. Klef keeps a note of which one-off emails
+          it sent, so none goes twice.
         </li>
       </ul>
     ),
