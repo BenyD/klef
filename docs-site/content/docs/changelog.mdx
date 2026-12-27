@@ -42,6 +42,7 @@ Published to npm as `@klefsh/cli@0.16.0`:
 
 - **`klef push` creates new files.** A file `.klef.json` lists that the vault does not have yet is created, as `klef sync` does, after the same question. Before, one new file stopped `push --all` from pushing anything. A `--file` name in neither place is still refused, and the error now says how to add it.
 - **`klef setup` writes nothing before the yes.** `.klef.json` and the project `--create` makes now wait for the same question as the agent files, and a no leaves everything as it was. For an agent, `confirmation_required` lists all of them in `data`.
+- **`klef setup --create` works in an empty directory.** With no env files there yet, it creates and links the project and stops at "Nothing in the vault to pull yet". Before, it unlocked the vault and failed trying to pull a `.env` the new project does not have.
 - **`klef push --json` names the keys.** Each file has `keys` (`onlyLocal`, `onlyVault`, `changed`), names only, in the result and in the confirmation, and `new` for a file the vault did not have. `added` and `removed` are unchanged: they count lines, not variables.
 - **A refused new file says why.** When a team does not let you add a file in an environment, `push` and `sync` stop with `no_access` (exit 3) instead of a general server error.
 

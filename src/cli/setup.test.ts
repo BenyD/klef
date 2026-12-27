@@ -426,6 +426,13 @@ describe("klef setup (everything)", () => {
     });
   });
 
+  it("still pulls every missing file when the vault does not have the linked project", async () => {
+    await writeFile(path.join(cwd, ".klef.json"), JSON.stringify({ workspace: "Personal", project: "renamed", file: ".env" }));
+    const pullFile = vi.fn(async () => 0);
+    expect(await run("setup --yes", yes, { pullFile })).toBe(0);
+    expect(pullFile).toHaveBeenCalledWith(".env", ".env");
+  });
+
   it("hands the passphrase step to the user when an agent runs it", async () => {
     const pullFile = vi.fn(async () => 0);
     await expect(
@@ -469,6 +476,19 @@ describe("klef setup (everything)", () => {
       const config = JSON.parse(await readFile(path.join(named, ".klef.json"), "utf8"));
       expect(config).toMatchObject({ workspace: "Personal", project: "lensdrop-web", file: ".env" });
       expect(output.join("\n")).toContain("Created lensdrop-web in Personal");
+    });
+
+    // The tree was read before the project existed, so its absence there says
+    // nothing: a project setup just made has no files to pull.
+    it("pulls nothing into an empty directory for the project it just created", async () => {
+      const createProject = vi.fn(async (_w: string, name: string) => ({ id: "p", name }));
+      const unlock = vi.fn(async () => 0);
+      const pullFile = vi.fn(async () => 0);
+      expect(await run("setup --create --project api --yes", yes, { createProject, unlock, pullFile })).toBe(0);
+      expect(createProject).toHaveBeenCalledWith("w", "api");
+      expect(unlock).not.toHaveBeenCalled();
+      expect(pullFile).not.toHaveBeenCalled();
+      expect(output).toContain("4/4  Nothing in the vault to pull yet");
     });
 
     it("links the project by that name instead of making a second", async () => {

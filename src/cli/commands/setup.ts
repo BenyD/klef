@@ -176,7 +176,9 @@ export async function setup(
   // file may hold edits that are not in the vault yet.
   // A file the vault does not have yet has nothing to pull: it is one this
   // directory brings, or one nobody has made.
-  const inVault = vaultFileNames(account.tree, config);
+  // That is every file of a project just created, which the tree, read
+  // before it existed, does not have.
+  const inVault = link?.create ? new Set<string>() : vaultFileNames(account.tree, config);
   const missing: { file: string; path: string }[] = [];
   let absent = 0;
   for (const entry of allFiles(config)) {
