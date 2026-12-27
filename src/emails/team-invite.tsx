@@ -1,4 +1,4 @@
-import { Action, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, Note, Para, Part, Steps, Title } from "./layout.tsx";
 
 export interface TeamInviteProps extends EmailBase {
   inviterName: string;
@@ -16,13 +16,26 @@ export default function TeamInvite(p: TeamInviteProps) {
     <EmailLayout
       origin={p.origin}
       preview="Share env files with your team, end-to-end encrypted."
+      footer={`You got this because ${p.inviterName} invited this address to ${p.teamName}.`}
     >
       <Title>Join {p.teamName} on Klef</Title>
-      <Para>{p.inviterName} invited you to share env files.</Para>
+      <Para>
+        {p.inviterName} invited you to {p.teamName}. It's where the team keeps its env files, so you can get the ones
+        you need without anyone pasting them in chat.
+      </Para>
       <Action href={p.inviteUrl}>Accept invite</Action>
-      <Note>
-        Expires in {p.expiresInDays} {p.expiresInDays === 1 ? "day" : "days"}. Not expecting this? You can ignore it.
-      </Note>
+      <Part title="What happens next">
+        <Steps
+          steps={[
+            { text: "Accept the invite and sign in with this email address." },
+            { text: `An admin of ${p.teamName} gives you access to the files.` },
+            { text: "We email you as soon as you can open them." },
+          ]}
+        />
+      </Part>
+      <Part title={`This invite expires in ${p.expiresInDays} ${p.expiresInDays === 1 ? "day" : "days"}`}>
+        <Note>If you weren't expecting it, you can ignore this email.</Note>
+      </Part>
     </EmailLayout>
   );
 }

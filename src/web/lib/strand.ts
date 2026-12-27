@@ -104,14 +104,6 @@ export function markRadius(s: Strand = STRAND): number {
   return Math.hypot(s.off, s.len / 2) + s.w / 2;
 }
 
-/** The mark alone on clear ground, trimmed to its own extent. */
-export function markSvg({ fg = EMBER, size }: { fg?: string; size?: number } = {}): string {
-  const r = round(markRadius());
-  const dims = size ? ` width="${size}" height="${size}"` : "";
-  const paths = STRAND_PATHS.map((d) => `<path fill="${fg}" d="${d}"/>`).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${round(50 - r)} ${round(50 - r)} ${round(r * 2)} ${round(r * 2)}"${dims}>${paths}</svg>`;
-}
-
 /**
  * The app icon: the mark, ink on a rounded ember tile. `pad` is the clear
  * ground inside the tile on the 100-unit grid, `size` sets the pixel

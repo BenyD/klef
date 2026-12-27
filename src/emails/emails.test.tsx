@@ -28,7 +28,7 @@ describe("email templates", () => {
       const text = toPlainText(html);
       expect(html).toMatch(/^<!DOCTYPE html/);
       // Images come from klef.sh, never from the preview server.
-      expect(html).toContain("https://klef.sh/email/mark.png");
+      expect(html).toContain("https://klef.sh/email/band.png");
       // Readable on a dark inbox: the classes carry the dark palette.
       expect(html).toContain("prefers-color-scheme: dark");
       // One primary per email, as in the app.
@@ -41,11 +41,11 @@ describe("email templates", () => {
 
   it("says when a leaver's keys still need rotating, and when there is nothing to do", async () => {
     const say = async (p: object) => toPlainText(await render(<MemberLeft {...MemberLeft.PreviewProps} {...p} />));
-    expect(await say({ rotated: false })).toContain("rotates their keys");
-    expect(await say({ rotated: true })).not.toContain("rotates their keys");
+    expect(await say({ rotated: false })).toContain("replaces the encryption keys");
+    expect(await say({ rotated: true })).not.toContain("replaces the encryption keys");
     const none = await say({ hadKeys: false, couldRead: "Nothing", rotated: false });
     expect(none).toContain("nothing to do");
-    expect(none).not.toContain("rotates their keys");
+    expect(none).not.toContain("replaces the encryption keys");
   });
 
   it("keeps the invite link readable in the plain-text version", async () => {

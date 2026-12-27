@@ -1,4 +1,4 @@
-import { Action, EmailLayout, type EmailBase, Note, Para, Strong, Title } from "./layout.tsx";
+import { Action, EmailLayout, type EmailBase, Para, Part, Steps, Strong, Title } from "./layout.tsx";
 
 export interface MemberLeftProps extends EmailBase {
   memberName: string;
@@ -31,20 +31,29 @@ export default function MemberLeft(p: MemberLeftProps) {
           ? "Change the important API keys and passwords they could read."
           : "They never had access to any files, so there's nothing to do."
       }
+      footer={`You got this because you manage ${p.teamName} on Klef.`}
     >
       <Title>
         {p.memberName} {p.how === "removed" ? "was removed from" : "left"} {p.teamName}
       </Title>
-      {!p.hadKeys ? (
-        <Para>They never had access to any files, so there's nothing to do.</Para>
-      ) : (
+      {p.hadKeys ? (
         <Para>
-          They could read <Strong>{p.couldRead}</Strong>.{" "}
-          {p.rotated ? "They can't read anything you save from now on." : `Open ${p.teamName} and Klef rotates their keys for you.`}
+          They can't open {p.teamName} on Klef anymore. Before that, they could read <Strong>{p.couldRead}</Strong>.
         </Para>
+      ) : (
+        <Para>They never had access to any files, so there's nothing to do.</Para>
       )}
       <Action href={p.teamUrl}>Open {p.teamName}</Action>
-      {p.hadKeys && <Note>They may have kept copies, so change any important API keys and passwords.</Note>}
+      {p.hadKeys && (
+        <Part title="What to do now">
+          <Steps
+            steps={[
+              ...(p.rotated ? [] : [{ text: `Open ${p.teamName}, and Klef replaces the encryption keys they had.` }]),
+              { text: "Change the important API keys and passwords they could read. They may have kept copies." },
+            ]}
+          />
+        </Part>
+      )}
     </EmailLayout>
   );
 }

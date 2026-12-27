@@ -1,13 +1,14 @@
 /* Renders the tab icons and the home-screen icon in public/ from the mark
    geometry in src/web/lib/strand.ts: favicon.svg (and its light and dark
    twins, which App.tsx swaps between), plus apple-touch-icon.png at 180 px
-   through resvg, and the mark the emails open with. Deterministic; rerun with `pnpm icons`. The OG image reads
+   through resvg, and the band the emails open with. Deterministic; rerun with `pnpm icons`. The OG image reads
    the same geometry (`pnpm og`). */
 
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { STRAND_SMALL, markSvg, markTileSvg } from "../src/web/lib/strand.ts";
+import satori from "satori";
+import { INK, STRAND_PATHS, STRAND_SMALL, markTileSvg } from "../src/web/lib/strand.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const pub = (file: string) => path.join(root, "public", file);
@@ -33,11 +34,35 @@ const png = new Resvg(markTileSvg({ size: SIZE, rx: 0 }), {
 await writeFile(pub("apple-touch-icon.png"), png.asPng());
 console.log(`wrote public/apple-touch-icon.png (${SIZE}x${SIZE})`);
 
-// The mark at the top of every email, drawn at 48 px and rendered at three
-// times that. Mail loads the copy in public/email; the React Email preview
-// server only serves src/emails/static, so it gets the same file.
-const MARK = 144;
-const mark = new Resvg(markSvg({ size: MARK }), { fitTo: { mode: "width", value: MARK } }).render().asPng();
-await writeFile(pub("email/mark.png"), mark);
-await writeFile(path.join(root, "src/emails/static/mark.png"), mark);
-console.log(`wrote public/email/mark.png (${MARK}x${MARK})`);
+// The band across the top of every email: the lockup in ink on ember, with
+// the weave cropped large behind it. Drawn at 560 x 128 and rendered at twice
+// that. Mail loads the copy in public/email; the React Email preview server
+// only serves src/emails/static, so it gets the same file.
+const BAND = { width: 560, height: 128 };
+const word = await satori(
+  { type: "div", props: { style: { fontFamily: "Inter", fontSize: 26, letterSpacing: "-0.02em", color: INK }, children: "Klef" } } as never,
+  {
+    width: 80,
+    height: 36,
+    fonts: [
+      {
+        name: "Inter",
+        weight: 600,
+        data: await readFile(path.join(root, "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff")),
+      },
+    ],
+  },
+);
+const strands = (fills: [string, string, string]) =>
+  STRAND_PATHS.map((d, i) => `<path fill="${fills[i]}" d="${d}"/>`).join("");
+const band =
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BAND.width} ${BAND.height}">` +
+  `<rect width="100%" height="100%" fill="#F88A3D"/>` +
+  `<g transform="translate(270 -128) scale(3.7)">${strands(["#FFA766", "#EC7526", "#FBB98A"])}</g>` +
+  `<g transform="translate(36 45) scale(0.38)">${strands([INK, INK, INK])}</g>` +
+  word.replace("<svg", '<svg x="84" y="48"') +
+  `</svg>`;
+const bandPng = new Resvg(band, { fitTo: { mode: "width", value: BAND.width * 2 } }).render().asPng();
+await writeFile(pub("email/band.png"), bandPng);
+await writeFile(path.join(root, "src/emails/static/band.png"), bandPng);
+console.log(`wrote public/email/band.png (${BAND.width * 2}x${BAND.height * 2})`);
