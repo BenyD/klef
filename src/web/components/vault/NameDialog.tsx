@@ -267,6 +267,9 @@ export function NameDialogView({
         icon: await settleIcon(iconGuess, iconDiscovered),
       });
       onClose();
+    } catch (err) {
+      // Refused (a name the server will not take) or offline: stay open.
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }

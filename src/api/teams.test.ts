@@ -370,6 +370,71 @@ describe("environment keys and team versions", () => {
     const personal = ((await (await owner.app.request("/projects", json("POST", { workspaceId: ws, name: "p" }), env)).json()) as { id: string }).id;
     expect((await owner.app.request(`/projects/${personal}`, json("PATCH", { workspaceId: team.id }), env)).status).toBe(409);
   });
+
+  describe("renaming a file", () => {
+    const rename = (owner: Owner, fileId: string, body: unknown) =>
+      owner.app.request(`/files/${fileId}`, json("PATCH", body), env);
+    const stored = (fileId: string) =>
+      env.DB.prepare("SELECT name, environment FROM env_files WHERE id = ?").bind(fileId).first<{ name: string; environment: string | null }>();
+    async function addVersion(owner: Owner, fileId: string, keyGen?: number) {
+      const blob = await encryptBlob(await importAesKey(randomBytes(32)), "A=1\n");
+      const res = await owner.app.request(`/files/${fileId}/versions`, json("POST", { blob, keyGen }), env);
+      expect(res.status).toBe(201);
+    }
+
+    it("labels an unlabelled team file without history by its new name", async () => {
+      const owner = await ownerWithKey("rn1");
+      const team = await createTeam(owner);
+      const { fileId } = await teamProjectWithFile(owner, team.id, null);
+
+      expect((await rename(owner, fileId, { name: "secrets.env" })).status).toBe(200);
+      expect(await stored(fileId)).toEqual({ name: "secrets.env", environment: null });
+      expect((await rename(owner, fileId, { name: ".env.production" })).status).toBe(200);
+      expect(await stored(fileId)).toEqual({ name: ".env.production", environment: "production" });
+    });
+
+    it("refuses a name that implies an environment once an unlabelled team file has history", async () => {
+      const owner = await ownerWithKey("rn2");
+      const team = await createTeam(owner);
+      const { projectId, fileId } = await teamProjectWithFile(owner, team.id, null);
+      await addEnvKey(owner, team.id, projectId, team.workspace, "");
+      await addVersion(owner, fileId, 1);
+
+      const refused = await rename(owner, fileId, { name: ".env.production" });
+      expect(refused.status).toBe(409);
+      expect(((await refused.json()) as { error: string }).error).toMatch(/production.*new file/);
+      expect(await stored(fileId)).toEqual({ name: ".env", environment: null });
+
+      // A name that implies nothing leaves it under the key it has.
+      expect((await rename(owner, fileId, { name: "secrets.env" })).status).toBe(200);
+      expect(await stored(fileId)).toEqual({ name: "secrets.env", environment: null });
+    });
+
+    it("keeps an explicit label, with or without history", async () => {
+      const owner = await ownerWithKey("rn3");
+      const team = await createTeam(owner);
+      const { projectId, fileId } = await teamProjectWithFile(owner, team.id, "development");
+      expect((await rename(owner, fileId, { name: ".env.staging" })).status).toBe(200);
+      expect(await stored(fileId)).toEqual({ name: ".env.staging", environment: "development" });
+
+      await addEnvKey(owner, team.id, projectId, team.workspace, "development");
+      await addVersion(owner, fileId, 1);
+      expect((await rename(owner, fileId, { name: ".env.production" })).status).toBe(200);
+      expect(await stored(fileId)).toEqual({ name: ".env.production", environment: "development" });
+    });
+
+    it("leaves a personal file's label alone, with or without history", async () => {
+      const owner = await ownerWithKey("rn4");
+      const ws = ((await (await owner.app.request("/workspaces", json("POST", { name: "Mine" }), env)).json()) as { id: string }).id;
+      const { fileId } = await teamProjectWithFile(owner, ws, null);
+      expect((await rename(owner, fileId, { name: ".env.staging" })).status).toBe(200);
+      expect(await stored(fileId)).toEqual({ name: ".env.staging", environment: null });
+
+      await addVersion(owner, fileId);
+      expect((await rename(owner, fileId, { name: ".env.production" })).status).toBe(200);
+      expect(await stored(fileId)).toEqual({ name: ".env.production", environment: null });
+    });
+  });
 });
 
 describe("clients from before teams", () => {
