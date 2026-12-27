@@ -1,4 +1,4 @@
-import { Action, EmailLayout, type EmailBase, Fact, Para, Title } from "./layout.tsx";
+import { Action, Details, EmailLayout, type EmailBase, Note, Para, Title } from "./layout.tsx";
 
 export interface MemberJoinedProps extends EmailBase {
   memberName: string;
@@ -20,17 +20,20 @@ export default function MemberJoined(p: MemberJoinedProps) {
   return (
     <EmailLayout
       origin={p.origin}
+      context={p.teamName}
       preview={`${p.memberName} can't open anything until you give them access. It takes one click.`}
       footer={`You get this because you are an admin of ${p.teamName}.`}
     >
-      <Title>{p.memberName} joined {p.teamName}</Title>
-      <Para>They accepted your invite, but can't open any values until you give them access. It takes one click.</Para>
-      <Fact label="Joined as" value={p.access} detail={p.memberEmail} />
+      <Title>{p.memberName} is waiting for access</Title>
+      <Para>They joined {p.teamName}, but can't open any values until you give them access. It takes one click.</Para>
+      <Details
+        rows={[
+          { label: "Member", value: p.memberName, note: p.memberEmail },
+          { label: "Access", value: p.access },
+        ]}
+      />
       <Action href={p.teamUrl}>Give access</Action>
-      <Para muted>
-        This needs you because Klef can't hand out keys itself. Only a team admin's browser can, so Klef never holds
-        them.
-      </Para>
+      <Note>Only an admin's browser can hand out keys. Klef never holds them, so it can't do this for you.</Note>
     </EmailLayout>
   );
 }

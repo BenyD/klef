@@ -26,16 +26,13 @@
 - GitHub Actions are restricted to GitHub-owned and verified-creator actions
   (plus `pnpm/action-setup`); a new third-party action in a workflow needs
   allow-listing in repo settings first.
-- Dependabot: monthly grouped version PRs (`.github/dependabot.yml`) with a
-  7-day cooldown against fresh releases; security updates land as one
-  grouped PR whenever an advisory appears. Patch/minor PRs arm their own
-  auto-merge (`.github/workflows/dependabot-auto-merge.yml`); majors and
-  anything touching better-auth wait for human review (keep
-  `better-auth`, `auth`, and `@better-auth/*` on one version).
-- pnpm enforces a 1-day `minimumReleaseAge`, which Dependabot's cooldown
-  does not cover for security PRs: if CI fails with
-  `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`, wait a day and
-  `@dependabot recreate` rather than adding a `minimumReleaseAgeExclude`.
+- Dependencies are updated by hand; there is no Dependabot config or
+  auto-merge. Keep `better-auth`, `auth`, and `@better-auth/*` on one version.
+  GitHub's security alerts and security-update PRs are a repository setting
+  and still on; those PRs wait for review.
+- pnpm enforces a 1-day `minimumReleaseAge`: if CI fails with
+  `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`, wait a day rather than adding a
+  `minimumReleaseAgeExclude`.
 
 ## Open source and licensing
 
