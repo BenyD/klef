@@ -6,6 +6,7 @@
 
 import { createElement } from "react";
 import type { Mail } from "./mail.ts";
+import { listNames } from "../shared/list-names.ts";
 import { accessDetail, accessLabel } from "../shared/access-labels.ts";
 import type { MemberPreset, TeamRole } from "../shared/team-roles.ts";
 import { workspaceSlug } from "../shared/slug.ts";
@@ -110,9 +111,9 @@ export async function leftMails(
   if (!team || !member) return [];
   const envs = [...new Set(p.held.map((h) => h.environment || "files without an environment"))].sort();
   const couldRead = p.wasAdmin
-    ? "Everything, as an admin"
+    ? "everything"
     : envs.length
-      ? `${envs.join(", ")}`
+      ? listNames(envs)
       : "Nothing";
   const props = {
     origin: appOrigin(env),
