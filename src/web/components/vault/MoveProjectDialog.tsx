@@ -43,7 +43,12 @@ export function MoveProjectDialog({
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Move {project?.name}</DialogTitle>
-          <DialogDescription>Its files and their history move with it.</DialogDescription>
+          {/* The CLI finds a project by the names in .klef.json. Editing the
+              name beats `klef link`, which drops a hand-written files list. */}
+          <DialogDescription>
+            Its files and their history move with it. Repos linked to it need the new workspace name in{" "}
+            <code className="font-mono">.klef.json</code>.
+          </DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-4"

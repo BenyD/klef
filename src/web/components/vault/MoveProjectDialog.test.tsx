@@ -22,6 +22,7 @@ const move = () => screen.getByRole("button", { name: "Move project" }) as HTMLB
 it("moves only once a workspace is picked and confirmed", () => {
   const onMove = show([ws("here", "Here"), ws("a", "Alpha"), ws("t", "Crew", { keyGen: 1, role: "owner", members: 1 })]);
   expect(move().disabled).toBe(true);
+  expect(screen.getByText(/Repos linked to it need the new workspace name/)).toBeTruthy();
   fireEvent.click(screen.getByText("Crew"));
   expect(screen.getByText(/encrypted again/)).toBeTruthy();
   expect(onMove).not.toHaveBeenCalled();
