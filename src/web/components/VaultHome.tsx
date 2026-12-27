@@ -66,6 +66,8 @@ import { ShortcutKeys } from "./ShortcutKeys.tsx";
 import { NoAccessPane } from "./NoAccessPane.tsx";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog.tsx";
 import { NameDialogView, type NameDialog } from "./vault/NameDialog.tsx";
+import { getLastWorkspace, setLastWorkspace } from "../lib/last-workspace.ts";
+import { orderWorkspaces, useWorkspaceOrder } from "../lib/workspace-order.ts";
 import { MoveProjectDialog } from "./vault/MoveProjectDialog.tsx";
 import { WorkspaceSwitcher } from "./vault/WorkspaceSwitcher.tsx";
 import { LockButton, UserMenu } from "./vault/UserMenu.tsx";
@@ -210,9 +212,13 @@ export function VaultHome({
     guardDirty(lock, { verb: "Locking", confirmLabel: "Lock and discard" });
   }
 
-  const workspaces = useMemo(() => tree?.workspaces ?? [], [tree]);
+  const workspaceOrder = useWorkspaceOrder();
+  const workspaces = useMemo(
+    () => orderWorkspaces(tree?.workspaces ?? [], workspaceOrder),
+    [tree, workspaceOrder],
+  );
   // Match by id, or by slug (workspace-route.ts). On /app, an ask's file
-  // decides the workspace.
+  // decides the workspace, then the one used last on this device.
   const workspace =
     findWorkspace(workspaces, wsSlug) ??
     (ask
@@ -220,6 +226,7 @@ export function VaultHome({
           w.projects.some((p) => p.files.some((f) => f.id === ask.fileId)),
         )
       : undefined) ??
+    workspaces.find((w) => w.id === getLastWorkspace()) ??
     workspaces[0] ??
     null;
   const projects = workspace?.projects ?? [];
@@ -233,6 +240,11 @@ export function VaultHome({
     // The query rides along: it may be an ask still to open.
     if (`/${wsSlug}` !== path) navigate(`${path}${search}`, { replace: true });
   }, [workspace, workspaces, wsSlug, navigate, search]);
+
+  const workspaceId = workspace?.id;
+  useEffect(() => {
+    if (workspaceId) setLastWorkspace(workspaceId);
+  }, [workspaceId]);
 
   // RouteTitle only knows static paths; give workspace URLs their real name.
   useEffect(() => {
@@ -561,7 +573,7 @@ export function VaultHome({
       label: "Project name",
       initial: "",
       withFramework: { initial: null },
-      withIcon: { initial: null },
+      withIcon: { initial: null, fromLink: true },
       submit: async ({ name, framework, icon }) => {
         await api.createProject(ws.id, name, framework, icon);
         await reload();
@@ -605,7 +617,7 @@ export function VaultHome({
       label: "Project name",
       initial: project.name,
       withFramework: { initial: project.framework },
-      withIcon: { initial: project.icon },
+      withIcon: { initial: project.icon, fromLink: true },
       submit: ({ name, framework, icon }) =>
         run(api.updateProject(project.id, { name, framework, icon })),
     });
@@ -1146,6 +1158,7 @@ export function VaultHome({
         email={email}
         image={image}
         workspace={workspace}
+        workspaces={workspaces}
         deleteWorkspaceBlock={
           workspace ? workspaceDeleteBlock(workspace, workspaces) : null
         }

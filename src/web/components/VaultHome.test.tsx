@@ -192,6 +192,32 @@ async function openWorkspaceMenu() {
   return screen.findByRole("menu");
 }
 
+describe("opening without a workspace in the address", () => {
+  it("returns to the one used last on this device", async () => {
+    renderHome("/two");
+    await waitFor(() => expect(store.get("klef:last-workspace")).toBe("w2"));
+    cleanup();
+    renderHome("/app");
+    await waitFor(() => expect(location).toBe("/two"));
+  });
+
+  it("opens the first when there is none, or it is gone", async () => {
+    renderHome("/app");
+    await waitFor(() => expect(location).toBe("/one"));
+    cleanup();
+    store.set("klef:last-workspace", "deleted");
+    renderHome("/app");
+    await waitFor(() => expect(location).toBe("/one"));
+  });
+
+  it("still follows an address that names one", async () => {
+    store.set("klef:last-workspace", "w2");
+    renderHome("/one");
+    await waitFor(() => expect(store.get("klef:last-workspace")).toBe("w1"));
+    expect(location).toBe("/one");
+  });
+});
+
 describe("unsaved drafts", () => {
   it("are guarded before creating a workspace", async () => {
     renderHome();

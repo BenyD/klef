@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { UnlockScreen } from "./UnlockScreen.tsx";
+import { setUnlockOffer } from "../lib/unlock-offer.ts";
 import { VaultContext, type VaultContextValue } from "../vault-context.ts";
 import {
   AUTO_LOCK_DEFAULT_MINUTES,
@@ -25,6 +26,9 @@ vi.mock("./AuthShell.tsx", () => ({
     <div>{children}</div>
   ),
 }));
+
+const findPasskey = vi.hoisted(() => vi.fn());
+vi.mock("../auth.ts", () => ({ findPasskey }));
 
 function renderUnlock(overrides: Partial<VaultContextValue>) {
   const value = {
@@ -64,6 +68,8 @@ const WRAP = {
 beforeEach(() => {
   cleanup();
   store.clear();
+  setUnlockOffer(null);
+  findPasskey.mockReset();
 });
 
 describe("UnlockScreen passkey auto-prompt", () => {
@@ -194,5 +200,55 @@ describe("UnlockScreen with no passphrase", () => {
     renderUnlock({ hasPassphrase: true, passkeyWraps: [WRAP] });
     expect(screen.getByLabelText("Vault passphrase")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Unlock with passkey|Waiting for your passkey/ })).toBeTruthy();
+  });
+});
+
+// Signed in with a passkey that can't unlock yet: one tick makes it do both.
+describe("UnlockScreen passkey offer", () => {
+  const offerBox = () => screen.queryByRole("checkbox", { name: "Unlock with my passkey next time" });
+  function submit() {
+    fireEvent.change(screen.getByLabelText("Vault passphrase"), { target: { value: "correct horse" } });
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+  }
+
+  it("shows only for a sign-in passkey that isn't set up to unlock", () => {
+    renderUnlock({});
+    expect(offerBox()).toBeNull();
+    cleanup();
+    setUnlockOffer("cred1");
+    renderUnlock({ passkeyWraps: [WRAP] });
+    expect(offerBox()).toBeNull();
+    cleanup();
+    renderUnlock({});
+    expect(offerBox()?.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("does nothing unless ticked", async () => {
+    setUnlockOffer("cred1");
+    const value = renderUnlock({ unlock: vi.fn().mockResolvedValue(undefined) });
+    submit();
+    await waitFor(() => expect(value.unlock).toHaveBeenCalled());
+    expect(findPasskey).not.toHaveBeenCalled();
+    expect(value.enrollPasskey).not.toHaveBeenCalled();
+  });
+
+  it("sets the passkey up after a right passphrase", async () => {
+    setUnlockOffer("cred1");
+    findPasskey.mockResolvedValue({ id: "pk1", credentialId: "cred1" });
+    const value = renderUnlock({ unlock: vi.fn().mockResolvedValue(undefined) });
+    fireEvent.click(offerBox()!);
+    submit();
+    await waitFor(() =>
+      expect(value.enrollPasskey).toHaveBeenCalledWith("correct horse", { id: "pk1", credentialId: "cred1" }),
+    );
+  });
+
+  it("never sets it up after a wrong one", async () => {
+    setUnlockOffer("cred1");
+    const value = renderUnlock({ unlock: vi.fn().mockRejectedValue(new Error("nope")) });
+    fireEvent.click(offerBox()!);
+    submit();
+    await screen.findByText("That passphrase didn't work.");
+    expect(value.enrollPasskey).not.toHaveBeenCalled();
   });
 });

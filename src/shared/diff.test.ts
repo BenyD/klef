@@ -89,8 +89,14 @@ describe("finalNewlineNote", () => {
     expect(finalNewlineNote("A=1\r\n", "A=1\n")).toBeNull();
   });
 
+  it("flags the final newline being removed", () => {
+    expect(finalNewlineNote("A=1\n", "A=1")).toBe("Newline removed at end of file");
+    expect(finalNewlineNote("A=1\r\n", "A=1")).toBe("Newline removed at end of file");
+    // Alongside another edit too.
+    expect(finalNewlineNote("A=1\n", "A=1\nB=2")).toBe("Newline removed at end of file");
+  });
+
   it("flags a new text missing its final newline", () => {
-    expect(finalNewlineNote("A=1\n", "A=1")).toBe("No newline at end of file");
     // A first save without a trailing newline is flagged too.
     expect(finalNewlineNote("", "A=1")).toBe("No newline at end of file");
     // Both sides missing: the state is still worth surfacing.
