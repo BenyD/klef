@@ -86,10 +86,8 @@ interface CommandPaletteProps {
   onNewFile: (project: ProjectNode) => void;
   onNewProject: () => void;
   onNewWorkspace: () => void;
-  /** Absent where teams are off. */
-  onNewTeam?: () => void;
   /** Present when the current workspace is a team. */
-  onMembers?: () => void;
+  onMembers: () => void;
   onSendSecret: () => void;
   onCompareEnvironments: (project: ProjectNode) => void;
   onShowShortcuts: () => void;
@@ -160,7 +158,6 @@ export function CommandPalette({
   onNewFile,
   onNewProject,
   onNewWorkspace,
-  onNewTeam,
   onMembers,
   onSendSecret,
   onCompareEnvironments,
@@ -379,17 +376,13 @@ export function CommandPalette({
       icon: <Send />,
       run: () => run(onSendSecret),
     }),
-    ...(onMembers
-      ? [
-          action({
-            id: "members",
-            label: "Members",
-            keywords: "team people invite access roles",
-            icon: <Users />,
-            run: () => run(onMembers),
-          }),
-        ]
-      : []),
+    action({
+      id: "members",
+      label: "Members",
+      keywords: "team people invite share access roles",
+      icon: <Users />,
+      run: () => run(onMembers),
+    }),
     action({
       id: "copy-setup",
       label: "Copy setup command",
@@ -461,17 +454,6 @@ export function CommandPalette({
       icon: <Plus />,
       run: () => run(onNewWorkspace),
     }),
-    ...(onNewTeam
-      ? [
-          action({
-            id: "new-team",
-            label: "New team",
-            keywords: "create workspace share members",
-            icon: <Users />,
-            run: () => run(onNewTeam),
-          }),
-        ]
-      : []),
   ];
 
   const manyProjects = projects.length > 1;

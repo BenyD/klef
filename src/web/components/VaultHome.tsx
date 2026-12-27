@@ -54,7 +54,7 @@ import {
   setCollapsedGroups,
 } from "../lib/overview-view.ts";
 import { CompareEnvironmentsDialog } from "./CompareEnvironmentsDialog.tsx";
-import { createTeam, giveAccessToVerified, moveProject, rotateDueKeys } from "../team-files.ts";
+import { giveAccessToVerified, moveProject, rotateDueKeys } from "../team-files.ts";
 import { getPending } from "../team-api.ts";
 import { isAdmin } from "../../shared/team-roles.ts";
 import { SendSecretDialog } from "./SendSecretDialog.tsx";
@@ -780,23 +780,6 @@ export function VaultHome({
     };
   }, [teamAdmin, workspace, membersOpen, dek]);
 
-  function openNewTeam() {
-    guardDirty(() => setNameDialog({
-      title: "New team",
-      label: "Team name",
-      initial: "",
-      withIcon: { initial: null },
-      submit: async ({ name, icon }) => {
-        if (!dek) throw new Error("Unlock the vault first.");
-        const { id } = await createTeam(dek, name, icon);
-        await reload();
-        // By id; the address bar then settles on its name.
-        navigate(`/${id}`);
-        setSelected(null);
-      },
-    }), { verb: "Creating a team", confirmLabel: "Discard and continue" });
-  }
-
   const currentProject = selected
     ? (projects.find((p) => p.files.some((f) => f.id === selected.id)) ?? null)
     : null;
@@ -817,8 +800,7 @@ export function VaultHome({
               workspace={workspace}
               onPick={pickWorkspace}
               onNew={openNewWorkspace}
-              onNewTeam={openNewTeam}
-              onMembers={workspace?.team ? () => setSettingsTab("members") : undefined}
+              onMembers={() => setSettingsTab("members")}
               onOpenSettings={() => setSettingsTab("workspace")}
             />
           )
@@ -1093,7 +1075,7 @@ export function VaultHome({
             <NextStep
               icon={<FolderPlus />}
               title="No projects yet"
-              description="A team admin adds them."
+              description="An admin adds them."
             />
           ) : projects.length === 0 ? (
             <NextStep
@@ -1139,8 +1121,7 @@ export function VaultHome({
         onNewFile={openNewFile}
         onNewProject={openNewProject}
         onNewWorkspace={openNewWorkspace}
-        onNewTeam={openNewTeam}
-        onMembers={workspace?.team ? () => setSettingsTab("members") : undefined}
+        onMembers={() => setSettingsTab("members")}
         onSendSecret={() => setSendOpen(true)}
         onCompareEnvironments={openCompareEnvironments}
         onShowShortcuts={() => setShortcutsOpen(true)}

@@ -243,8 +243,8 @@ export class TeamKeyring {
       if (!team.workspace) {
         throw new NoEnvironmentKeyError(
           this.roles.get(place.workspaceId) === "member"
-            ? "This environment has no key yet. Ask a team admin to save its first file."
-            : "You do not have the team's key yet. Another admin gives it to you from Members.",
+            ? "This environment has no key yet. Ask an admin to save its first file."
+            : "You do not have this workspace's key yet. Another admin gives it to you from Members.",
         );
       }
       const { generation } = await nextEnvKey({

@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import type { AuthVariables } from "./middleware.ts";
+import { isPersonWrap } from "../shared/team-keys.ts";
 import { isAdmin, type MemberPreset, type TeamRole } from "../shared/team-roles.ts";
 
 // Shared by the routes that touch team workspaces: who someone is in a team,
@@ -141,6 +142,22 @@ export async function fileAccess(db: D1Database, userId: string, fileId: string)
     team_key_gen: row.team_key_gen,
     access,
   };
+}
+
+/**
+ * Why a first workspace key cannot be stored, or null when it can: it must be
+ * generation 1, wrapped by the caller's own sharing key.
+ */
+export async function firstWorkspaceWrapError(
+  db: D1Database,
+  userId: string,
+  wrap: unknown,
+): Promise<{ error: string; status: 400 | 409 } | null> {
+  if (!isPersonWrap(wrap) || wrap.gen !== 1) return { error: "Invalid workspace key", status: 400 };
+  const key = await db.prepare("SELECT fingerprint FROM user_keys WHERE user_id = ?").bind(userId).first<{ fingerprint: string }>();
+  if (!key) return { error: "Set up your sharing key first", status: 409 };
+  if (wrap.sender !== key.fingerprint) return { error: "The workspace key must be wrapped by you", status: 400 };
+  return null;
 }
 
 /** Changing who can open what is browser-only; a token gets 403. */

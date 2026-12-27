@@ -80,7 +80,7 @@ function RouteTitle() {
   useEffect(() => {
     document.title =
       TITLES[pathname] ??
-      (pathname.startsWith("/s/") ? "A secret for you - Klef" : pathname.startsWith("/invite/") ? "Join a team - Klef" : "Vault - Klef");
+      (pathname.startsWith("/s/") ? "A secret for you - Klef" : pathname.startsWith("/invite/") ? "Join a workspace - Klef" : "Vault - Klef");
     window.scrollTo(0, 0);
   }, [pathname]);
   return null;

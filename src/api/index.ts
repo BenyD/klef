@@ -10,6 +10,7 @@ import { keys } from "./keys.ts";
 import { teams } from "./teams.ts";
 import { members } from "./members.ts";
 import { moves } from "./moves.ts";
+import { share } from "./share.ts";
 import { openSend, sends } from "./sends.ts";
 
 import { HTTPException } from "hono/http-exception";
@@ -75,6 +76,7 @@ for (const prefix of ["/api/workspaces", "/api/projects", "/api/files"]) {
 app.route("/api", teams);
 app.route("/api", members);
 app.route("/api", moves);
+app.route("/api", share);
 app.route("/api", structure);
 
 // The caller's sharing keypair. Tokens may read it and create it (a CLI-only

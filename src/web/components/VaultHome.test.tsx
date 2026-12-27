@@ -232,17 +232,6 @@ describe("unsaved drafts", () => {
     expect(location).toBe("/one");
   });
 
-  it("are guarded before creating a team", async () => {
-    renderHome();
-    await openWithDraft(".env.one");
-
-    await openWorkspaceMenu();
-    fireEvent.click(await screen.findByRole("menuitem", { name: /New team/ }));
-
-    expect(await screen.findByText("Discard unsaved edits?")).toBeTruthy();
-    expect(screen.queryByLabelText("Team name")).toBeNull();
-  });
-
   it("stop warning once their file is deleted", async () => {
     renderHome();
     await openWithDraft(".env.one");

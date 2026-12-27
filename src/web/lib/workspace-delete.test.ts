@@ -9,16 +9,19 @@ const team = (t: Partial<TeamInfo>): WorkspaceNode => ({
 });
 
 describe("workspaceDeleteBlock", () => {
-  it("keeps one personal workspace, and teams don't count toward it", () => {
+  it("keeps one workspace of your own, shared or not", () => {
     const mine = personal("Mine");
-    expect(workspaceDeleteBlock(mine, [mine, team({})])).toMatch(/only workspace/);
+    expect(workspaceDeleteBlock(mine, [mine])).toMatch(/only workspace/);
+    expect(workspaceDeleteBlock(mine, [mine, team({ role: "admin" })])).toMatch(/only workspace/);
+    expect(workspaceDeleteBlock(mine, [mine, team({})])).toBeNull();
+    expect(workspaceDeleteBlock(team({}), [team({})])).toMatch(/only workspace/);
     expect(workspaceDeleteBlock(mine, [mine, personal("Side")])).toBeNull();
   });
 
-  it("lets a team go only once its owner is alone in it", () => {
-    expect(workspaceDeleteBlock(team({}), [])).toBeNull();
+  it("lets a shared one go only once its owner is alone in it", () => {
+    expect(workspaceDeleteBlock(team({}), [team({}), personal("Mine")])).toBeNull();
     expect(workspaceDeleteBlock(team({ members: 2 }), [])).toBe("Remove the other person first.");
     expect(workspaceDeleteBlock(team({ members: 4 }), [])).toBe("Remove the 3 other people first.");
-    expect(workspaceDeleteBlock(team({ role: "admin" }), [])).toBe("Only the team's owner can delete it.");
+    expect(workspaceDeleteBlock(team({ role: "admin" }), [])).toBe("Only its owner can delete it.");
   });
 });

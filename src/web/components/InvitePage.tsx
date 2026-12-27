@@ -67,9 +67,9 @@ export function InvitePage({ email, api = teamApi }: { email: string; api?: Pick
           <CardHeader className="gap-1.5">
             <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
               <Users className="size-3.5" aria-hidden="true" />
-              Team invite
+              Workspace invite
             </span>
-            <CardTitle>{invite ? `Join ${invite.workspaceName}` : "Team invite"}</CardTitle>
+            <CardTitle>{invite ? `Join ${invite.workspaceName}` : "Workspace invite"}</CardTitle>
             <CardDescription className="text-pretty">
               {page.state === "loading" && "Checking your invite..."}
               {page.state === "error" && page.message}
