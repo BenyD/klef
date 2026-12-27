@@ -66,6 +66,7 @@ import { ShortcutKeys } from "./ShortcutKeys.tsx";
 import { NoAccessPane } from "./NoAccessPane.tsx";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog.tsx";
 import { NameDialogView, type NameDialog } from "./vault/NameDialog.tsx";
+import { getLastWorkspace, setLastWorkspace } from "../lib/last-workspace.ts";
 import { orderWorkspaces, useWorkspaceOrder } from "../lib/workspace-order.ts";
 import { MoveProjectDialog } from "./vault/MoveProjectDialog.tsx";
 import { WorkspaceSwitcher } from "./vault/WorkspaceSwitcher.tsx";
@@ -217,7 +218,7 @@ export function VaultHome({
     [tree, workspaceOrder],
   );
   // Match by id, or by slug (workspace-route.ts). On /app, an ask's file
-  // decides the workspace.
+  // decides the workspace, then the one used last on this device.
   const workspace =
     findWorkspace(workspaces, wsSlug) ??
     (ask
@@ -225,6 +226,7 @@ export function VaultHome({
           w.projects.some((p) => p.files.some((f) => f.id === ask.fileId)),
         )
       : undefined) ??
+    workspaces.find((w) => w.id === getLastWorkspace()) ??
     workspaces[0] ??
     null;
   const projects = workspace?.projects ?? [];
@@ -238,6 +240,11 @@ export function VaultHome({
     // The query rides along: it may be an ask still to open.
     if (`/${wsSlug}` !== path) navigate(`${path}${search}`, { replace: true });
   }, [workspace, workspaces, wsSlug, navigate, search]);
+
+  const workspaceId = workspace?.id;
+  useEffect(() => {
+    if (workspaceId) setLastWorkspace(workspaceId);
+  }, [workspaceId]);
 
   // RouteTitle only knows static paths; give workspace URLs their real name.
   useEffect(() => {

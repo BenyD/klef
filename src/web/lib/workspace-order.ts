@@ -1,5 +1,6 @@
 // The order workspaces are listed in, everywhere they are: the switcher, the
-// command palette, the move dialog. The first is also the one /app opens.
+// command palette, the move dialog. The first is also the one /app opens
+// when none was used on this device yet (last-workspace.ts).
 // Chosen in Settings, Workspace, and kept per device like the other
 // preferences; without a choice they stay in the server's order (oldest
 // first), and so do workspaces made since, after the ones placed.

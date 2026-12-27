@@ -18,7 +18,7 @@ export function WorkspaceOrderSection({ workspaces }: { workspaces: WorkspaceNod
   }
 
   return (
-    <SettingsSection title="Order" description="The first one opens by default. Saved on this device only.">
+    <SettingsSection title="Order" description="How workspaces are listed. Saved on this device only.">
       {workspaces.map((w, i) => (
         <SettingRow
           key={w.id}

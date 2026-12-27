@@ -70,7 +70,6 @@ export function MoveProjectDialog({
               >
                 <WorkspaceIcon workspace={w} />
                 <span className="min-w-0 truncate font-medium">{w.name}</span>
-                {w.team && <span className="text-muted-foreground text-xs">Team</span>}
                 <Radio.Root
                   value={w.id}
                   className="border-input data-checked:border-primary data-checked:bg-primary focus-ring ml-auto flex size-4 shrink-0 items-center justify-center rounded-full border"

@@ -85,15 +85,18 @@ export function diffStats(ops: DiffOp[]): DiffStats {
 /**
  * Note for a final-newline state the line ops can't express, git's
  * "\ No newline at end of file". Without it, "A\n" -> "A" would review as
- * +0 -0 with Save enabled and nothing visibly different. Null when there is
- * nothing to say.
+ * +0 -0 with Save enabled and nothing visibly different. A newline this change
+ * took away is said apart from one that was already missing. Null when there
+ * is nothing to say.
  */
 export function finalNewlineNote(
   oldText: string,
   newText: string,
 ): string | null {
   if (newText !== "" && !newText.endsWith("\n")) {
-    return "No newline at end of file";
+    return oldText.endsWith("\n")
+      ? "Newline removed at end of file"
+      : "No newline at end of file";
   }
   if (newText !== "" && oldText !== "" && !oldText.endsWith("\n")) {
     return "Newline added at end of file";
