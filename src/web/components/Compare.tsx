@@ -66,7 +66,7 @@ const ROWS: { label: string; cells: Cells }[] = [
       ["yes", "klef run, output redacted"],
       ["part", "Injected, but output is not redacted"],
       ["yes", "Injected, output masked"],
-      ["part", "Injected, but output is not redacted"],
+      ["part", "Injected, output redacted only if you turn it on"],
       ["no", "Not possible"],
     ],
   },
