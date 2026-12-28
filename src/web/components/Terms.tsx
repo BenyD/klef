@@ -116,11 +116,13 @@ const sections: DocSection[] = [
     heading: "Open-source code",
     body: (
       <p>
-        The Klef CLI and encryption core are open source under the{" "}
+        All of Klef (the server, web app, CLI and encryption core) is open
+        source under the{" "}
         <a href="https://github.com/BenyD/klef/blob/main/LICENSE" target="_blank" rel="noreferrer">
-          MIT license
-        </a>
-        , which governs that code. Nothing in these terms limits what it
+          AGPL-3.0-or-later
+        </a>{" "}
+        license, which governs that code. CLI releases already published
+        under MIT stay MIT. Nothing in these terms limits what it
         allows.
       </p>
     ),

@@ -85,6 +85,21 @@ await writeFile(
       description:
         "Zero-knowledge .env sync. Pull your environment files without the server ever seeing them.",
       license: "AGPL-3.0-or-later",
+      keywords: [
+        "env",
+        "dotenv",
+        ".env",
+        "environment-variables",
+        "secrets",
+        "secrets-management",
+        "end-to-end-encryption",
+        "zero-knowledge",
+        "cli",
+        "sync",
+        "coding-agents",
+        "claude-code",
+        "cursor",
+      ],
       type: "module",
       bin: { klef: "index.js" },
       // Node's type stripping is why there is no build step in the repo; the
