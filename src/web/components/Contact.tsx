@@ -68,7 +68,7 @@ export function Contact() {
         <header className="m-wrap m-page-head">
           <p className="m-label">Contact</p>
           <h1>Where to ask, report or write.</h1>
-          <p className="m-lede" style={{ fontSize: 18 }}>
+          <p className="m-lede">
             Klef is open source, so questions and bugs are handled in the open on GitHub. Anything private goes to
             email.
           </p>
