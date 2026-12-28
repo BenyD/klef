@@ -235,7 +235,7 @@ export function Compare() {
         <header className="m-wrap m-page-head">
           <p className="m-label">Compare</p>
           <h1>Built for developers and small teams, not CI.</h1>
-          <p className="m-lede m-page-lede">
+          <p className="m-lede">
             If you need secrets injected into CI and production, a hosted
             secrets manager is the right tool. Klef gives that up so its
             server can never read your files, yours or your team&apos;s.

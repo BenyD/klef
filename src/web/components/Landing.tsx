@@ -9,11 +9,13 @@ import {
   Code,
   Copy,
   Download,
-  GitCompare,
+  Columns3,
+  Diff,
   History,
-  Import,
+  RotateCcw,
   KeyRound,
   LayoutGrid,
+  Fingerprint,
   Lock,
   PanelLeft,
   Plus,
@@ -663,10 +665,10 @@ function Showcase() {
                             </span>
                             <span className="m-app-hist-actions">
                               <span className="m-app-chip">
-                                <GitCompare />
+                                <Diff />
                               </span>
                               <span className="m-app-chip m-app-chip-line">
-                                <Import />
+                                <RotateCcw />
                               </span>
                             </span>
                           </li>
@@ -689,7 +691,7 @@ function Showcase() {
             </li>
             <li>
               <p className="m-label">
-                <GitCompare />
+                <Columns3 />
                 Compare environments
               </p>
               <h3>Which keys each one sets</h3>
@@ -721,7 +723,7 @@ function Showcase() {
             </li>
             <li>
               <p className="m-label">
-                <Lock />
+                <Fingerprint />
                 Passkeys
               </p>
               <h3>One touch to unlock</h3>
