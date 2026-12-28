@@ -178,9 +178,9 @@ export function CompareEnvironmentsDialog({
                             )}
                           >
                             {present ? (
-                              <Check className="text-success mx-auto size-3.5" />
+                              <Check className="text-success mx-auto size-4" />
                             ) : (
-                              <Minus className="text-warning/70 mx-auto size-3.5" />
+                              <Minus className="text-warning/70 mx-auto size-4" />
                             )}
                           </td>
                         ))}
@@ -234,7 +234,7 @@ export function CompareEnvironmentsDialog({
                                 )}
                               >
                                 {value === null ? (
-                                  <Minus className="text-warning/70 mx-auto size-3.5" />
+                                  <Minus className="text-warning/70 mx-auto size-4" />
                                 ) : value === "" ? (
                                   <span className="text-muted-foreground text-xs italic">
                                     empty
@@ -361,7 +361,7 @@ function CompareSkeleton({ files }: { files: ProjectNode["files"] }) {
                 </td>
                 {Array.from({ length: columns }, (_, i) => (
                   <td key={i} className="border-b px-3 py-1.5">
-                    <Skeleton className="mx-auto size-3.5 rounded-sm" />
+                    <Skeleton className="mx-auto size-4 rounded-sm" />
                   </td>
                 ))}
               </tr>

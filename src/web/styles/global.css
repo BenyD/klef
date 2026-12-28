@@ -213,6 +213,16 @@
   textarea {
     caret-color: var(--brand);
   }
+  /* One line weight for every icon. Lucide draws on a 24px grid and scales
+     the stroke with the icon, so a 12px icon came out thinner than the 16px
+     one beside it. 1.33px is what a 16px icon already had. The marketing
+     pages size their own. */
+  .lucide:not(.marketing *) {
+    stroke-width: 1.33px;
+  }
+  .lucide:not(.marketing *) > * {
+    vector-effect: non-scaling-stroke;
+  }
   /* Numbers that change in place (counts, diff stats, timers) must not shift
      the layout under them. */
   [data-slot="badge"],

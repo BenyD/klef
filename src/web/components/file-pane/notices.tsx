@@ -12,7 +12,7 @@ export function AskBanner({ ask }: { ask: AskLink }) {
   return (
     <div
       role="status"
-      className="bg-muted-subtle flex shrink-0 items-start gap-2.5 border-b px-4 py-2.5 text-sm"
+      className="bg-muted-subtle flex shrink-0 items-start gap-2 border-b px-3 py-2 text-sm"
     >
       <Bot className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <p className="text-pretty">
@@ -49,7 +49,7 @@ export function WhitespaceWarning({
     // A strip across the editor, not a box inside it.
     <Callout
       tone="warning"
-      className="items-center rounded-none border-x-0 border-t-0 px-3 py-1.5"
+      className="items-center rounded-none border-x-0 border-t-0 py-1.5"
       action={
         <Button variant="ghost" size="sm" onClick={onClean}>
           <Eraser />

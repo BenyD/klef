@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Copy, Link2, LogOut, RotateCw, TriangleAlert, UserPlus, X } from "lucide-react";
+import { Check, Copy, Link2, LogOut, RefreshCw, TriangleAlert, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import type { PendingWraps, TeamMembersResponse, WorkspaceNode } from "../../shared/api-types.ts";
 import { canManage, isAdmin, type MemberPreset } from "../../shared/team-roles.ts";
@@ -159,7 +159,7 @@ export function TeamMembersPanel({
           body="Someone who could open these keys has left. Rotate them so anything saved from now on is unreadable to them."
           action={
             <Button size="sm" disabled={!!busy || !dek} onClick={() => run("rotate", async () => void (await rotateDueKeys(dek!, workspaceId)))}>
-              <RotateCw />
+              <RefreshCw />
               Rotate keys
             </Button>
           }
@@ -191,7 +191,7 @@ export function TeamMembersPanel({
             const manage = !me && canManage(roster.role, m.role);
             const wait = admin ? waitingFor(m) : null;
             return (
-              <li key={m.userId} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+              <li key={m.userId} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-medium">
                     {m.name}
@@ -303,7 +303,7 @@ export function TeamMembersPanel({
           {invites.map((i) => {
             const url = links.get(i.email);
             return (
-              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm">{i.email}</span>
                   <span className="text-muted-foreground text-xs">
@@ -375,7 +375,7 @@ function CopyLinkButton({ url }: { url: string }) {
 
 function Notice({ icon, title, body, action }: { icon: React.ReactNode; title: string; body: string; action: React.ReactNode }) {
   return (
-    <div role="status" className="bg-muted-subtle flex flex-wrap items-start gap-3 rounded-lg border px-3 py-2.5">
+    <div role="status" className="bg-muted-subtle flex flex-wrap items-start gap-3 rounded-xl border px-4 py-3">
       <span className="mt-0.5 shrink-0">{icon}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-medium">{title}</span>

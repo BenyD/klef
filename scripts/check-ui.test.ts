@@ -24,6 +24,32 @@ describe("the UI check", () => {
     expect(rules(`<p className="text-xs bg-muted-subtle text-muted-foreground transition-interactive" />`)).toEqual([]);
   });
 
+  it("keeps spacing on the scale and rings on floating primitives", () => {
+    for (const cls of ["gap-2.5", "p-2.5", "md:py-2.5", "-mt-3.5", "pt-7", "@2xl:pt-7", "px-9", "p-[3px]", "gap-x-11"]) {
+      expect(rules(`<div className="${cls}" />`), cls).toEqual(["spacing-step"]);
+    }
+    expect(rules(`<div className="ring-1 ring-foreground/10" />`)).toEqual(["hand-drawn-edge"]);
+    // On the scale, a control's 10px text inset, and sizes that aren't spacing.
+    expect(rules(`<div className="gap-1.5 px-2.5 pl-2.5 p-5 py-10 pl-12 h-7 size-9 top-3.5" />`)).toEqual([]);
+  });
+
+  it("keeps icons to three sizes and one name each", () => {
+    expect(rules(`<Search className="size-3.5" />`)).toEqual(["icon-size"]);
+    expect(rules(`<Pencil className="size-2.5" />`)).toEqual(["icon-size-tiny"]);
+    expect(rules(`<Search className="size-4" /><X className="size-3" /><Lock className="size-5" />`)).toEqual([]);
+
+    expect(rules(`import { CheckIcon, X } from "lucide-react";`)).toEqual(["icon-name"]);
+    expect(rules(`import {\n  X,\n  MoreHorizontal,\n} from "lucide-react";`)).toEqual(["icon-name"]);
+    // An alias that dodges a global, and other packages' names, are fine.
+    expect(rules(`import { Check, Image as ImageIcon } from "lucide-react";`)).toEqual([]);
+    expect(rules(`import { WorkspaceIcon } from "./WorkspaceIcon.tsx";`)).toEqual([]);
+
+    // The primitives answer to the icon rules and nothing else here.
+    const primitive = (s: string) => checkUiSource("x.tsx", s, { primitive: true }).map((v) => v.rule);
+    expect(primitive(`<div className="[&>svg]:size-3.5 rounded-[4px] ring-foreground/10 size-2.5" />`)).toEqual(["icon-size"]);
+    expect(primitive(`import { XIcon } from "lucide-react";`)).toEqual(["icon-name"]);
+  });
+
   it("ignores rules named in comments", () => {
     expect(rules(`// never transition-all\n{/* or text-[11px] */}\n/* rounded-[2px] */`)).toEqual([]);
   });

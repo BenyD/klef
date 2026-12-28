@@ -27,7 +27,7 @@ export function NotFound() {
       </div>
 
       <Card className="w-full max-w-sm items-center gap-5 px-6 py-8 text-center">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1">
           <p
             className="text-muted-foreground font-mono text-xs tracking-wordmark"
             aria-hidden="true"

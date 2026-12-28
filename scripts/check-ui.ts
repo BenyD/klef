@@ -1,7 +1,8 @@
 // The UI check: the rules in src/web/styles/DESIGN.md that a grep can hold.
 // Runs in CI (`pnpm check:ui`, and as a unit test) over src/web/**/*.tsx,
-// except the primitives in components/ui/ (where the tokens are defined) and
-// the DesignLab (which shows the rules, broken ones included).
+// except the DesignLab (which shows the rules, broken ones included). The
+// primitives in components/ui/ define the tokens, so only the icon rules
+// hold there.
 //
 // A line that has to break a rule says why on the line above:
 //   // ui-check: allow (reason)
@@ -22,6 +23,8 @@ interface Rule {
   id: string;
   pattern: RegExp;
   why: string;
+  /** Also holds inside the primitives in components/ui/. */
+  primitives?: true;
 }
 
 // Class-string rules: each matches a token DESIGN.md forbids.
@@ -29,7 +32,7 @@ const RULES: readonly Rule[] = [
   {
     id: "arbitrary-text-size",
     pattern: /\btext-\[[\d.]/,
-    why: "an arbitrary font size; use the type scale (text-xs to text-xl)",
+    why: "an arbitrary font size; use the type scale (text-xs to text-2xl)",
   },
   {
     id: "responsive-text-size",
@@ -55,6 +58,29 @@ const RULES: readonly Rule[] = [
     id: "muted-fill-opacity",
     pattern: /\bbg-muted\/\d/,
     why: "an opacity step on muted; use bg-muted-subtle",
+  },
+  {
+    id: "spacing-step",
+    // 10px stays legal sideways (px-2.5): it is a control's text inset.
+    pattern: /(?<![\w-])-?(?:gap(?:-[xy])?|space-[xy]|[pm][ytb]?)-(?:2\.5|3\.5)(?![\w.])|(?<![\w-])-?(?:gap(?:-[xy])?|space-[xy]|[pm][xytblrse]?)-(?:(?:3\.5|7|9|11)(?![\w.])|\[)/,
+    why: "off the spacing scale; use the step for the relationship (2, 3, 4, 5, 6, 8, 10)",
+  },
+  {
+    id: "hand-drawn-edge",
+    pattern: /\bring-foreground\/10\b/,
+    why: "only floating primitives wear a ring; a surface on the page takes `border`",
+  },
+  {
+    id: "icon-size",
+    pattern: /\bsize-3\.5\b/,
+    why: "icons are 16px (size-4), 12px (size-3) or 20px (size-5)",
+    primitives: true,
+  },
+  {
+    id: "icon-size-tiny",
+    // Not in the primitives, where 10px is a tooltip's arrow or an avatar's dot.
+    pattern: /\bsize-2\.5\b/,
+    why: "icons are 16px (size-4), 12px (size-3) or 20px (size-5)",
   },
   {
     id: "transition-all",
@@ -98,7 +124,11 @@ function openingTag(source: string, start: number): string {
 }
 
 /** Checks one file's source. `file` is only used in the report. */
-export function checkUiSource(file: string, source: string): Violation[] {
+export function checkUiSource(
+  file: string,
+  source: string,
+  { primitive = false }: { primitive?: boolean } = {},
+): Violation[] {
   const raw = source.split("\n");
   const code = stripComments(source);
   const lines = code.split("\n");
@@ -109,11 +139,27 @@ export function checkUiSource(file: string, source: string): Violation[] {
   lines.forEach((line, i) => {
     if (allowed(i)) return;
     for (const rule of RULES) {
+      if (primitive && !rule.primitives) continue;
       if (rule.pattern.test(line)) {
         out.push({ file, line: i + 1, rule: rule.id, text: `${raw[i]!.trim()}  (${rule.why})` });
       }
     }
   });
+
+  // Lucide exports most icons under two or three names; one icon, one name.
+  for (const m of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*"lucide-react"/g)) {
+    for (const n of m[1]!.matchAll(/(?<!\bas\s+)\b(\w+Icon|Lucide\w+|MoreHorizontal|Loader2)\b/g)) {
+      const lineIndex = code.slice(0, m.index + m[0].indexOf("{") + 1 + n.index).split("\n").length - 1;
+      if (allowed(lineIndex)) continue;
+      out.push({
+        file,
+        line: lineIndex + 1,
+        rule: "icon-name",
+        text: `${n[1]}  (import the icon by its plain name: Check, X, Ellipsis, LoaderCircle)`,
+      });
+    }
+  }
+  if (primitive) return out.sort((a, b) => a.line - b.line);
 
   // A raw <button> brings no focus style of its own: it needs focus-ring
   // (or focus-ring-inset), directly or through a class constant in the file.
@@ -143,7 +189,8 @@ export function checkUiSource(file: string, source: string): Violation[] {
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const WEB = path.join(ROOT, "src", "web");
-const SKIP = [path.join(WEB, "components", "ui") + path.sep, path.join(WEB, "components", "DesignLab.tsx")];
+const PRIMITIVES = path.join(WEB, "components", "ui") + path.sep;
+const LAB = path.join(WEB, "components", "DesignLab.tsx");
 
 function tsxFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -156,9 +203,11 @@ function tsxFiles(dir: string): string[] {
 /** Every violation in src/web, paths relative to the repo. */
 export function checkUi(): Violation[] {
   return tsxFiles(WEB)
-    .filter((f) => !SKIP.some((s) => f === s || f.startsWith(s)))
+    .filter((f) => f !== LAB)
     .flatMap((f) =>
-      checkUiSource(path.relative(ROOT, f).split(path.sep).join("/"), readFileSync(f, "utf8")),
+      checkUiSource(path.relative(ROOT, f).split(path.sep).join("/"), readFileSync(f, "utf8"), {
+        primitive: f.startsWith(PRIMITIVES),
+      }),
     );
 }
 

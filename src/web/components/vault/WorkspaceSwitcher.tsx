@@ -62,7 +62,7 @@ export function WorkspaceSwitcher({
         render={
           <button
             type="button"
-            className="hover:bg-sidebar-hover aria-expanded:bg-sidebar-accent focus-ring flex h-11 w-full min-w-0 items-center gap-2.5 rounded-lg px-1.5 text-left transition-interactive"
+            className="hover:bg-sidebar-hover aria-expanded:bg-sidebar-accent focus-ring flex h-11 w-full min-w-0 items-center gap-3 rounded-md px-2 text-left transition-interactive"
           />
         }
       >
@@ -77,7 +77,7 @@ export function WorkspaceSwitcher({
               : "Loading..."}
           </span>
         </span>
-        <ChevronsUpDown className="text-muted-foreground ml-auto size-3.5 shrink-0" />
+        <ChevronsUpDown className="text-muted-foreground ml-auto size-3 shrink-0" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-(--anchor-width) sm:min-w-60">
         <DropdownMenuGroup>

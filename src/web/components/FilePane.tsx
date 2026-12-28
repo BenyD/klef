@@ -4,7 +4,7 @@ import {
   Code,
   History,
   PanelRight,
-  RotateCcw,
+  Undo2,
   Save,
   Table2,
   X,
@@ -541,7 +541,7 @@ export function FilePane({
           setPanel(null);
         }}
       >
-        <RotateCcw />
+        <Undo2 />
         Discard
       </Button>
       <Button size="sm" onClick={() => void onSave()} loading={saving}>
@@ -596,12 +596,12 @@ export function FilePane({
         <Callout
           tone="destructive"
           role="alert"
-          className="rounded-none border-x-0 border-t-0 px-4 py-2"
+          className="rounded-none border-x-0 border-t-0"
         >
           {noKey.message}
         </Callout>
       ) : (noKey || readOnly) && (
-        <div role="status" className="bg-muted-subtle text-muted-foreground border-b px-4 py-2 text-sm text-pretty">
+        <div role="status" className="bg-muted-subtle text-muted-foreground border-b px-3 py-2 text-sm text-pretty">
           {noKey
             ? "Waiting for an admin to give you access."
             : "Read only."}
@@ -658,7 +658,7 @@ export function FilePane({
               onClick={() =>
                 setPanel((p) => (p === "review" ? null : "review"))
               }
-              className="gap-1.5 font-mono text-xs"
+              className="font-mono text-xs"
             >
               <span className="text-diff-add">
                 +{stats.added}
@@ -667,7 +667,7 @@ export function FilePane({
                 -{stats.removed}
               </span>
               <span className="font-sans">Review</span>
-              <PanelRight className="text-muted-foreground size-3.5" />
+              <PanelRight className="text-muted-foreground" />
             </Button>
           )}
           {/* History is the one action used often enough to keep a label in
@@ -921,7 +921,7 @@ export function FilePane({
                   against the saved version
                 </SheetDescription>
               </SheetHeader>
-              <div className="flex-1 overflow-y-auto px-4">
+              <div className="flex-1 overflow-y-auto px-5">
                 <div className="rounded-lg border">
                   <DiffList ops={ops} note={newlineNote} />
                 </div>
@@ -952,7 +952,7 @@ export function FilePane({
               <div
                 className={cn(
                   "flex-1 overflow-y-auto",
-                  compare ? "pb-4" : "px-4 pb-4",
+                  compare ? "pb-5" : "px-5 pb-5",
                 )}
               >
                 {compare ? compareBody : historyList}

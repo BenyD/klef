@@ -17,7 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
  * file-name suggestions, which follow what was typed).
  */
 const segmentedItemVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap text-muted-foreground transition-interactive focus-ring select-none not-data-pressed:hover:bg-muted not-data-pressed:hover:text-foreground data-pressed:bg-accent data-pressed:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap text-muted-foreground transition-interactive focus-ring select-none not-data-pressed:hover:bg-muted not-data-pressed:hover:text-foreground data-pressed:bg-accent data-pressed:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -27,8 +27,8 @@ const segmentedItemVariants = cva(
         outline: "border border-border",
       },
       size: {
-        sm: "h-6 px-2 text-xs",
-        default: "h-7 px-2.5 text-sm",
+        sm: "h-6 px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
+        default: "h-7 px-2.5 text-sm [&_svg:not([class*='size-'])]:size-4",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

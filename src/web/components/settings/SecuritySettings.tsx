@@ -3,7 +3,7 @@ import { formatFingerprint } from "../../../shared/user-key.ts";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Fingerprint,
-  MoreHorizontal,
+  Ellipsis,
   Pencil,
   Plus,
   RefreshCw,
@@ -32,6 +32,7 @@ import {
 import { StrengthMeter } from "../StrengthMeter.tsx";
 import { Button } from "../ui/button.tsx";
 import { IconButton } from "../ui/icon-button.tsx";
+import { IconTile } from "../ui/icon-tile.tsx";
 import { Callout } from "../ui/callout.tsx";
 import {
   DropdownMenu,
@@ -113,9 +114,9 @@ export function PasskeysSection() {
       ) : (
         <SettingRow
           leading={
-            <div className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
-              <Fingerprint className="size-4" />
-            </div>
+            <IconTile>
+              <Fingerprint />
+            </IconTile>
           }
           label="No passkeys yet"
           hint="Add one to sign in without Google or GitHub."
@@ -262,9 +263,9 @@ function PasskeyRow({
 
   const label = passkeyLabel(passkey.name, passkey.aaguid);
   const leading = (
-        <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md">
-          <Fingerprint className="text-muted-foreground size-4" />
-        </span>
+        <IconTile>
+          <Fingerprint />
+        </IconTile>
   );
 
   if (enabling) {
@@ -428,7 +429,7 @@ function PasskeyRow({
                   label={`Actions for ${label}`}
                   className="text-muted-foreground"
                 >
-                  <MoreHorizontal />
+                  <Ellipsis />
                 </IconButton>
               }
             />

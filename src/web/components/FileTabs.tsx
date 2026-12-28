@@ -179,7 +179,7 @@ export function FileTabs({
                 />
               }
             >
-              <X className="size-3.5" />
+              <X className="size-3" />
             </TooltipTrigger>
             <TooltipContent side="bottom">
               Close

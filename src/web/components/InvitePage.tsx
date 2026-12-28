@@ -7,6 +7,7 @@ import { AuthShell } from "./AuthShell.tsx";
 import { signOut } from "../auth.ts";
 import { clearDek } from "../dek-store.ts";
 import { Button } from "./ui/button.tsx";
+import { Well } from "./ui/well.tsx";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card.tsx";
 
 /**
@@ -64,9 +65,9 @@ export function InvitePage({ email, api = teamApi }: { email: string; api?: Pick
     <AuthShell>
       <div className="flex w-full max-w-sm flex-col items-center gap-4">
         <Card className="w-full">
-          <CardHeader className="gap-1.5">
+          <CardHeader>
             <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-              <Users className="size-3.5" aria-hidden="true" />
+              <Users className="size-3" aria-hidden="true" />
               Workspace invite
             </span>
             <CardTitle>{invite ? `Join ${invite.workspaceName}` : "Workspace invite"}</CardTitle>
@@ -91,10 +92,10 @@ export function InvitePage({ email, api = teamApi }: { email: string; api?: Pick
           {invite && (
             <CardContent className="flex flex-col gap-4">
               {/* What the role means, in the same words as the role menus. */}
-              <div className="bg-muted-subtle flex flex-col gap-0.5 rounded-lg border px-3 py-2.5">
-                <span className="text-sm font-medium">{role}</span>
+              <Well className="flex flex-col gap-0.5">
+                <span className="font-medium">{role}</span>
                 <span className="text-muted-foreground text-xs">{detail}</span>
-              </div>
+              </Well>
               {invite.emailMatches ? (
                 <>
                   <p className="text-muted-foreground text-sm text-pretty">

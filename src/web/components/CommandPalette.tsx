@@ -555,7 +555,7 @@ export function CommandPalette({
             className="text-warning ml-auto flex min-w-0 shrink items-center gap-1.5 text-xs"
             title={`Not set in ${missing.map((x) => x.text).join(", ")}`}
           >
-            <TriangleAlert className="size-3.5" aria-hidden="true" />
+            <TriangleAlert className="size-3" aria-hidden="true" />
             <span className="truncate">
               Missing in <span className="font-mono">{where(missing)}</span>
             </span>
@@ -611,7 +611,7 @@ export function CommandPalette({
               text={entry.key}
               indices={highlights[0]}
             />
-            <CommandShortcut className="min-w-0 shrink truncate font-mono tracking-normal">
+            <CommandShortcut className="min-w-0 shrink truncate font-mono">
               {whereKey(entry.hits, manyProjects)}
             </CommandShortcut>
           </CommandItem>
@@ -630,7 +630,7 @@ export function CommandPalette({
               text={entry.project.name}
               indices={highlights[0]}
             />
-            <CommandShortcut className="tracking-normal tabular-nums">
+            <CommandShortcut className="tabular-nums">
               {entry.project.files.length}{" "}
               {entry.project.files.length === 1 ? "file" : "files"}
             </CommandShortcut>
@@ -873,7 +873,7 @@ function RowTrail({
   const tag = envTag(file.name, file.environment);
   if (!project && !tag) return null;
   return (
-    <CommandShortcut className="flex min-w-0 shrink items-center gap-3 tracking-normal">
+    <CommandShortcut className="flex min-w-0 shrink items-center gap-3">
       {project && (
         <span className="flex min-w-0 items-center gap-1.5">
           <ProjectIcon project={project} size="sm" />

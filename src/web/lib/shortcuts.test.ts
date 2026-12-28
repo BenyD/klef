@@ -5,7 +5,6 @@ import {
   SHORTCUTS,
   isEditable,
   shortcutKeys,
-  shortcutText,
   useShortcutsKey,
 } from "./shortcuts.ts";
 import { renderHook } from "@testing-library/react";
@@ -25,8 +24,6 @@ describe("the shortcut list", () => {
     expect(shortcutKeys("lock", true)).toEqual(["⌘", "⇧", "L"]);
     expect(shortcutKeys("lock", false)).toEqual(["Ctrl", "Shift", "L"]);
     expect(shortcutKeys("tab-close", true)).toEqual(["⌥", "W"]);
-    expect(shortcutText("palette", true)).toBe("⌘K");
-    expect(shortcutText("palette", false)).toBe("Ctrl K");
   });
 });
 

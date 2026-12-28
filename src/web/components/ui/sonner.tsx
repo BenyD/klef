@@ -1,12 +1,12 @@
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import {
-  CircleCheckIcon,
-  InfoIcon,
-  TriangleAlertIcon,
-  OctagonXIcon,
-  Loader2Icon,
-  XIcon,
+  CircleCheck,
+  Info,
+  TriangleAlert,
+  OctagonX,
+  LoaderCircle,
+  X,
 } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -18,12 +18,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       closeButton
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
-        close: <XIcon className="size-3" />,
+        success: <CircleCheck className="size-4" />,
+        info: <Info className="size-4" />,
+        warning: <TriangleAlert className="size-4" />,
+        error: <OctagonX className="size-4" />,
+        loading: <LoaderCircle className="size-4 animate-spin" />,
+        close: <X className="size-3" />,
       }}
       toastOptions={{
         unstyled: true,
@@ -33,7 +33,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
              collapsed-stack behavior (hide content of toasts behind the front
              one), which its own CSS only applies to styled toasts. */
           toast:
-            "group/toast relative flex w-full items-start gap-2.5 rounded-xl border bg-popover p-3 font-sans text-popover-foreground shadow-overlay [&[data-expanded=false][data-front=false]>*]:opacity-0",
+            "group/toast relative flex w-full items-start gap-2 rounded-xl bg-popover p-3 ring-1 ring-foreground/10 font-sans text-popover-foreground shadow-overlay [&[data-expanded=false][data-front=false]>*]:opacity-0",
           content: "flex min-w-0 flex-1 flex-col gap-0.5",
           title: "text-sm font-medium",
           /* !important where sonner ships un-gated dark-theme rules that

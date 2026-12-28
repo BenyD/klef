@@ -1,4 +1,4 @@
-import { ChevronLeft, Import } from "lucide-react";
+import { ChevronLeft, RotateCcw } from "lucide-react";
 import {
   finalNewlineNote,
   isUnchanged,
@@ -155,7 +155,7 @@ export function CompareFooter({ onLoad }: { onLoad: () => void }) {
   return (
     <div className="flex justify-end border-t p-2">
       <Button size="sm" onClick={onLoad}>
-        <Import />
+        <RotateCcw />
         Load this version
       </Button>
     </div>

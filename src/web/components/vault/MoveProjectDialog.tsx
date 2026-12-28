@@ -66,7 +66,7 @@ export function MoveProjectDialog({
             {targets.map((w) => (
               <label
                 key={w.id}
-                className="hover:bg-muted has-data-checked:bg-muted flex cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm transition-interactive"
+                className="hover:bg-muted has-data-checked:bg-muted flex cursor-pointer items-center gap-2 px-3 py-2 text-sm transition-interactive"
               >
                 <WorkspaceIcon workspace={w} />
                 <span className="min-w-0 truncate font-medium">{w.name}</span>

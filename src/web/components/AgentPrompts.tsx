@@ -48,6 +48,7 @@ export function CopyPromptButton({
     >
       {children}
       <span key={copied ? "check" : "copy"} className="m-copy-glyph">
+        {/* ui-check: allow (marketing page, its own sizes) */}
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
       </span>
     </button>

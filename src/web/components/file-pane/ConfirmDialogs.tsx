@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Import, Save } from "lucide-react";
+import { RotateCcw, Save } from "lucide-react";
 import type { DiffOp } from "../../../shared/diff.ts";
 import { Button } from "../ui/button.tsx";
 import { Checkbox } from "../ui/checkbox.tsx";
@@ -133,7 +133,7 @@ export function LoadVersionDialog({
           <div className="flex justify-end gap-2">
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={onConfirm}>
-              <Import />
+              <RotateCcw />
               Load version
             </AlertDialogAction>
           </div>

@@ -6,7 +6,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { Diff, Plus, RotateCcw, Send, Trash2, Undo2 } from "lucide-react";
+import { Diff, Plus, Send, Trash2, Undo2 } from "lucide-react";
 import { cn } from "../lib/utils.ts";
 import {
   appendBlock,
@@ -143,14 +143,13 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
           row as its last line. */}
       <div className="bg-card shadow-raised overflow-hidden rounded-xl border">
       {entries.length > 0 && (
-        <div className="bg-muted-subtle text-muted-foreground flex h-9 items-center gap-2 border-b px-2 text-xs font-medium">
+        <div className="bg-muted-subtle text-muted-foreground flex h-9 items-center gap-2 border-b pr-2 pl-3 text-xs font-medium">
           {selectable && (
             <Checkbox
               checked={allSelected}
               indeterminate={!allSelected && selectedRows.size > 0}
               onCheckedChange={(checked) => toggleAll(checked === true)}
               aria-label="Select all keys"
-              className="ml-0.5"
             />
           )}
           {selectedRows.size > 0 ? (
@@ -248,7 +247,7 @@ export function EnvTable({ text, onChange, baseline, comparing = false, focusKey
                   key={`removed:${i}:${r.key}`}
                   className="flex items-center gap-2 bg-diff-remove/5 py-0.5 pr-2 pl-3"
                 >
-                  <span className="w-3 shrink-0 text-center font-mono text-xs text-diff-remove/60 select-none">
+                  <span className="w-4 shrink-0 text-center font-mono text-xs text-diff-remove/60 select-none">
                     -
                   </span>
                   <span className="min-w-0 flex-1 truncate font-mono text-xs text-diff-remove line-through">
@@ -344,7 +343,7 @@ function EntryRow({
           one click puts the old value back. */}
       {change?.status === "modified" && (
         <div className="flex items-center gap-2 bg-diff-remove/5 py-0.5 pr-2 pl-3">
-          <span className="w-3 shrink-0 text-center font-mono text-xs text-diff-remove/60 select-none">
+          <span className="w-4 shrink-0 text-center font-mono text-xs text-diff-remove/60 select-none">
             -
           </span>
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-diff-remove line-through">
@@ -356,13 +355,13 @@ function EntryRow({
             className="shrink-0 text-diff-remove/70 hover:text-diff-remove"
             onClick={() => onEdit({ value: change.baseValue ?? "" })}
           >
-            <RotateCcw />
+            <Undo2 />
           </IconButton>
         </div>
       )}
       <div
         className={cn(
-          "group/row hover:bg-muted-subtle flex items-center gap-2 px-2 py-1 transition-interactive",
+          "group/row hover:bg-muted-subtle flex items-center gap-2 py-1 pr-2 pl-3 transition-interactive",
           change && "bg-diff-add/5",
         )}
       >
@@ -371,7 +370,6 @@ function EntryRow({
             checked={selected}
             onCheckedChange={(checked) => onSelect(checked === true)}
             aria-label={`Select ${entry.key}`}
-            className="ml-0.5"
           />
         )}
         <Input
@@ -478,15 +476,15 @@ function AddRow({
     <form
       onSubmit={submit}
       className={cn(
-        "focus-within:bg-muted-subtle flex items-center gap-2 px-2 py-1 transition-interactive",
+        "focus-within:bg-muted-subtle flex items-center gap-2 py-1 pr-2 pl-3 transition-interactive",
         !first && "border-t",
       )}
     >
       <span
-        className="text-muted-foreground ml-0.5 flex size-4 shrink-0 items-center justify-center"
+        className="text-muted-foreground flex size-4 shrink-0 items-center justify-center"
         aria-hidden="true"
       >
-        <Plus className="size-3.5" />
+        <Plus className="size-4" />
       </span>
       <Input
         ref={keyRef}

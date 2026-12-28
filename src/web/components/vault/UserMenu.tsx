@@ -61,7 +61,7 @@ export function UserMenu({
           <button
             type="button"
             aria-label="Account menu"
-            className="hover:bg-sidebar-hover aria-expanded:bg-sidebar-accent focus-ring flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left transition-interactive"
+            className="hover:bg-sidebar-hover aria-expanded:bg-sidebar-accent focus-ring flex h-10 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left transition-interactive"
           />
         }
       >
@@ -81,7 +81,7 @@ export function UserMenu({
       <DropdownMenuContent side="top" align="start" className="min-w-64">
         {/* Who you are, once: name and email together. */}
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center gap-2.5 py-2 font-normal">
+          <DropdownMenuLabel className="flex items-center gap-3 py-2 font-normal">
             <Avatar className="size-8 shrink-0">
               {image && (
                 <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />

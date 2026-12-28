@@ -52,7 +52,7 @@ export function WorkspaceIcon({
             className="size-full object-cover"
           />
         ) : (
-          <Box className="text-muted-foreground size-6" />
+          <Box className="text-muted-foreground size-5" />
         )}
       </div>
     );

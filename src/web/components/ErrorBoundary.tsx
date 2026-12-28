@@ -1,5 +1,5 @@
 import { Component, useState, type ErrorInfo, type ReactNode } from "react";
-import { Check, Copy, RotateCcw, TriangleAlert } from "lucide-react";
+import { Check, Copy, RotateCw, TriangleAlert } from "lucide-react";
 import { KlefMark } from "./KlefMark.tsx";
 import { CanvasField } from "./PixelField.tsx";
 import { Button } from "./ui/button.tsx";
@@ -88,11 +88,11 @@ function ErrorScreen({
         <KlefMark className="size-9" />
       </div>
 
-      <div className="bg-card text-card-foreground shadow-raised ring-foreground/10 flex w-full max-w-sm flex-col items-center gap-5 rounded-xl px-6 py-8 text-center ring-1">
+      <div className="bg-card text-card-foreground shadow-raised flex w-full max-w-sm flex-col items-center gap-5 rounded-xl border px-6 py-8 text-center">
         <div className="bg-destructive/10 text-destructive flex size-10 items-center justify-center rounded-full">
           <TriangleAlert className="size-5" aria-hidden="true" />
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1">
           <PageTitle>Something went wrong</PageTitle>
           <p className="text-muted-foreground text-sm text-pretty">
             This page crashed. Your vault is safe: nothing was sent or changed.
@@ -100,7 +100,7 @@ function ErrorScreen({
         </div>
         <div className="flex w-full flex-col gap-2 sm:flex-row-reverse">
           <Button className="flex-1" onClick={onRetry}>
-            <RotateCcw />
+            <RotateCw />
             Try again
           </Button>
           <Button

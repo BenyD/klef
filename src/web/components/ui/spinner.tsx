@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils"
-import { Loader2Icon } from "lucide-react"
+import { LoaderCircle } from "lucide-react"
 
 /**
  * For actions and short indeterminate waits (a button submitting, a decrypt).
@@ -9,7 +9,7 @@ import { Loader2Icon } from "lucide-react"
  */
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
   return (
-    <Loader2Icon
+    <LoaderCircle
       data-slot="spinner"
       aria-hidden="true"
       className={cn(

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CircleCheck, FileText, LockKeyhole } from "lucide-react";
+import { ArrowUpRight, CircleCheck, FileText, Lock } from "lucide-react";
 import type { AskLink } from "../../shared/ask-link.ts";
 import { Button } from "./ui/button.tsx";
 import { Card, CardContent, CardFooter } from "./ui/card.tsx";
@@ -136,7 +136,7 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
                 <span className="truncate">
                   Get {one ? "it" : "them"} from {new URL(ask.from).hostname}
                 </span>
-                <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+                <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
               </a>
             )}
           </CardContent>
@@ -144,7 +144,7 @@ export function AskPanel({ ask, fileName, projectName, existing, blocked, onSave
           {!done && (
             <CardFooter className="justify-between gap-4 py-3">
               <p className="text-muted-foreground flex min-w-0 items-start gap-2 text-xs text-pretty">
-                {!blocked && <LockKeyhole className="mt-px size-3.5 shrink-0" aria-hidden="true" />}
+                {!blocked && <Lock className="mt-0.5 size-3 shrink-0" aria-hidden="true" />}
                 {blocked ??
                   (one
                     ? "Encrypted in this browser. Your agent never sees it."

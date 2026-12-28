@@ -2,23 +2,33 @@ import { useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import {
   ChevronDown,
+  Columns3,
   Copy,
+  Diff,
   Download,
+  Ellipsis,
   Eraser,
+  History,
+  Lock,
   Monitor,
   Moon,
-  MoonIcon,
+  RefreshCw,
+  RotateCcw,
+  RotateCw,
   Save,
   Search,
   Sun,
-  SunIcon,
   Trash2,
+  Undo2,
 } from "lucide-react";
 import { Badge } from "./ui/badge.tsx";
 import { Skeleton, SkeletonText } from "./ui/skeleton.tsx";
 import { Spinner } from "./ui/spinner.tsx";
 import { EditorSkeleton, OverviewSkeleton } from "./skeletons.tsx";
-import { SettingRowsSkeleton } from "./settings-layout.tsx";
+import { SettingRow, SettingRowsSkeleton, SettingsSection } from "./settings-layout.tsx";
+import { EnvCodeEditor } from "./EnvCodeEditor.tsx";
+import { EnvTable } from "./EnvTable.tsx";
+import { ProjectsOverview } from "./ProjectsOverview.tsx";
 import { NoAccessPane } from "./NoAccessPane.tsx";
 import { Button } from "./ui/button.tsx";
 import {
@@ -42,6 +52,7 @@ import {
   EmptyTitle,
 } from "./ui/empty.tsx";
 import { IconButton } from "./ui/icon-button.tsx";
+import { IconTile } from "./ui/icon-tile.tsx";
 import { PageTitle } from "./ui/page-title.tsx";
 import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card.tsx";
@@ -82,7 +93,10 @@ import {
 } from "./ui/sheet.tsx";
 import { Switch } from "./ui/switch.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs.tsx";
+import { Textarea } from "./ui/textarea.tsx";
+import { Well } from "./ui/well.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip.tsx";
+import type { ProjectNode } from "../../shared/api-types.ts";
 
 /**
  * Dev-only gallery for the design language (/dev/design), sibling to the toast
@@ -178,6 +192,43 @@ const DURATIONS = [
   { name: "--duration-slow", value: "260ms", use: "Sheets, screen hand-offs" },
 ];
 
+// The bar is the distance itself, so a step is seen, not looked up.
+const SPACING = [
+  { step: "0.5", px: 2, use: "Rows in a stack" },
+  { step: "1", px: 4, use: "Title to description, list edge to rows" },
+  { step: "2", px: 8, use: "Icon to label, label to field, menu row inset" },
+  { step: "3", px: 12, use: "Tile to label, strip and list row inset" },
+  { step: "4", px: 16, use: "Groups, settings row inset, phone gutters" },
+  { step: "5", px: 20, use: "Inside a dialog, sheet or card" },
+  { step: "6", px: 24, use: "Heading to content, page gutters" },
+  { step: "8", px: 32, use: "Sections, page top" },
+  { step: "10", px: 40, use: "Above and below a full-screen step" },
+];
+
+const ICON_SIZES = [
+  { px: 16, className: "size-4", use: "The default: rows, menus, controls 28px and up" },
+  { px: 12, className: "size-3", use: "24px controls, badges, small text, trailing marks" },
+  { px: 20, className: "size-5", use: "Empty states and full-screen status" },
+];
+
+const ICON_MEANINGS = [
+  { icon: Lock, means: "Locked or encrypted" },
+  { icon: Columns3, means: "Compare environments" },
+  { icon: Diff, means: "Changes in this file" },
+  { icon: Undo2, means: "Take back an unsaved edit" },
+  { icon: RotateCcw, means: "Go back to an earlier version" },
+  { icon: RotateCw, means: "Try again" },
+  { icon: RefreshCw, means: "Replace a key with a new one" },
+  { icon: History, means: "Past versions or sends" },
+  { icon: Ellipsis, means: "More actions" },
+];
+
+const EDGES = [
+  { name: "border", className: "border", use: "Rests on the page" },
+  { name: "border-input", className: "border border-input", use: "Type or pick here" },
+  { name: "ring-foreground/10", className: "ring-1 ring-foreground/10 shadow-overlay", use: "Floats over it" },
+];
+
 const ELEVATION = [
   { name: "shadow-raised", use: "Cards, tooltips - resting on the page" },
   { name: "shadow-overlay", use: "Menus, selects, toasts - floating over it" },
@@ -225,7 +276,7 @@ export function DesignLab() {
           size="sm"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
         >
-          {resolvedTheme === "dark" ? <SunIcon /> : <MoonIcon />}
+          {resolvedTheme === "dark" ? <Sun /> : <Moon />}
           Theme
         </Button>
       </header>
@@ -237,6 +288,77 @@ export function DesignLab() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Palette theme="light" />
           <Palette theme="dark" />
+        </div>
+      </Section>
+
+      <Section
+        title="Spacing"
+        hint="Distance says how related two things are. Pick the relationship, not a number."
+      >
+        <ul className="flex flex-col gap-1">
+          {SPACING.map((s) => (
+            <li key={s.step} className="flex items-center gap-3 text-xs">
+              <span className="w-8 shrink-0 font-mono">{s.step}</span>
+              <span className="flex w-10 shrink-0">
+                <span className="bg-foreground h-3 rounded-[1px]" style={{ width: s.px }} />
+              </span>
+              <span className="text-muted-foreground w-8 shrink-0 tabular-nums">{s.px}</span>
+              <span className="text-muted-foreground">{s.use}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap items-center gap-6 text-sm">
+          <span className="flex items-center gap-2">
+            <Search className="size-4" />
+            Icon, 8px
+          </span>
+          <span className="flex items-center gap-3">
+            <IconTile>
+              <Search />
+            </IconTile>
+            Tile, 12px
+          </span>
+        </div>
+      </Section>
+
+      <Section
+        title="Icons"
+        hint="Three sizes, one line weight, one meaning each."
+      >
+        <ul className="flex flex-col gap-2">
+          {ICON_SIZES.map((s) => (
+            <li key={s.px} className="flex items-center gap-3 text-xs">
+              <span className="flex w-24 shrink-0 items-center gap-2">
+                <Search className={s.className} />
+                <Lock className={s.className} />
+                <Trash2 className={s.className} />
+              </span>
+              <span className="w-8 shrink-0 tabular-nums">{s.px}</span>
+              <span className="text-muted-foreground">{s.use}</span>
+            </li>
+          ))}
+        </ul>
+        <ul className="grid gap-2 text-sm sm:grid-cols-2">
+          {ICON_MEANINGS.map(({ icon: Icon, means }) => (
+            <li key={means} className="flex items-center gap-2">
+              <Icon className="size-4" />
+              {means}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section
+        title="Edges"
+        hint="The edge says what kind of thing it is, so there is one way to draw each."
+      >
+        <div className="grid gap-4 sm:grid-cols-3">
+          {EDGES.map((e) => (
+            <div key={e.name} className={`bg-popover flex flex-col gap-1 rounded-lg px-3 py-2 ${e.className}`}>
+              <span className="font-mono text-xs">{e.name}</span>
+              <span className="text-muted-foreground text-xs">{e.use}</span>
+            </div>
+          ))}
         </div>
       </Section>
 
@@ -309,7 +431,7 @@ export function DesignLab() {
 
       <Section
         title="Controls"
-        hint="Press one and hold: every control answers on the same curve, and pressable things push down 1px. Two heights, sm (h-7) for toolbars and default (h-8) for forms, and one radius for every size."
+        hint="Press one and hold: every control answers on the same curve, and pressable things give a little. Two heights, sm (h-7) for toolbars and default (h-8) for forms, and one radius for every size."
       >
         <div className="flex flex-wrap items-center gap-2">
           <Button>
@@ -514,7 +636,7 @@ export function DesignLab() {
               Menu
               <ChevronDown data-icon="inline-end" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
+            <DropdownMenuContent className="min-w-44">
               <DropdownMenuGroup>
                 <DropdownMenuLabel>web/.env.production</DropdownMenuLabel>
               </DropdownMenuGroup>
@@ -548,10 +670,17 @@ export function DesignLab() {
             <CardTitle>Card</CardTitle>
           </CardHeader>
           <CardContent className="text-muted-foreground text-sm">
-            Rests on the page: a hairline ring plus the shortest of the three
-            shadows.
+            Rests on the page: a border plus the shortest of the three
+            shadows. Only things that float wear a ring.
           </CardContent>
         </Card>
+      </Section>
+
+      <Section
+        title="In place"
+        hint="The real components with made-up data. Look down the left edge: the header, its rows and the strips around them start their text on shared lines."
+      >
+        <ScreenSamples />
       </Section>
 
       <Section
@@ -569,9 +698,10 @@ export function DesignLab() {
           <p className="text-muted-foreground max-w-prose text-xs">
             Secondary copy, one step down in size and colour.
           </p>
-          <pre className="bg-muted overflow-x-auto rounded-lg p-3 font-mono text-xs">
+          <p className="font-mono text-2xl tracking-widest">WDJB-MJHT</p>
+          <Well render={<pre />} className="overflow-x-auto font-mono text-xs">
             {"DATABASE_URL=postgres://localhost/app\nRETRIES=3 # 1 != l, 0 != O"}
-          </pre>
+          </Well>
           <p className="font-mono text-xs tabular-nums">
             0123456789 - tabular figures, so counters never shift the layout
           </p>
@@ -670,6 +800,63 @@ function LoadingSamples() {
       </div>
       <div className="flex rounded-lg border">
         <OverviewSkeleton hint={{ files: [2, 1], recent: 2 }} />
+      </div>
+    </>
+  );
+}
+
+const SAMPLE_PROJECTS: ProjectNode[] = [
+  sampleProject("web", ["nextjs", ".env.local", ".env.production"]),
+  sampleProject("worker", [null, ".env.local"]),
+];
+
+function sampleProject(name: string, [framework, ...files]: [ProjectNode["framework"], ...string[]]): ProjectNode {
+  return {
+    id: `lab-${name}`,
+    name,
+    framework,
+    icon: null,
+    createdAt: "2026-10-12T09:00:00.000Z",
+    files: files.map((file) => ({
+      id: `lab-${name}-${file}`,
+      name: file,
+      environment: null,
+      currentVersionId: "v1",
+      createdAt: "2026-10-12T09:00:00.000Z",
+    })),
+  };
+}
+
+const noop = () => {};
+
+// Whole surfaces rather than single parts: insets and edges only go wrong
+// where two components meet.
+function ScreenSamples() {
+  const [text, setText] = useState("# Database\nDATABASE_URL=postgres://localhost/app\nRETRIES=3\n");
+  return (
+    <>
+      <div className="bg-background flex rounded-xl border">
+        <ProjectsOverview
+          workspaceName="Lab"
+          projects={SAMPLE_PROJECTS}
+          onSelectFile={noop}
+          onNewFile={noop}
+          onNewProject={noop}
+          onEditProject={noop}
+          onMoveProject={null}
+          onCompareEnvironments={noop}
+          onDeleteProject={noop}
+          onCopyAgentPrompt={noop}
+        />
+      </div>
+      <EnvTable text={text} onChange={setText} />
+      <SettingsSection title="Access tokens">
+        <SettingRow label="CI" hint="Last used today" control={<Button variant="outline" size="sm">Rename</Button>} />
+        <SettingRow label="Laptop" hint="Last used 3 days ago" control={<Switch defaultChecked />} />
+      </SettingsSection>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Textarea aria-label="Text area" placeholder="Text area" className="h-24" />
+        <EnvCodeEditor value={text} onChange={setText} className="h-24" />
       </div>
     </>
   );

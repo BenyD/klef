@@ -7,7 +7,7 @@ import {
   FolderInput,
   Layers,
   LayoutGrid,
-  MoreHorizontal,
+  Ellipsis,
   Pencil,
   Plus,
   Search,
@@ -20,7 +20,7 @@ import {
   type ProjectNode,
 } from "../../shared/api-types.ts";
 import { envTag, environmentChoices } from "../lib/env-meta.ts";
-import { shortcutText } from "../lib/shortcuts.ts";
+import { ShortcutKeys } from "./ShortcutKeys.tsx";
 import { ProjectIcon } from "./ProjectIcon.tsx";
 import { FileCountBadge } from "./FileCountBadge.tsx";
 import { FRAMEWORK_LABELS } from "../lib/env-file-names.ts";
@@ -211,11 +211,9 @@ export function AppSidebar({
           onClick={() => act(onOpenPalette)}
           className="bg-background text-muted-foreground hover:text-foreground hover:border-foreground/20 focus-ring flex h-8 w-full items-center gap-2 rounded-lg border px-2 text-sm shadow-raised transition-interactive"
         >
-          <Search className="size-3.5 shrink-0" />
+          <Search className="size-4 shrink-0" />
           <span>Search</span>
-          <span className="ml-auto text-xs tracking-wide max-sm:hidden">
-            {shortcutText("palette")}
-          </span>
+          <ShortcutKeys id="palette" className="ml-auto" />
         </button>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -270,7 +268,7 @@ export function AppSidebar({
                               hovering reads as broken on touch and jumps. */}
                           <ChevronRight
                             className={cn(
-                              "text-muted-foreground size-3.5! shrink-0 transition-[rotate] duration-(--duration-fast)",
+                              "text-muted-foreground mx-px size-3! shrink-0 transition-[rotate] duration-(--duration-fast)",
                               open && "rotate-90",
                             )}
                           />
@@ -369,7 +367,7 @@ export function AppSidebar({
                                           />
                                         }
                                       >
-                                        <MoreHorizontal className="size-4" />
+                                        <Ellipsis className="size-3" />
                                       </TooltipTrigger>
                                       <TooltipContent side="right">File actions</TooltipContent>
                                     </Tooltip>
@@ -391,7 +389,7 @@ export function AppSidebar({
                                   className="text-muted-foreground w-full text-xs"
                                   onClick={() => act(() => onNewFile(project))}
                                 >
-                                  <Plus className="text-muted-foreground! size-3.5!" />
+                                  <Plus className="text-muted-foreground!" />
                                   <span>New file</span>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>
@@ -585,7 +583,7 @@ function ProjectMenu({
             />
           }
         >
-          <MoreHorizontal />
+          <Ellipsis />
         </TooltipTrigger>
         <TooltipContent side="right">Project actions</TooltipContent>
       </Tooltip>

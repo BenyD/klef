@@ -76,11 +76,6 @@ export function shortcutKeys(id: ShortcutId, mac = isMacPlatform()): string[] {
   return getShortcut(id).keys.map((k) => keyLabel(k, mac));
 }
 
-/** A chord as one string, "⌘K" on a Mac and "Ctrl K" elsewhere. */
-export function shortcutText(id: ShortcutId, mac = isMacPlatform()): string {
-  return shortcutKeys(id, mac).join(mac ? "" : " ");
-}
-
 /** Typing into a field: single-key shortcuts must not fire. */
 export function isEditable(el: EventTarget | null): boolean {
   return (

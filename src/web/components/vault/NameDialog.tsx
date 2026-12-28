@@ -343,7 +343,7 @@ export function NameDialogView({
                       {/* Always visible, so the tile reads as editable even
                           while it is still the placeholder. */}
                       <span className="bg-background text-muted-foreground group-hover/icon:text-foreground absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border shadow-raised transition-[color]">
-                        <Pencil className="size-2.5" />
+                        <Pencil className="size-3" />
                       </span>
                     </TooltipTrigger>
                     <TooltipContent>Upload your own icon</TooltipContent>

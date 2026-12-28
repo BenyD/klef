@@ -15,7 +15,7 @@ import {
   FileText,
   FolderInput,
   Layers,
-  MoreHorizontal,
+  Ellipsis,
   Pencil,
   Plus,
   Search,
@@ -61,6 +61,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
 import { Switch } from "./ui/switch.tsx";
 import { Segmented, SegmentedItem } from "./ui/segmented.tsx";
 import { IconButton } from "./ui/icon-button.tsx";
+import { IconTile } from "./ui/icon-tile.tsx";
 import {
   Empty,
   EmptyContent,
@@ -244,8 +245,8 @@ export function ProjectsOverview({
           narrow panel the filter takes a line of its own, and the lot
           scrolls away rather than holding on to a phone's screen. */}
       <div className="bg-background top-0 z-10 shrink-0 @2xl:sticky">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-5 pb-3 sm:px-6 @2xl:pt-7">
-          <div className="mr-auto flex min-w-0 items-baseline gap-2.5">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-5 pb-3 sm:px-6 @2xl:pt-8">
+          <div className="mr-auto flex min-w-0 items-baseline gap-3">
             <PageTitle>
               <span className="sr-only">{workspaceName} </span>
               Projects
@@ -262,7 +263,7 @@ export function ProjectsOverview({
           </div>
           <InputGroup className="bg-muted-subtle hover:bg-muted has-[[data-slot=input-group-control]:focus-visible]:bg-background h-7 border-transparent @max-2xl:order-last @2xl:w-56">
             <InputGroupAddon>
-              <Search className="size-3.5" />
+              <Search />
             </InputGroupAddon>
             <InputGroupInput
               ref={filterRef}
@@ -318,15 +319,15 @@ export function ProjectsOverview({
           </h2>
           {/* In a phone-width panel, one card with a line per file; a card
               each once there is room for two across. */}
-          <ul className="bg-card shadow-raised flex flex-col gap-0.5 rounded-xl border p-1.5 @md:grid @md:grid-cols-2 @md:gap-3 @md:rounded-none @md:border-0 @md:bg-transparent @md:p-0 @md:shadow-none @3xl:grid-cols-4">
+          <ul className="bg-card shadow-raised flex flex-col gap-0.5 rounded-xl border p-1 @md:grid @md:grid-cols-2 @md:gap-3 @md:rounded-none @md:border-0 @md:bg-transparent @md:p-0 @md:shadow-none @3xl:grid-cols-4">
             {recent.map(({ project, file }) => (
               <li key={file.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => onSelectFile(project, file)}
-                  className="@md:bg-card @md:shadow-raised flex h-11 w-full items-center gap-2.5 rounded-lg px-1.5 @md:h-auto @md:rounded-xl @md:border @md:p-2.5 hover:bg-muted @md:hover:border-foreground/20 @md:hover:bg-muted-subtle focus-ring text-left transition-interactive motion-safe:@md:active:scale-[0.98]"
+                  className="@md:bg-card @md:shadow-raised flex h-11 w-full items-center gap-3 rounded-lg px-2 @md:h-auto @md:rounded-xl @md:border @md:p-3 hover:bg-muted @md:hover:border-foreground/20 @md:hover:bg-muted-subtle focus-ring text-left transition-interactive motion-safe:@md:active:scale-[0.98]"
                 >
-                  <IconTile project={project} />
+                  <ProjectTile project={project} />
                   <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3 pr-1 @md:flex-col @md:items-stretch @md:gap-0 @md:pr-0">
                     <span className="max-w-full shrink-0 truncate font-mono text-xs">{file.name}</span>
                     <span className="text-muted-foreground min-w-0 truncate text-xs">{project.name}</span>
@@ -397,7 +398,7 @@ export function ProjectsOverview({
               </label>
             </div>
             {(groups.length > 1 || !isDefault) && (
-              <div className="flex items-center justify-between border-t px-1.5 py-1.5">
+              <div className="flex items-center justify-between border-t p-1">
                 {groups.length > 1 ? (
                   <Button
                     variant="ghost"
@@ -533,25 +534,25 @@ function Group({
             aria-controls={bodyId}
             onClick={onToggle}
             className={cn(
-              "hover:bg-muted-subtle focus-ring-inset group/header flex h-12 w-full items-center gap-2.5 px-3 text-left transition-interactive",
+              "hover:bg-muted-subtle focus-ring-inset group/header flex h-12 w-full items-center gap-3 px-3 text-left transition-interactive",
               project && "pr-20",
               collapsed ? "rounded-xl" : "rounded-t-xl",
             )}
           >
             {project ? (
               // The stack is the icon's tooltip, not more row text.
-              <IconTile project={project} />
+              <ProjectTile project={project} />
             ) : (
-              <span className="bg-muted-subtle text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
-                <Layers className="size-4" />
-              </span>
+              <IconTile>
+                <Layers />
+              </IconTile>
             )}
             <span className="truncate text-sm font-medium">{group.label}</span>
             {/* Beside the name it folds. Quiet until the header is pointed at,
                 but always there when the card is folded. */}
             <ChevronDown
               className={cn(
-                "text-muted-foreground size-3.5 shrink-0 transition-[rotate,opacity] duration-(--duration-fast) ease-quick",
+                "text-muted-foreground size-3 shrink-0 transition-[rotate,opacity] duration-(--duration-fast) ease-quick",
                 collapsed
                   ? "-rotate-90"
                   : "pointer-fine:opacity-0 pointer-fine:group-hover/header:opacity-100 pointer-fine:group-focus-visible/header:opacity-100",
@@ -578,7 +579,7 @@ function Group({
       )}
 
       {!collapsed && (
-        <div id={bodyId} className={cn("p-1.5", grouping !== "none" && "border-t")}>
+        <div id={bodyId} className={cn("p-1", grouping !== "none" && "border-t")}>
           {group.rows.length > 0 && (
             <ul className="flex flex-col gap-0.5">
               {group.rows.map(({ project: owner, file }) => (
@@ -603,16 +604,16 @@ function Group({
                 data-nav-row
                 data-group-key={group.key}
                 onClick={() => actions.onNewFile(project)}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-8 pointer-coarse:h-10 w-full items-center gap-2.5 rounded-lg px-1.5 text-left text-xs transition-interactive"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-ring-inset flex h-8 pointer-coarse:h-10 w-full items-center gap-3 rounded-lg px-2 text-left text-xs transition-interactive"
               >
                 <span className="flex w-8 shrink-0 items-center justify-center">
-                  <Plus className="size-3.5" />
+                  <Plus className="size-4" />
                 </span>
                 Add the first file
               </button>
           )}
           {group.rows.length === 0 && !(project && canManage && !filtering) && (
-            <p className="text-muted-foreground flex h-8 items-center px-1.5 text-xs">No files</p>
+            <p className="text-muted-foreground flex h-8 items-center px-2 text-xs">No files</p>
           )}
         </div>
       )}
@@ -644,11 +645,11 @@ function FileRow({
       data-nav-row
       data-group-key={groupKey}
       onClick={onSelect}
-      className="hover:bg-muted focus-visible:bg-muted focus-ring-inset flex h-8 pointer-coarse:h-10 w-full items-center gap-2.5 rounded-lg pr-2.5 pl-1.5 text-left transition-interactive"
+      className="hover:bg-muted focus-visible:bg-muted focus-ring-inset flex h-8 pointer-coarse:h-10 w-full items-center gap-3 rounded-lg px-2 text-left transition-interactive"
     >
       {/* As wide as the header's icon tile, so names share one left edge. */}
       <span className="flex w-8 shrink-0 items-center justify-center">
-        <FileText className="text-muted-foreground size-3.5" />
+        <FileText className="text-muted-foreground size-4" />
       </span>
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="truncate font-mono text-xs">{file.name}</span>
@@ -697,14 +698,11 @@ function FileRow({
 }
 
 /** A project's icon on a quiet tile; the stack is its tooltip, not more text. */
-function IconTile({ project }: { project: ProjectNode }) {
+function ProjectTile({ project }: { project: ProjectNode }) {
   return (
-    <span
-      className="bg-muted-subtle flex size-8 shrink-0 items-center justify-center rounded-md"
-      title={project.framework ? FRAMEWORK_LABELS[project.framework] : undefined}
-    >
+    <IconTile title={project.framework ? FRAMEWORK_LABELS[project.framework] : undefined}>
       <ProjectIcon project={project} size="sm" />
-    </span>
+    </IconTile>
   );
 }
 
@@ -743,7 +741,7 @@ function ProjectMenu({
               label={`Actions for ${project.name}`}
               className="text-muted-foreground max-sm:size-8"
             >
-              <MoreHorizontal />
+              <Ellipsis />
             </IconButton>
           }
         />
@@ -800,7 +798,7 @@ function SegmentedField<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <span className="text-muted-foreground text-xs font-medium">{label}</span>
       <Segmented aria-label={label} size="sm" value={value} onValueChange={onChange}>
         {options.map((o) => (
