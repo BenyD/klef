@@ -135,7 +135,8 @@ has no provenance, which is the point of building in CI.
   `transition-interactive` or name the properties. `pnpm check:ui`
   (`scripts/check-ui.ts`, in CI) fails on the rules a grep can hold:
   arbitrary text sizes and radii, opacity on muted, `transition-all`,
-  `tracking-tight`, a raw `<button>` without `focus-ring`. An exception says
+  `tracking-tight`, a raw `<button>` without `focus-ring`; and in
+  `marketing.css`, type, spacing or icon sizes off the scale. An exception says
   why on the line above: `// ui-check: allow (reason)`.
 - **One search**: the command palette (Cmd/Ctrl+K). `#` in it is the key
   finder, across every workspace; don't add a second search entry point,

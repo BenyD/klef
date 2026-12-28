@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkUi, checkUiSource } from "./check-ui.ts";
+import { checkCssSource, checkUi, checkUiSource } from "./check-ui.ts";
 
 const rules = (source: string) => checkUiSource("x.tsx", source).map((v) => v.rule);
 
@@ -48,6 +48,24 @@ describe("the UI check", () => {
     const primitive = (s: string) => checkUiSource("x.tsx", s, { primitive: true }).map((v) => v.rule);
     expect(primitive(`<div className="[&>svg]:size-3.5 rounded-[4px] ring-foreground/10 size-2.5" />`)).toEqual(["icon-size"]);
     expect(primitive(`import { XIcon } from "lucide-react";`)).toEqual(["icon-name"]);
+  });
+
+  it("holds the marketing stylesheet to its scales", () => {
+    const css = (source: string) => checkCssSource("x.css", source).map((v) => v.rule);
+    expect(css(".a {\n  font-size: 14px;\n}")).toEqual(["css-text-size"]);
+    expect(css(".a {\n  font-size: clamp(30px, 4vw, 44px);\n}")).toEqual(["css-text-size"]);
+    expect(css(".a {\n  font-size: var(--m-text-sm);\n}\n.a code {\n  font-size: 0.86em;\n}")).toEqual([]);
+
+    expect(css(".a {\n  padding: 18px 22px;\n}")).toEqual(["css-spacing-step"]);
+    expect(css(".a {\n  margin-top: -7px;\n}")).toEqual(["css-spacing-step"]);
+    expect(css(".a {\n  gap: 6px;\n  padding: 0 10px;\n  margin: 0 auto 12px;\n  height: 30px;\n}")).toEqual([]);
+    expect(css(".a {\n  padding-block: clamp(64px, 8vw, 104px);\n}")).toEqual([]);
+
+    expect(css(".a svg {\n  width: 14px;\n  height: 16px;\n}")).toEqual(["css-icon-size"]);
+    // The next rule's box isn't an icon, comments don't count, and an exception says why.
+    expect(css(".a svg {\n  width: 16px;\n}\n.b {\n  width: 14px;\n}")).toEqual([]);
+    expect(css("/* once\n  font-size: 14px;\n*/")).toEqual([]);
+    expect(css(".logo svg {\n  /* ui-check: allow (a logo) */\n  width: 22px;\n}")).toEqual([]);
   });
 
   it("ignores rules named in comments", () => {
