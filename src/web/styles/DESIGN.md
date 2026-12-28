@@ -275,6 +275,10 @@ holds the rules in this file that a grep can: no `text-[...]` sizes or
 the DesignLab, and holds `components/ui/` to the icon rules only. A justified exception says why on the
 line above: `// ui-check: allow (reason)`.
 
+It also reads `marketing.css`: type only from `--m-text-*`, margins, padding
+and gaps on the 4px grid, icons at 12, 16 or 20px. A grep can't tell a
+control from a layout, so keeping 6 and 10px inside controls is on you.
+
 ## Motion
 
 One named curve per job. If a new animation needs a curve that isn't here, the
@@ -470,6 +474,30 @@ row.
 - **Badges are `rounded-md`**, never pills: the badge and
   the keycap read as the same small shape. Segmented items and chips
   are `rounded-md` too.
+
+## Marketing pages
+
+The same system at reading distance. `marketing.css` is plain CSS, so the
+scale lives in variables at the top of that file.
+
+| Variable           | px       | For                                          |
+| ------------------ | -------- | -------------------------------------------- |
+| `--m-text-xs`      | 12       | Labels, commands, captions                   |
+| `--m-text-sm`      | 13       | Buttons, links, tables, supporting copy      |
+| `--m-text-md`      | 15       | Paragraphs, and the small headings over them |
+| `--m-text-lg`      | 17       | The lead under a title, the wordmark         |
+| `--m-text-xl`      | 20       | Headings inside a page                       |
+| `--m-text-2xl`     | 24       | Figures                                      |
+| `--m-text-heading` | 28 to 40 | Section headings                             |
+| `--m-text-title`   | 34 to 48 | The page title, once                         |
+
+- **15px is the one step the app doesn't have.** It is for paragraphs, which
+  the app rarely shows and these pages are made of.
+- **`--m-text-picture` (11px) is not type.** It is the app's 12px drawn at a
+  smaller scale, for the drawn app and terminal only.
+- Body copy sits on a 1.6 line height; transcripts are looser, titles tighter.
+- Spacing, icon sizes, line weight and icon meanings are the app's. A cell in
+  a bordered grid has 20px on every side.
 
 ## Product shots
 

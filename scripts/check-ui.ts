@@ -1,6 +1,7 @@
 // The UI check: the rules in src/web/styles/DESIGN.md that a grep can hold.
 // Runs in CI (`pnpm check:ui`, and as a unit test) over src/web/**/*.tsx,
-// except the DesignLab (which shows the rules, broken ones included). The
+// except the DesignLab (which shows the rules, broken ones included), and
+// over marketing.css for the type, spacing and icon scales. The
 // primitives in components/ui/ define the tokens, so only the icon rules
 // hold there.
 //
@@ -187,9 +188,43 @@ export function checkUiSource(
   return out.sort((a, b) => a.line - b.line);
 }
 
+/** Checks the marketing stylesheet: type from its tokens, spacing and icons on the scale. */
+export function checkCssSource(file: string, source: string): Violation[] {
+  const raw = source.split("\n");
+  const lines = source.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")).split("\n");
+  const out: Violation[] = [];
+  let selector = "";
+  lines.forEach((line, i) => {
+    if (line.includes("{")) selector = line;
+    if (raw[i]!.includes(ALLOW) || (i > 0 && raw[i - 1]!.includes(ALLOW))) return;
+    const report = (rule: string, why: string) =>
+      out.push({ file, line: i + 1, rule, text: `${raw[i]!.trim()}  (${why})` });
+    const decl = /^\s*([\w-]+):\s*([^;]+);/.exec(line);
+    if (!decl) return;
+    const [, prop, value] = decl as unknown as [string, string, string];
+
+    // em is a size relative to its text, such as inline code.
+    if (prop === "font-size" && !/^var\(--m-text-[\w-]+\)$|^[\d.]+em$/.test(value)) {
+      report("css-text-size", "a font size outside the scale; use var(--m-text-...)");
+    }
+    if (/^(?:margin|padding|gap|row-gap|column-gap)(?:-|$)/.test(prop)) {
+      // 1 and 2px are optical, 6 and 10px a control's own insets.
+      const off = [...value.matchAll(/([\d.]+)px/g)]
+        .map((m) => Number(m[1]))
+        .filter((n) => n % 4 !== 0 && ![1, 2, 6, 10].includes(n));
+      if (off.length > 0) report("css-spacing-step", "off the 4px grid (6 and 10px only inside a control)");
+    }
+    if (/(?:\bsvg|\.m-arrow)\s*\{/.test(selector) && /^(?:width|height)$/.test(prop) && !/^(?:12|16|20)px$/.test(value)) {
+      report("css-icon-size", "icons are 16px, 12px or 20px");
+    }
+  });
+  return out;
+}
+
 const ROOT = path.resolve(import.meta.dirname, "..");
 const WEB = path.join(ROOT, "src", "web");
 const PRIMITIVES = path.join(WEB, "components", "ui") + path.sep;
+const MARKETING_CSS = path.join(WEB, "styles", "marketing.css");
 const LAB = path.join(WEB, "components", "DesignLab.tsx");
 
 function tsxFiles(dir: string): string[] {
@@ -202,13 +237,15 @@ function tsxFiles(dir: string): string[] {
 
 /** Every violation in src/web, paths relative to the repo. */
 export function checkUi(): Violation[] {
-  return tsxFiles(WEB)
+  const relative = (f: string) => path.relative(ROOT, f).split(path.sep).join("/");
+  const components = tsxFiles(WEB)
     .filter((f) => f !== LAB)
     .flatMap((f) =>
-      checkUiSource(path.relative(ROOT, f).split(path.sep).join("/"), readFileSync(f, "utf8"), {
+      checkUiSource(relative(f), readFileSync(f, "utf8"), {
         primitive: f.startsWith(PRIMITIVES),
       }),
     );
+  return [...components, ...checkCssSource(relative(MARKETING_CSS), readFileSync(MARKETING_CSS, "utf8"))];
 }
 
 // Run directly (pnpm check:ui), not when a test imports it.

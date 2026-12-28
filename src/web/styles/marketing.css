@@ -34,6 +34,19 @@
   --m-r: 6px;
   --m-r-lg: 10px;
   --m-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Type: the app's steps, plus 15px for paragraphs and two display sizes.
+     Nothing sets a size outside these (pnpm check:ui). */
+  --m-text-xs: 12px; /* labels, commands, captions */
+  --m-text-sm: 13px; /* buttons, links, tables, supporting copy */
+  --m-text-md: 15px; /* paragraphs and the small headings over them */
+  --m-text-lg: 17px; /* the lead under a title, the wordmark */
+  --m-text-xl: 20px; /* headings inside a page */
+  --m-text-2xl: 24px; /* figures */
+  --m-text-heading: clamp(28px, 3.3vw, 40px);
+  --m-text-title: clamp(34px, 4.2vw, 48px);
+  /* Only inside the drawn app and terminal, which are pictures at a smaller
+     scale: the app's 12px, drawn at 11. */
+  --m-text-picture: 11px;
   --m-width: 1200px;
   --m-gutter: clamp(16px, 2.6vw, 32px);
 
@@ -97,7 +110,7 @@
 .marketing .m-label {
   margin: 0;
   font-family: var(--m-mono);
-  font-size: 11px;
+  font-size: var(--m-text-xs);
   font-weight: 400;
   line-height: 16px;
   letter-spacing: 0.08em;
@@ -108,7 +121,7 @@
 .marketing .m-code,
 .marketing p code,
 .marketing li code {
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 4px;
   background: var(--m-fill);
   color: var(--m-fg);
@@ -128,12 +141,12 @@
   justify-content: center;
   gap: 6px;
   height: 36px;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: var(--m-r);
   border: 1px solid transparent;
   box-sizing: border-box;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -150,8 +163,8 @@
 }
 
 .marketing .m-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 
@@ -272,24 +285,25 @@
   align-items: center;
   gap: 8px;
   justify-self: start;
-  font-size: 17px;
+  font-size: var(--m-text-lg);
   font-weight: 600;
   letter-spacing: -0.03em;
 }
 
 .m-brand svg {
+  /* ui-check: allow (the logo, not an icon) */
   width: 22px;
-  height: 22px;
+  height: 22px; /* ui-check: allow (the same) */
 }
 
 .m-nav {
   display: flex;
 }
 
-/* Plain text links, 14px, the colour step on hover and nothing else. */
+/* Plain text links, the colour step on hover and nothing else. */
 .marketing .m-nav a {
-  padding: 8px 14px;
-  font-size: 14px;
+  padding: 8px 12px;
+  font-size: var(--m-text-sm);
   font-weight: 400;
   color: var(--m-muted);
   transition: color var(--duration-fast) var(--ease-quick);
@@ -302,7 +316,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
 .marketing .m-actions .m-btn {
   height: 32px;
@@ -366,7 +380,7 @@
   justify-content: space-between;
   min-height: 48px;
   border-bottom: 1px solid var(--m-line);
-  font-size: 16px;
+  font-size: var(--m-text-md);
   font-weight: 500;
 }
 
@@ -531,13 +545,13 @@
   color: var(--m-fg);
 }
 .marketing .m-eyebrow svg {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
 }
 
 .m-hero h1 {
   margin: 0;
-  font-size: clamp(34px, 4vw, 48px);
+  font-size: var(--m-text-title);
   line-height: 1.1;
   letter-spacing: -0.03em;
   font-weight: 500;
@@ -558,7 +572,7 @@
 .marketing .m-hero-lead {
   margin: 0;
   max-width: 30rem;
-  font-size: 16px;
+  font-size: var(--m-text-lg);
   line-height: 1.6;
   color: var(--m-muted);
 }
@@ -669,7 +683,7 @@
   margin-right: 36px;
   text-align: center;
   font-family: var(--m-mono);
-  font-size: 11px;
+  font-size: var(--m-text-picture);
   color: var(--m-muted);
 }
 
@@ -678,7 +692,7 @@
    tree, and the inset content panel with its breadcrumb header. */
 .m-app {
   background: var(--m-soft);
-  font-size: 12px;
+  font-size: var(--m-text-xs);
 }
 .m-app .m-shot-body {
   display: grid;
@@ -703,7 +717,7 @@
 .m-app-ws {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   height: 40px;
   padding: 0 6px;
   margin-bottom: 4px;
@@ -726,7 +740,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
   height: 36px;
   padding: 0 4px;
@@ -744,7 +758,7 @@
   border-radius: 6px;
   background: var(--muted);
   color: var(--m-muted);
-  font-size: 11px;
+  font-size: var(--m-text-picture);
 }
 .m-app-user > svg {
   color: var(--m-muted);
@@ -776,7 +790,7 @@
 .m-app-search kbd {
   margin-left: auto;
   font: inherit;
-  font-size: 10px;
+  font-size: var(--m-text-picture);
   letter-spacing: 0.04em;
 }
 .m-app-nav,
@@ -808,7 +822,7 @@
   height: 26px;
   margin: 8px 0 0;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--m-text-picture);
   font-weight: 500;
   color: var(--m-muted);
 }
@@ -816,12 +830,12 @@
   color: var(--m-fg);
 }
 .m-app-tree .m-app-file {
-  margin-left: 13px;
+  margin-left: 12px;
   padding-left: 10px;
   border-left: 1px solid var(--m-line-strong);
   border-radius: 0 var(--m-r) var(--m-r) 0;
   font-family: var(--m-mono);
-  font-size: 11px;
+  font-size: var(--m-text-picture);
 }
 .m-app-tree .m-app-active {
   background: var(--sidebar-accent);
@@ -830,7 +844,7 @@
 }
 .m-app-tree .m-app-add {
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--m-text-picture);
 }
 
 .m-app-panel {
@@ -847,7 +861,7 @@
   align-items: center;
   gap: 4px;
   height: 40px;
-  padding: 0 10px;
+  padding: 0 8px;
   overflow: hidden;
   border-bottom: 1px solid var(--m-line);
   color: var(--m-muted);
@@ -859,7 +873,7 @@
 .m-app-crumb {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   padding: 0 4px;
   font-weight: 400;
 }
@@ -868,7 +882,7 @@
   font-weight: 500;
 }
 .m-app-head .m-mono {
-  font-size: 11px;
+  font-size: var(--m-text-picture);
 }
 .m-app-crumb-file {
   min-width: 0;
@@ -878,8 +892,8 @@
   text-overflow: ellipsis;
 }
 .m-app-crumb-file svg {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   color: var(--m-muted);
 }
 
@@ -899,10 +913,10 @@
   align-items: center;
   gap: 6px;
   height: 24px;
-  padding: 0 26px 0 9px;
+  padding: 0 24px 0 8px;
   border-radius: var(--m-r);
   font-family: var(--m-mono);
-  font-size: 11px;
+  font-size: var(--m-text-picture);
   color: var(--m-muted);
   white-space: nowrap;
 }
@@ -924,7 +938,7 @@
   align-items: center;
   gap: 8px;
   height: 40px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--m-line);
 }
 .m-app-bar-end {
@@ -938,7 +952,7 @@
   align-items: center;
   height: 28px;
   box-sizing: border-box;
-  padding: 3px;
+  padding: 2px;
   border-radius: var(--m-r);
   background: var(--muted);
   color: var(--m-muted);
@@ -966,7 +980,7 @@
 }
 .m-app .m-btn-group svg {
   box-sizing: content-box;
-  padding: 7px;
+  padding: 6px;
 }
 .m-btn-group svg + svg {
   border-left: 1px solid var(--m-line);
@@ -975,13 +989,13 @@
 .m-app-save {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 28px;
-  padding: 0 9px;
+  padding: 0 10px;
   border-radius: var(--m-r);
   background: var(--primary);
   color: var(--primary-foreground);
-  font-size: 11px;
+  font-size: var(--m-text-picture);
   font-weight: 500;
   white-space: nowrap;
   opacity: 0.5;
@@ -989,7 +1003,7 @@
 
 /* The key table: KEY = value rows, the app's divided list. */
 .m-env {
-  margin: 10px;
+  margin: 8px;
   padding: 0;
   overflow: hidden;
   list-style: none;
@@ -1004,7 +1018,7 @@
   padding: 0 10px;
   border-top: 1px solid var(--m-line);
   font-family: var(--m-mono);
-  font-size: 11px;
+  font-size: var(--m-text-picture);
   animation: m-rise 480ms var(--ease-out) both;
   animation-delay: var(--d);
 }
@@ -1033,9 +1047,9 @@
   width: 100%;
   box-sizing: border-box;
   margin: 0;
-  padding: 16px 18px;
+  padding: 16px;
   font-family: var(--m-mono);
-  font-size: 12.5px;
+  font-size: var(--m-text-xs);
   line-height: 1.85;
   font-variant-ligatures: none;
   color: var(--m-muted);
@@ -1043,7 +1057,7 @@
   overflow-wrap: anywhere;
 }
 .m-term-sm {
-  font-size: 12px;
+  font-size: var(--m-text-xs);
   line-height: 1.8;
 }
 
@@ -1161,8 +1175,8 @@
   align-items: center;
 }
 .m-evidence-lead h2 {
-  margin: 10px 0 0;
-  font-size: 20px;
+  margin: 8px 0 0;
+  font-size: var(--m-text-xl);
   line-height: 1.35;
   letter-spacing: -0.015em;
   font-weight: 500;
@@ -1171,15 +1185,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 14px;
-  font-size: 14px;
+  margin-top: 12px;
+  font-size: var(--m-text-sm);
   font-weight: 500;
   color: var(--m-fg);
   text-decoration: none;
 }
 .m-evidence-link svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   transition: translate var(--duration-fast) var(--ease-quick);
 }
 .m-evidence-link:hover svg {
@@ -1198,22 +1212,22 @@
 .m-stats li {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px 20px;
+  gap: 8px;
+  padding: 20px;
   border-left: 1px solid var(--m-line);
 }
 .m-stats li:first-child {
   border-left: 0;
 }
 .m-stats b {
-  font-size: 30px;
+  font-size: var(--m-text-2xl);
   line-height: 1;
   letter-spacing: -0.03em;
   font-weight: 500;
 }
 .m-stats span {
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: var(--m-text-sm);
+  line-height: 1.6;
   color: var(--m-muted);
 }
 .marketing .m-stats a {
@@ -1223,7 +1237,7 @@
   margin-top: auto;
   padding-top: 4px;
   font-family: var(--m-mono);
-  font-size: 12px;
+  font-size: var(--m-text-xs);
   letter-spacing: 0.04em;
   color: var(--m-muted);
   text-decoration: underline;
@@ -1311,7 +1325,7 @@
   font-weight: 500;
 }
 .m-app-hist-head .m-mono {
-  font-size: 10px;
+  font-size: var(--m-text-picture);
 }
 .m-app-hist ol {
   display: flex;
@@ -1324,7 +1338,7 @@
   display: flex;
   align-items: stretch;
   gap: 10px;
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   white-space: nowrap;
 }
 .m-app-hist li > :not(.m-app-hist-rail) {
@@ -1338,7 +1352,7 @@
   flex-direction: column;
   align-items: center;
   align-self: stretch;
-  padding-top: 5px;
+  padding-top: 4px;
 }
 .m-app-hist-dot {
   width: 9px;
@@ -1368,20 +1382,20 @@
   align-items: center;
   gap: 6px;
   color: var(--m-fg);
-  font-size: 12px;
+  font-size: var(--m-text-xs);
   font-weight: 500;
 }
 .m-app-hist-when em {
   padding: 0 6px;
   border: 1px solid var(--m-line);
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--m-text-picture);
   font-style: normal;
   font-weight: 500;
   line-height: 16px;
 }
 .m-app-hist-at {
-  font-size: 10px;
+  font-size: var(--m-text-picture);
 }
 .m-app-hist-actions {
   display: flex;
@@ -1393,9 +1407,9 @@
   align-items: center;
   gap: 4px;
   height: 22px;
-  padding: 0 7px;
+  padding: 0 6px;
   border-radius: 5px;
-  font-size: 10px;
+  font-size: var(--m-text-picture);
   font-weight: 500;
   color: var(--m-fg);
 }
@@ -1415,7 +1429,7 @@
   border-radius: 0 0 var(--m-r-lg) var(--m-r-lg);
 }
 .m-features li {
-  padding: 18px 22px 20px;
+  padding: 20px;
   border-left: 1px solid var(--m-line);
 }
 .m-features li:nth-child(3n + 1) {
@@ -1436,13 +1450,13 @@
   color: var(--m-accent-text);
 }
 .m-features h3 {
-  margin: 10px 0 4px;
-  font-size: 15px;
+  margin: 8px 0 4px;
+  font-size: var(--m-text-md);
   font-weight: 500;
 }
 .marketing .m-features p:last-child {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   line-height: 1.6;
   color: var(--m-muted);
 }
@@ -1517,12 +1531,12 @@
   margin-bottom: 32px;
 }
 .m-section-head .m-label {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .m-h2 {
-  margin: 0 0 14px;
-  font-size: clamp(28px, 3.3vw, 38px);
+  margin: 0 0 12px;
+  font-size: var(--m-text-heading);
   line-height: 1.15;
   letter-spacing: -0.026em;
   font-weight: 500;
@@ -1531,7 +1545,7 @@
 .marketing .m-lede {
   margin: 0;
   max-width: 36rem;
-  font-size: 16px;
+  font-size: var(--m-text-lg);
   line-height: 1.6;
   color: var(--m-muted);
 }
@@ -1557,9 +1571,9 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
-  padding: 20px 22px;
+  padding: 20px;
   border: 0;
   border-top: 1px solid var(--m-line);
   background: transparent;
@@ -1593,13 +1607,14 @@
 }
 .m-step-title {
   margin-top: 4px;
-  font-size: 15px;
+  font-size: var(--m-text-md);
   font-weight: 500;
 }
 .m-step-body {
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: var(--m-text-sm);
+  line-height: 1.6;
   color: var(--m-muted);
+  text-wrap: pretty;
 }
 
 /* The tinted panel: ember over the dot grid, the window one gutter in from
@@ -1644,7 +1659,7 @@
   .marketing .m-step {
     width: auto;
     gap: 4px;
-    padding: 14px 16px;
+    padding: 12px 16px;
     border-top: 1px solid var(--m-line);
   }
   .marketing .m-step:nth-child(-n + 2) {
@@ -1655,7 +1670,7 @@
   }
   .m-step-title {
     margin-top: 0;
-    font-size: 13px;
+    font-size: var(--m-text-sm);
   }
   .m-step-body {
     display: none;
@@ -1675,7 +1690,7 @@
   }
   .m-tint .m-term {
     min-height: 410px;
-    font-size: 12px;
+    font-size: var(--m-text-xs);
   }
 }
 
@@ -1756,7 +1771,7 @@
   margin: 0;
   padding: 20px 24px 28px;
   font-family: var(--m-mono);
-  font-size: 12.5px;
+  font-size: var(--m-text-xs);
   line-height: 1.7;
   font-variant-ligatures: none;
   color: var(--m-band-muted);
@@ -1819,9 +1834,9 @@
 }
 .m-session-title {
   flex: 1;
-  margin-right: 50px;
+  margin-right: 48px;
   font-family: var(--m-mono);
-  font-size: 11px;
+  font-size: var(--m-text-picture);
   text-align: center;
   color: var(--m-band-muted);
 }
@@ -1831,7 +1846,7 @@
 .m-session .m-cc-input {
   display: block;
   margin-right: 24px;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--m-cc-accent);
   border-radius: 8px;
 }
@@ -1847,7 +1862,7 @@
   color: var(--m-cc-accent);
 }
 .m-session .m-cc-input {
-  margin-top: 18px;
+  margin-top: 16px;
   border-color: var(--m-band-line);
   color: var(--m-band-muted);
 }
@@ -1871,7 +1886,7 @@
 }
 .m-session .m-cc-hint {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--m-text-picture);
   color: color-mix(in oklab, var(--m-band-muted) 70%, transparent);
 }
 .m-session .m-cc-link {
@@ -1890,7 +1905,7 @@
 }
 .m-facts li {
   flex: 1;
-  padding: 18px 22px;
+  padding: 20px;
   border-top: 1px solid var(--m-band-line);
 }
 .m-facts li:first-child {
@@ -1901,12 +1916,12 @@
 }
 .m-facts h3 {
   margin: 8px 0 4px;
-  font-size: 15px;
+  font-size: var(--m-text-md);
   font-weight: 500;
 }
 .marketing .m-facts p:last-child {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   line-height: 1.6;
   color: var(--m-band-muted);
 }
@@ -1922,7 +1937,7 @@
   }
   .m-session {
     padding: 16px 16px 20px;
-    font-size: 12px;
+    font-size: var(--m-text-xs);
   }
   .m-edge {
     --px: 16px;
@@ -1936,7 +1951,7 @@
 }
 .marketing .m-plugins-title {
   margin: 0 0 12px;
-  font-size: 15px;
+  font-size: var(--m-text-md);
   font-weight: 500;
   color: var(--m-band-fg);
 }
@@ -1949,9 +1964,9 @@
 }
 .m-plugin {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
-  padding: 20px 22px;
+  padding: 20px;
 }
 .m-plugin + .m-plugin {
   border-left: 1px solid var(--m-band-line);
@@ -1971,18 +1986,18 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 .marketing .m-plugin h4 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--m-text-sm);
   font-weight: 500;
   color: var(--m-band-fg);
 }
 .marketing .m-plugin p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   line-height: 1.6;
   color: var(--m-band-muted);
 }
@@ -1992,7 +2007,7 @@
   gap: 4px;
   max-width: 100%;
   height: 30px;
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 0 2px 0 10px;
   border: 1px solid var(--m-band-line);
   border-radius: var(--m-r);
@@ -2002,7 +2017,7 @@
 .marketing .m-plugin-cmd code {
   overflow: hidden;
   font-family: var(--m-mono);
-  font-size: 12px;
+  font-size: var(--m-text-xs);
   font-variant-ligatures: none;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2011,8 +2026,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
-  font-size: 13px;
+  margin-top: 8px;
+  font-size: var(--m-text-sm);
   color: var(--m-band-fg);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -2023,8 +2038,8 @@
   text-decoration-color: var(--m-band-fg);
 }
 .m-plugin-link .m-arrow {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   transition: translate var(--duration-fast) var(--ease-quick);
 }
 .m-plugin-link:hover .m-arrow {
@@ -2090,7 +2105,7 @@
   background: var(--m-card);
   box-shadow: var(--elevation-overlay);
   font-family: var(--m-mono);
-  font-size: 17px;
+  font-size: var(--m-text-lg);
   font-variant-ligatures: none;
   white-space: nowrap;
 }
@@ -2121,7 +2136,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--m-text-sm);
   font-weight: 500;
   color: var(--m-muted);
   transition: color var(--duration-fast) var(--ease-quick);
@@ -2138,13 +2153,17 @@
   min-height: 24px;
 }
 .marketing .m-text-link svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+}
+.marketing .m-text-link .m-arrow {
+  width: 12px;
+  height: 12px;
 }
 .m-closing .m-h2 {
   max-width: 24ch;
   margin: 0;
-  font-size: clamp(30px, 3.8vw, 44px);
+  font-size: var(--m-text-heading);
   letter-spacing: -0.03em;
 }
 .m-closing .m-lede {
@@ -2155,8 +2174,8 @@
      glyph does from the right. */
   .marketing .m-closing-cmd {
     height: 48px;
-    padding: 0 6px 0 18px;
-    font-size: 14px;
+    padding: 0 4px 0 16px;
+    font-size: var(--m-text-sm);
   }
   .m-grid .m-closing-field {
     display: none;
@@ -2166,17 +2185,17 @@
 .m-cmd {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   max-width: 100%;
   height: 40px;
-  padding: 0 4px 0 14px;
+  padding: 0 4px 0 12px;
   box-sizing: border-box;
   border: 1px solid var(--m-line);
   border-radius: var(--m-r);
   background: var(--m-soft);
   color: var(--m-fg);
   font-family: var(--m-mono);
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   white-space: nowrap;
 }
 .m-cmd > span {
@@ -2186,8 +2205,8 @@
 .marketing .m-cmd-copy {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -2202,8 +2221,8 @@
   color: var(--m-fg);
 }
 .marketing .m-cmd-copy svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 /* The copy glyph: the check pops in when the copy lands (the span is
@@ -2223,14 +2242,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 18px;
-  margin-top: -6px;
+  gap: 8px 16px;
+  margin-top: -8px;
 }
 
 .marketing .m-agent-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: 44px;
   padding: 0 6px 0 8px;
   border: 1px solid var(--m-line);
@@ -2239,7 +2258,7 @@
   box-shadow: var(--elevation-raised);
   color: var(--m-fg);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--m-text-sm);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -2291,7 +2310,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   color: var(--m-muted);
 }
 /* The chip holds the command and its copy glyph together. */
@@ -2307,7 +2326,7 @@
 }
 .marketing .m-manual-cmd code {
   font-family: var(--m-mono);
-  font-size: 12px;
+  font-size: var(--m-text-xs);
   font-variant-ligatures: none;
   white-space: nowrap;
 }
@@ -2315,17 +2334,21 @@
   width: 24px;
   height: 24px;
 }
+.marketing .m-manual .m-cmd-copy svg {
+  width: 12px;
+  height: 12px;
+}
 .m-manual .m-cmd-copy:hover {
   background: var(--m-fill-strong);
 }
 .m-agent-mark + .m-agent-mark {
-  margin-left: -7px;
+  margin-left: -6px;
 }
 .m-actions-row .m-agent-pill {
   height: 36px;
   padding: 0 4px 0 6px;
   border-radius: var(--m-r);
-  font-size: 13px;
+  font-size: var(--m-text-sm);
 }
 .m-actions-row .m-agent-pill .m-copy-glyph {
   width: 28px;
@@ -2336,8 +2359,8 @@
   height: 22px;
 }
 .m-actions-row .m-agent-mark svg {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
 }
 
 /* --- footer --------------------------------------------------------------------------- */
@@ -2346,7 +2369,7 @@
   border-top: 1px solid var(--m-line);
 }
 
-/* The wordmark on the left, four columns of 14px links under mono heads,
+/* The wordmark on the left, four columns of links under mono heads,
    and a hairline base row set in the same mono. */
 .m-footer-grid {
   display: grid;
@@ -2359,31 +2382,31 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
 }
 .marketing .m-footer-brand p {
   margin: 0;
   max-width: 16rem;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   line-height: 1.6;
   color: var(--m-muted);
 }
 
 .marketing .m-footer-col .m-label {
-  font-size: 12px;
+  font-size: var(--m-text-xs);
   letter-spacing: 0.05em;
 }
 .m-footer-col ul {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
 .marketing .m-footer-col a {
   display: inline-block;
-  font-size: 14px;
+  font-size: var(--m-text-sm);
   line-height: 21px;
   color: var(--m-muted);
   transition: color var(--duration-fast) var(--ease-quick);
@@ -2402,7 +2425,7 @@
   border-top: 1px solid var(--m-line);
 }
 .marketing .m-footer-copy {
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   color: var(--m-muted);
 }
 .marketing .m-footer-copy a {
@@ -2441,7 +2464,7 @@
 }
 
 .m-footer-base {
-  padding-block: 10px;
+  padding-block: 12px;
 }
 .m-footer-base .m-footer-copy {
   flex: 1 1 240px;
@@ -2458,17 +2481,17 @@
   }
   .m-footer-brand {
     grid-column: 1 / -1;
-    gap: 10px;
+    gap: 12px;
   }
   .m-footer-col ul {
     gap: 2px;
     margin-top: 12px;
   }
   .marketing .m-footer-col a {
-    padding: 5px 0;
+    padding: 4px 0;
   }
   .marketing .m-footer-copy {
-    font-size: 12px;
+    font-size: var(--m-text-xs);
   }
 }
 
@@ -2478,8 +2501,8 @@
   padding-block: clamp(48px, 7vw, 88px) 32px;
 }
 .m-page-head h1 {
-  margin: 12px 0 14px;
-  font-size: clamp(34px, 4.6vw, 52px);
+  margin: 12px 0 16px;
+  font-size: var(--m-text-title);
   line-height: 1.06;
   letter-spacing: -0.032em;
   font-weight: 500;
@@ -2495,16 +2518,12 @@
   min-width: 760px;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 14px;
+  font-size: var(--m-text-sm);
   line-height: 1.45;
 }
-.m-page-lede {
-  font-size: 18px;
-}
-
 .m-table th,
 .m-table td {
-  padding: 16px 18px;
+  padding: 16px;
   text-align: left;
   vertical-align: top;
   border-top: 1px solid var(--m-line);
@@ -2513,7 +2532,7 @@
 .m-table thead td {
   white-space: nowrap;
   border-top: 0;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   font-weight: 500;
   color: var(--m-muted);
 }
@@ -2530,7 +2549,7 @@
   width: 22%;
 }
 .m-table thead th:not(.m-us) {
-  padding-inline: 10px;
+  padding-inline: 8px;
   text-align: center;
   white-space: normal;
 }
@@ -2579,7 +2598,7 @@
 .m-verdict {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
 }
 /* Two short lines of even length, never one word left alone. */
 .m-verdict > span {
@@ -2597,7 +2616,6 @@
 .m-mark svg {
   width: 12px;
   height: 12px;
-  stroke-width: 2.5;
 }
 .m-mark-yes {
   background: color-mix(in oklab, var(--m-ok) 16%, transparent);
@@ -2655,7 +2673,7 @@
 }
 .m-faq-head .m-lede {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--m-text-md);
 }
 @media (max-width: 860px) {
   .m-faq-section {
@@ -2673,7 +2691,7 @@
   justify-content: flex-end;
   gap: 8px 20px;
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   color: var(--m-muted);
 }
 .m-legend > .m-legend-hint {
@@ -2704,8 +2722,8 @@
   justify-content: space-between;
   gap: 16px;
   min-height: 56px;
-  padding: 14px 20px;
-  font-size: 16px;
+  padding: 12px 20px;
+  font-size: var(--m-text-md);
   font-weight: 500;
   list-style: none;
   cursor: pointer;
@@ -2737,9 +2755,9 @@
 }
 .marketing .m-faq-item p {
   margin: 0;
-  padding: 0 44px 18px 20px;
-  font-size: 15px;
-  line-height: 1.65;
+  padding: 0 48px 20px 20px;
+  font-size: var(--m-text-md);
+  line-height: 1.6;
   color: var(--m-muted);
 }
 .m-faq-item p a {
@@ -2763,18 +2781,18 @@
 }
 .m-contact-list li {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   padding: 20px 0;
   border-bottom: 1px solid var(--m-line);
 }
 .marketing .m-contact-list h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--m-text-md);
   font-weight: 500;
 }
 .marketing .m-contact-list p {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--m-text-md);
   line-height: 1.6;
   color: var(--m-muted);
 }
@@ -2816,7 +2834,7 @@
 
 .marketing-page h1 {
   margin: 12px 0 16px;
-  font-size: clamp(32px, 4.6vw, 48px);
+  font-size: var(--m-text-title);
   line-height: 1.06;
   letter-spacing: -0.032em;
   font-weight: 500;
@@ -2833,12 +2851,12 @@
 .m-boundary {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: 20px 22px;
+  padding: 20px;
 }
 .marketing .m-zone-label {
   margin: 0 0 12px;
   font-family: var(--m-mono);
-  font-size: 11px;
+  font-size: var(--m-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--m-muted);
@@ -2854,9 +2872,9 @@
   justify-content: space-between;
   gap: 4px 16px;
   margin: 0;
-  padding: 11px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--m-line);
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   line-height: 1.5;
   color: var(--m-fg);
 }
@@ -2882,24 +2900,24 @@
 }
 .m-line span {
   position: relative;
-  padding: 0 10px;
+  padding: 0 12px;
   background: var(--m-bg);
   font-family: var(--m-mono);
-  font-size: 11px;
+  font-size: var(--m-text-xs);
   color: var(--m-accent-text);
   white-space: nowrap;
 }
 
 .marketing .marketing-page-updated {
   margin: 12px 0 0;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   color: var(--m-muted);
 }
 
 .marketing .marketing-page-lead {
   margin: 0;
   max-width: 40rem;
-  font-size: 18px;
+  font-size: var(--m-text-lg);
   line-height: 1.6;
   color: var(--m-muted);
 }
@@ -2911,8 +2929,8 @@
 }
 
 .marketing-page h2 {
-  margin: 0 0 10px;
-  font-size: 20px;
+  margin: 0 0 12px;
+  font-size: var(--m-text-xl);
   line-height: 1.3;
   letter-spacing: -0.02em;
   font-weight: 500;
@@ -2921,8 +2939,8 @@
 .marketing .marketing-page section p,
 .marketing .marketing-page section li {
   margin: 0 0 12px;
-  font-size: 15px;
-  line-height: 1.7;
+  font-size: var(--m-text-md);
+  line-height: 1.6;
   color: var(--m-muted);
 }
 
@@ -2972,7 +2990,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 48px;
   padding-top: 28px;
   border-top: 1px solid var(--m-line);
@@ -2986,7 +3004,7 @@
   height: 22px;
 }
 .marketing .marketing-page .marketing-why-sig a {
-  gap: 9px;
+  gap: 8px;
   text-decoration: none;
   font-weight: 500;
   color: var(--m-fg);
@@ -3008,12 +3026,12 @@
   justify-content: space-between;
   width: 100%;
   min-height: 48px;
-  padding: 10px 16px;
+  padding: 12px 16px;
   border: none;
   background: none;
   color: var(--m-fg);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--m-text-sm);
   font-weight: 500;
   cursor: pointer;
 }
@@ -3031,9 +3049,9 @@
 }
 .marketing .marketing-doc-toc nav a {
   margin-left: -1px;
-  padding: 6px 0 6px 14px;
+  padding: 6px 0 6px 12px;
   border-left: 1px solid transparent;
-  font-size: 13px;
+  font-size: var(--m-text-sm);
   line-height: 1.45;
   color: var(--m-muted);
   transition:
@@ -3076,16 +3094,16 @@
     display: none;
     border-left: 0;
     border-top: 1px solid var(--m-line);
-    padding: 6px 0;
+    padding: 8px 0;
   }
   .marketing-doc-toc nav[data-open="true"] {
     display: flex;
   }
   .marketing .marketing-doc-toc nav a {
     margin-left: 0;
-    padding: 10px 16px;
+    padding: 12px 16px;
     border-left: 0;
-    font-size: 14px;
+    font-size: var(--m-text-sm);
   }
 }
 
