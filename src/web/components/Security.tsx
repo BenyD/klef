@@ -312,10 +312,10 @@ const sections: DocSection[] = [
           >
             open-source core
           </a>
-          , under MIT, and its parameters are published constants. The CLI is
-          open source too, so you can build it from source and never use the
-          web app at all. The server and web app themselves are not open
-          source.
+          , and its parameters are published constants. The server, the web
+          app and the CLI are open source too, all under AGPL-3.0-or-later,
+          so you can read what runs, build the CLI from source and never use
+          the web app, or host the whole thing yourself.
         </p>
       </>
     ),

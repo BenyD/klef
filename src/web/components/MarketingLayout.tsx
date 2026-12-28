@@ -166,7 +166,7 @@ const FOOTER_COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: "Terms", to: "/terms" },
       { label: "Privacy", to: "/privacy" },
-      { label: "MIT licence (CLI)", href: `${GITHUB}/blob/main/LICENSE`, external: true },
+      { label: "AGPL-3.0 licence", href: `${GITHUB}/blob/main/LICENSE`, external: true },
     ],
   },
 ];
@@ -205,9 +205,9 @@ function SiteFooter() {
 
       <div className="m-wrap m-footer-base">
         <span className="m-footer-copy">
-          &copy; {new Date().getFullYear()} Klef. The CLI and encryption are{" "}
+          &copy; {new Date().getFullYear()} Klef. All of it is{" "}
           <a href={GITHUB} target="_blank" rel="noreferrer">
-            open source under MIT
+            open source under AGPL-3.0
           </a>
           .
         </span>
