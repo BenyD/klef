@@ -1,6 +1,6 @@
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { MoonIcon, SunIcon } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { Banner } from "./Banner.tsx";
 import { Button } from "./ui/button.tsx";
 
@@ -143,7 +143,7 @@ export function ToastLab() {
         size="sm"
         onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       >
-        {resolvedTheme === "dark" ? <SunIcon /> : <MoonIcon />}
+        {resolvedTheme === "dark" ? <Sun /> : <Moon />}
         Switch theme
       </Button>
       </div>

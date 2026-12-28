@@ -1,5 +1,5 @@
 import * as React from "react"
-import { InfoIcon, OctagonXIcon, TriangleAlertIcon } from "lucide-react"
+import { Info, OctagonX, TriangleAlert } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -7,9 +7,9 @@ type CalloutTone = "info" | "warning" | "destructive"
 
 const ICONS: Record<CalloutTone, React.ComponentType<{ className?: string }>> =
   {
-    info: InfoIcon,
-    warning: TriangleAlertIcon,
-    destructive: OctagonXIcon,
+    info: Info,
+    warning: TriangleAlert,
+    destructive: OctagonX,
   }
 
 /* The Banner's accents, on a tint: the tone sets --callout-accent and the
@@ -44,7 +44,7 @@ function Callout({
       data-tone={tone}
       role="note"
       className={cn(
-        "flex items-start gap-2.5 rounded-lg border border-(--callout-accent)/30 bg-(--callout-accent)/10 px-3 py-2.5 text-sm text-foreground",
+        "flex items-start gap-2 rounded-lg border border-(--callout-accent)/30 bg-(--callout-accent)/10 px-3 py-2 text-sm text-foreground",
         ACCENTS[tone],
         className
       )}

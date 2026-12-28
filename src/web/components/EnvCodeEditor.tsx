@@ -55,7 +55,7 @@ export function EnvCodeEditor({
   return (
     <div
       className={cn(
-        "border-input focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 relative overflow-hidden rounded-md border transition-colors dark:bg-input/30",
+        "border-input focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/30 relative overflow-hidden rounded-lg border transition-colors dark:bg-input/30",
         className,
       )}
     >

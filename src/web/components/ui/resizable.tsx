@@ -43,7 +43,7 @@ function ResizableHandle({
     >
       {withHandle && (
         <div className="bg-border z-10 flex h-4 w-3 items-center justify-center rounded-xs border">
-          <GripVertical className="size-2.5" />
+          <GripVertical className="size-3" />
         </div>
       )}
     </ResizablePrimitive.Separator>

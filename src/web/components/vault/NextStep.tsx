@@ -63,7 +63,7 @@ export function ProjectPreview() {
     >
       <div className="bg-muted-subtle flex h-8 items-center gap-2 border-b px-3">
         <ChevronDown className="text-muted-foreground size-3" />
-        <FolderPlus className="text-muted-foreground size-3.5" />
+        <FolderPlus className="text-muted-foreground size-3" />
         <span className="text-muted-foreground text-xs font-medium">
           your-app
         </span>

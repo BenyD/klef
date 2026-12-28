@@ -21,7 +21,9 @@ import {
 } from "./ui/dropdown-menu.tsx";
 import { Input } from "./ui/input.tsx";
 import { Label } from "./ui/label.tsx";
+import { PageTitle } from "./ui/page-title.tsx";
 import { PasswordInput } from "./ui/password-input.tsx";
+import { Well } from "./ui/well.tsx";
 import { cn } from "../lib/utils.ts";
 
 /**
@@ -266,16 +268,16 @@ export function CliAuthorize({ userId, api = REAL_API }: { userId: string; api?:
                 <>
                   {/* The comparison is the security check, so the code, the
                       device and the instruction read as one thing. */}
-                  <div className="bg-muted-subtle flex flex-col items-center gap-2 rounded-lg border px-4 py-4">
+                  <Well className="flex flex-col items-center gap-2 p-4">
                     <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                      <Laptop className="size-3.5" aria-hidden="true" />
+                      <Laptop className="size-3" aria-hidden="true" />
                       {pending.label}
                     </span>
                     <span className="font-mono text-2xl tracking-widest">{pending.userCode}</span>
                     <span className="text-muted-foreground text-xs">
                       Check it matches your terminal.
                     </span>
-                  </div>
+                  </Well>
 
                   {offer.available && (method === "passphrase" || unlockError) && (
                     <div className="flex flex-col gap-3">
@@ -414,8 +416,8 @@ function Result({
       >
         {icon}
       </span>
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-lg font-medium">{title}</h1>
+      <div className="flex flex-col gap-1">
+        <PageTitle>{title}</PageTitle>
         <p className="text-muted-foreground text-sm text-pretty">{children}</p>
       </div>
     </div>

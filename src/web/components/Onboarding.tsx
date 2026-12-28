@@ -164,7 +164,7 @@ export function Onboarding({ email }: { email: string }) {
       <KlefMark className="text-foreground size-9" />
 
       <div className="flex w-full max-w-md flex-col gap-4">
-        <div className="bg-card shadow-raised ring-foreground/10 rounded-xl p-5 ring-1 sm:p-6">
+        <div className="bg-card shadow-raised rounded-xl border p-5">
           <div className="mb-6 flex items-center gap-3">
             <ol
               aria-label="Setup progress"
@@ -431,7 +431,7 @@ function StepHeader({
   description: string;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       <PageTitle>{title}</PageTitle>
       <p className="text-muted-foreground text-sm">{description}</p>
     </div>

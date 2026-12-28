@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MoreHorizontal, Trash2 } from "lucide-react";
+import { Ellipsis, Trash2 } from "lucide-react";
 import { IconButton } from "./icon-button.tsx";
 import { TooltipProvider } from "./tooltip.tsx";
 import { DropdownMenu, DropdownMenuTrigger } from "./dropdown-menu.tsx";
@@ -31,7 +31,7 @@ describe("IconButton", () => {
           <DropdownMenuTrigger
             render={
               <IconButton label="More actions">
-                <MoreHorizontal />
+                <Ellipsis />
               </IconButton>
             }
           />

@@ -132,20 +132,38 @@ ember focus ring, and no state is shown by a border colour alone.
 
 ## Spacing
 
-Everything sits on a 4px grid (Tailwind's default steps). Reach for these and
-nothing in between:
+**Distance says how related two things are.** Pick the relationship, not a
+number: the closer two things belong, the closer they sit. A reader should
+see what goes with what before reading a word.
 
-| Step  | px | For                                                       |
+| Step  | px | Relationship                                              |
 | ----- | -- | --------------------------------------------------------- |
-| `0.5` | 2  | Between adjacent interactive rows (see below)             |
-| `1`   | 4  | Icon to keycap, chip internals                            |
-| `2`   | 8  | Icon to label, padding inside rows and menus              |
-| `3`   | 12 | Between sidebar sections; toolbar gutters                 |
-| `4`   | 16 | Between groups on a page; phone gutters                   |
-| `5`   | 20 | Dialog and card padding, and between their parts          |
-| `6`   | 24 | Page heading to content                                   |
-| `8`   | 32 | Page gutters from `sm`, page top                          |
+| `0.5` | 2  | Neighbours in a stack of rows; a label and its own hint   |
+| `1`   | 4  | Title to its description; icon to keycap; a list's edge to its rows |
+| `2`   | 8  | A 16px icon to its label; a field's label to the field; inset of a menu row |
+| `3`   | 12 | A tile or avatar to its label; inset of a strip or list row; cards in a grid |
+| `4`   | 16 | Groups on a page; inset of a settings row; phone gutters  |
+| `5`   | 20 | Inside a dialog, sheet or card, and between their parts   |
+| `6`   | 24 | Page heading to content; page gutters from `sm`           |
+| `8`   | 32 | Between sections; page top                                |
+| `10`  | 40 | Above and below a full-screen step                        |
 
+- **Two half steps, inside controls only.** 6px (`1.5`) from an icon to its
+  label in a button, tab or crumb, and above and below a 28px control in a
+  strip. 10px (`px-2.5`) from a control's edge to its text. Layout never uses
+  them.
+- **One left edge.** Things stacked in one surface start their text on the
+  same line, whatever they are. A project card's header (12px) and its rows
+  (4px of card, 8px of row) both start at 12; the date at the far end stops
+  at 12 too. In a file, the tabs, notices, toolbar and key table all start
+  at 12. In the sidebar, the workspace, every row and the account start at 8.
+- **Icon 8, tile 12.** A bare 16px icon is part of the label, so it sits
+  close. A tile or avatar (28px and up) is an object of its own.
+- **Menus are one component to the hand.** Dropdown, context, select,
+  combobox and command rows share an inset (8px), a gap (8px) and a pointer.
+  Checked and inset rows line up at 32px.
+- **A close button is centred on the title's first line**, and its glyph
+  stops where the content does.
 - **Rows never touch.** Any stack of hoverable rows (sidebar menus and the
   tree, dropdown and context menus, selects, comboboxes, the command menu)
   keeps 2px between rows: `gap-0.5` on a flex list, or the adjacent-row rule
@@ -192,6 +210,10 @@ these is a bug.
   required and is both the accessible name and the tooltip; `shortcut`
   adds keycaps. No native `title=` on a control: `title` is for truncated
   text only. An icon nobody can name doesn't ship.
+- **`IconTile`** for an icon that stands for a thing (a project, a passkey,
+  a token) rather than an action: one size, fill and radius.
+- **`Well`** for a quiet box to read or copy from inside a card or dialog: a
+  token, a code, what a role can do.
 - **`Callout`** for a notice inside a surface, on a tint of its tone:
   `warning` (a risk to read first), `destructive` (what can't be undone, or
   an error), `info`. The tone colours the tint, edge and icon; the text
@@ -220,8 +242,8 @@ Every frequent action has a key, shown next to it (menu item, tooltip or
 `Kbd`). Shortcuts never animate.
 
 `lib/shortcuts.ts` is the one list: the shortcuts dialog (`?`) renders it,
-and keycaps anywhere come from it through `<ShortcutKeys id="..." />` (or
-`shortcutKeys`/`shortcutText`), never typed by hand. A new shortcut adds
+and keycaps anywhere come from it through `<ShortcutKeys id="..." />`, never
+typed by hand or set as spaced-out text. A new shortcut adds
 its row there in the same change as its handler.
 
 | Keys          | Action                    |
@@ -247,9 +269,10 @@ for its own tabs and never hands them to the page.
 `pnpm check:ui` (`scripts/check-ui.ts`, run in CI and as a unit test)
 holds the rules in this file that a grep can: no `text-[...]` sizes or
 `rounded-[...]` radii, no opacity on `text-muted-foreground` or
-`bg-muted`, no `transition-all` or `tracking-tight`, and no raw
+`bg-muted`, no spacing off the scale, no hand-drawn floating edge
+(`ring-foreground/10`), no icon off the three sizes or under a second name, no `transition-all` or `tracking-tight`, and no raw
 `<button>` without `focus-ring`/`focus-ring-inset`. It skips
-`components/ui/` and the DesignLab. A justified exception says why on the
+the DesignLab, and holds `components/ui/` to the icon rules only. A justified exception says why on the
 line above: `// ui-check: allow (reason)`.
 
 ## Motion
@@ -338,8 +361,16 @@ two near-black surfaces.
 | `shadow-overlay` | Menus, selects, comboboxes, toasts - floating over it |
 | `shadow-modal`   | Dialogs, sheets - the only thing that matters      |
 
-Every floating surface also keeps a 1px edge (`ring-1 ring-foreground/10` or
-`border`). Rows and panels on the page get a border and no shadow at all.
+**The edge says what kind of thing it is**, so there is one way to draw each:
+
+| Edge                                | Means                                  |
+| ----------------------------------- | -------------------------------------- |
+| `border`                            | Rests on the page: cards, wells, lists |
+| `border-input`                      | You can type or pick here              |
+| `ring-1 ring-foreground/10`         | Floats: menus, dialogs, toasts. Drawn by the primitive, never by hand |
+| `border-b` / `border-t` / `divide-y`| Splits one surface; never a box in a box |
+
+Rows and panels on the page get a border and no shadow at all.
 No `shadow-xs`, `shadow-sm` or bare `shadow`: a pressed tab or a floating
 sidebar is `shadow-raised`.
 
@@ -353,6 +384,7 @@ Inter for the interface, JetBrains Mono for anything the user pasted.
 | `text-sm`   | 13 / 20     | The interface: rows, menus, buttons, body |
 | `text-lg`   | 17 / 24     | Dialog, sheet and card titles (500)       |
 | `text-xl`   | 20 / 28     | Page titles (`PageTitle`, 600)            |
+| `text-2xl`  | 24 / 32     | A code compared by eye, in mono           |
 
 - **Nothing below 12px, nothing in between.** No `text-[11px]`,
   `text-[0.8rem]` or other one-offs: if a size isn't in the table, the design
@@ -386,12 +418,49 @@ Inter for the interface, JetBrains Mono for anything the user pasted.
   the row it sits in. Badges, `kbd` and `<time>` get it from the base layer.
 - Timestamps are `<time dateTime={...}>`, not a bare span.
 
+## Icons
+
+Lucide, and nothing beside it but product and framework marks.
+
+| Size            | For                                                            |
+| --------------- | -------------------------------------------------------------- |
+| 16 (`size-4`)   | The default: rows, menus, tabs, and controls 28px and up        |
+| 12 (`size-3`)   | Inside a 24px control or a badge, beside `text-xs`, and marks that trail a label (chevrons, an external arrow) |
+| 20 (`size-5`)   | Empty states and the round status icon on a full-screen step    |
+
+- **Leading is 16, whatever the text.** An icon that opens a row is 16px even
+  when the row is set in `text-xs`, so icons down a list share one column.
+  12px is for an icon that belongs to a line of small text.
+- **The primitive sizes it.** `Button`, `Segmented`, menus and `Empty` size
+  their own icons; a size class on one is usually a mistake.
+- **One line weight.** Every icon draws at 1.33px, whatever its size
+  (`global.css`). Never set `strokeWidth`.
+- **One icon, one meaning**, so nobody has to work out whether two differ:
+
+| Icon          | Means                                              |
+| ------------- | -------------------------------------------------- |
+| `Lock`        | Locked, or encrypted                               |
+| `Columns3`    | Compare environments                               |
+| `Diff`        | Changes in this file                               |
+| `Undo2`       | Take back an edit that isn't saved                 |
+| `RotateCcw`   | Go back to an earlier version                      |
+| `RotateCw`    | Try again                                          |
+| `RefreshCw`   | Replace a key with a new one                       |
+| `History`     | The list of past versions or sends                 |
+| `Ellipsis`    | More actions                                       |
+
+- **One name in code**: `Check`, not `CheckIcon`; `Ellipsis`, not
+  `MoreHorizontal`.
+
 ## Radius
 
 `--radius: 0.5rem`, with `sm`/`md`/`lg`/`xl` derived from it. Nested
 surfaces step down: `rounded-xl` dialog, content panel and card,
 `rounded-lg` control and a row inside a card, `rounded-md` menu and sidebar
 row.
+
+- **An inner corner is the outer corner minus the padding**, so the two
+  curves run parallel: a 12px card with 4px of padding holds 8px rows.
 
 - **One radius per control.** Every button size is `rounded-lg`, so an h-7
   button beside an h-8 one matches; inputs and selects too. Buttons come in

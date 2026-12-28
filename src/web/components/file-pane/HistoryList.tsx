@@ -60,7 +60,7 @@ export function HistoryList({
               return (
                 <li key={v.id}>
                   {v.isCurrent ? (
-                    <div className="flex h-9 items-center gap-2.5 rounded-md px-2 text-sm">
+                    <div className="flex h-9 items-center gap-2 rounded-md px-2 text-sm">
                       <span className="bg-primary size-2 shrink-0 rounded-full" aria-hidden="true" />
                       {when}
                       <span className="text-brand ml-auto shrink-0 text-xs font-medium">
@@ -71,7 +71,7 @@ export function HistoryList({
                     <button
                       type="button"
                       onClick={() => onOpen(v)}
-                      className="hover:bg-muted focus-ring group/version flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm transition-interactive"
+                      className="hover:bg-muted focus-ring group/version flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-interactive"
                     >
                       <span className="border-border size-2 shrink-0 rounded-full border-2" aria-hidden="true" />
                       {when}
@@ -97,7 +97,7 @@ function HistorySkeleton() {
         <SkeletonText className="w-16" />
       </span>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="flex h-9 items-center gap-2.5 px-2">
+        <div key={i} className="flex h-9 items-center gap-2 px-2">
           <Skeleton className="size-2 shrink-0 rounded-full" />
           <SkeletonText className="w-14 text-sm" />
           <SkeletonText className="w-20 text-xs" />

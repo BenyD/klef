@@ -1204,7 +1204,7 @@ export function VaultHome({
 function Crumb({ className }: { className?: string }) {
   return (
     <ChevronRight
-      className={cn("text-muted-foreground size-3.5 shrink-0", className)}
+      className={cn("text-muted-foreground size-3 shrink-0", className)}
       aria-hidden="true"
     />
   );

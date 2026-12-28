@@ -149,7 +149,7 @@ function NewSend({
         if (ready && !busy) void create();
       }}
     >
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Textarea
           id="send-text"
           aria-label={file ? `Contents of ${file}` : initial ? `Value of ${initial.label}` : "Secret"}
@@ -206,7 +206,7 @@ function NewSend({
         )}
       </div>
       {withPassphrase && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="send-passphrase-new" required>
               Passphrase
@@ -387,7 +387,7 @@ function SentList() {
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-1.5">
             <span className={cn("truncate font-medium", labels[s.id] ? "font-mono text-xs leading-5" : "text-sm")}>{label}</span>
-            {s.passphrase && <KeyRound className="text-muted-foreground size-3.5 shrink-0" aria-label="With a passphrase" />}
+            {s.passphrase && <KeyRound className="text-muted-foreground size-3 shrink-0" aria-label="With a passphrase" />}
           </span>
           <span
             className="text-muted-foreground text-xs tabular-nums"

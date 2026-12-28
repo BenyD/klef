@@ -23,8 +23,8 @@ import {
   Table2,
 } from "lucide-react";
 import { cn } from "../lib/utils.ts";
-import { isMacPlatform } from "../lib/auto-lock.ts";
 import type { LayoutHint } from "../lib/layout-hint.ts";
+import { ShortcutKeys } from "./ShortcutKeys.tsx";
 import { Skeleton, SkeletonText } from "./ui/skeleton.tsx";
 
 // Text widths cycle through these so a list reads as names of different
@@ -39,7 +39,7 @@ const pick = (widths: string[], i: number) => widths[i % widths.length];
 /** VaultHome's WorkspaceSwitcher trigger. */
 export function WorkspaceSwitcherSkeleton() {
   return (
-    <div className="flex h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-1.5">
+    <div className="flex h-11 w-full min-w-0 items-center gap-3 rounded-md px-2">
       <Skeleton className="size-7 shrink-0" />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="text-sm font-semibold">
@@ -49,7 +49,7 @@ export function WorkspaceSwitcherSkeleton() {
           <SkeletonText className="w-16" />
         </span>
       </span>
-      <ChevronsUpDown className="text-muted-foreground ml-auto size-3.5 shrink-0" />
+      <ChevronsUpDown className="text-muted-foreground ml-auto size-3 shrink-0" />
     </div>
   );
 }
@@ -88,17 +88,9 @@ export function ProjectTreeSkeleton({
 /** VaultHome's UserMenu trigger. */
 function UserMenuSkeleton() {
   return (
-    <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5">
-      <Skeleton className="size-8 shrink-0 rounded-full" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-sm/4">
-          <SkeletonText className="w-20" />
-        </span>
-        <span className="text-xs/4">
-          <SkeletonText className="w-28" />
-        </span>
-      </span>
-      <ChevronsUpDown className="text-muted-foreground ml-auto size-3.5 shrink-0" />
+    <div className="flex h-10 min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-sm">
+      <Skeleton className="size-7 shrink-0 rounded-full" />
+      <SkeletonText className="w-20" />
     </div>
   );
 }
@@ -119,11 +111,9 @@ function SidebarSkeleton({ hint }: { hint: LayoutHint }) {
         <div className="flex flex-col gap-2 p-2 pb-1">
           <WorkspaceSwitcherSkeleton />
           <div className="bg-background text-muted-foreground shadow-raised flex h-8 w-full items-center gap-2 rounded-lg border px-2 text-sm">
-            <Search className="size-3.5 shrink-0" />
+            <Search className="size-4 shrink-0" />
             <span>Search</span>
-            <span className="ml-auto text-xs tracking-wide">
-              {isMacPlatform() ? "⌘K" : "Ctrl K"}
-            </span>
+            <ShortcutKeys id="palette" className="ml-auto" />
           </div>
           <ul className="flex w-full min-w-0 flex-col gap-0.5">
             <li
@@ -146,7 +136,7 @@ function SidebarSkeleton({ hint }: { hint: LayoutHint }) {
               Projects
             </div>
             <span className="absolute top-4 right-3 flex w-5 items-center justify-center">
-              <Plus className="size-4" />
+              <Plus className="size-3" />
             </span>
             <ul className="flex w-full min-w-0 flex-col gap-0.5 text-sm">
               <ProjectTreeSkeleton hint={hint} />
@@ -157,7 +147,7 @@ function SidebarSkeleton({ hint }: { hint: LayoutHint }) {
         {/* SidebarFooter className="flex-row items-center gap-2" */}
         <div className="flex flex-row items-center gap-2 p-2">
           <UserMenuSkeleton />
-          <span className="bg-background text-muted-foreground dark:border-input dark:bg-input/30 flex size-10 shrink-0 items-center justify-center rounded-lg border">
+          <span className="text-muted-foreground flex size-8 shrink-0 items-center justify-center">
             <Lock className="size-4" />
           </span>
         </div>
@@ -173,7 +163,7 @@ function SidebarSkeleton({ hint }: { hint: LayoutHint }) {
 function CrumbSeparator() {
   return (
     <ChevronRight
-      className="text-muted-foreground size-3.5 shrink-0 max-sm:hidden"
+      className="text-muted-foreground size-3 shrink-0 max-sm:hidden"
       aria-hidden="true"
     />
   );
@@ -239,7 +229,7 @@ function ContentHeaderSkeleton({ fileOpen }: { fileOpen: boolean }) {
 export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files" | "recent"> }) {
   return (
     <div className="@container flex w-full flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-5 pb-3 sm:px-6 @2xl:pt-7">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-2 gap-y-3 px-4 pt-5 pb-3 sm:px-6 @2xl:pt-8">
         <div className="mr-auto text-xl font-semibold">Projects</div>
         <Skeleton className="h-7 w-full rounded-lg @max-2xl:order-last @2xl:w-56" />
         <Skeleton className="h-7 w-28 shrink-0 rounded-lg @max-md:w-8" />
@@ -247,11 +237,11 @@ export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files" | "r
       {hint.recent > 0 && (
         <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-3 sm:px-6">
           <div className="text-muted-foreground pb-2 text-xs font-medium">Recent</div>
-          <div className="bg-card shadow-raised flex flex-col gap-0.5 rounded-xl border p-1.5 @md:grid @md:grid-cols-2 @md:gap-3 @md:rounded-none @md:border-0 @md:bg-transparent @md:p-0 @md:shadow-none @3xl:grid-cols-4">
+          <div className="bg-card shadow-raised flex flex-col gap-0.5 rounded-xl border p-1 @md:grid @md:grid-cols-2 @md:gap-3 @md:rounded-none @md:border-0 @md:bg-transparent @md:p-0 @md:shadow-none @3xl:grid-cols-4">
             {Array.from({ length: hint.recent }, (_, i) => (
               <div
                 key={i}
-                className="@md:bg-card @md:shadow-raised flex h-11 w-full items-center gap-2.5 rounded-lg px-1.5 @md:h-auto @md:rounded-xl @md:border @md:p-2.5 min-w-0"
+                className="@md:bg-card @md:shadow-raised flex h-11 w-full items-center gap-3 rounded-lg px-2 @md:h-auto @md:rounded-xl @md:border @md:p-3 min-w-0"
               >
                 <Skeleton className="size-8 shrink-0 rounded-md" />
                 <span className="flex min-w-0 flex-1 justify-between gap-3 pr-1 text-xs @md:flex-col @md:gap-0 @md:pr-0">
@@ -269,16 +259,16 @@ export function OverviewSkeleton({ hint }: { hint: Pick<LayoutHint, "files" | "r
       <div className="mx-auto grid w-full max-w-6xl gap-3 px-4 pt-1 pb-8 sm:px-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {hint.files.map((files, i) => (
           <div key={i} className="bg-card shadow-raised min-w-0 rounded-xl border">
-            <div className="flex h-12 items-center gap-2.5 px-3 text-sm">
+            <div className="flex h-12 items-center gap-3 px-3 text-sm">
               <Skeleton className="size-8 shrink-0 rounded-md" />
               <SkeletonText className={pick(NAME_WIDTHS, i)} />
             </div>
-            <ul className="flex flex-col gap-0.5 border-t p-1.5">
+            <ul className="flex flex-col gap-0.5 border-t p-1">
               {/* Its files, or the one row an empty project has. */}
               {Array.from({ length: Math.max(files, 1) }, (_, j) => (
-                <li key={j} className="flex h-8 pointer-coarse:h-10 items-center gap-2.5 px-1.5 text-xs">
+                <li key={j} className="flex h-8 pointer-coarse:h-10 items-center gap-3 px-2 text-xs">
                   <span className="flex w-8 shrink-0 justify-center">
-                    <Skeleton className="size-3.5 rounded-sm" />
+                    <Skeleton className="size-4 rounded-sm" />
                   </span>
                   <SkeletonText className={pick(FILE_WIDTHS, i + j)} />
                 </li>
@@ -369,7 +359,7 @@ export function EditorSkeleton({ className }: { className?: string }) {
 const VIEW_TAB =
   "inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2.5 py-0.5 text-sm font-medium opacity-50 [&>svg]:size-4";
 const TOOLBAR_BUTTON =
-  "flex h-7 items-center gap-1 rounded-lg border px-2.5 text-sm font-medium whitespace-nowrap [&>svg]:size-3.5";
+  "flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium whitespace-nowrap [&>svg]:size-4";
 
 /** FilePane's toolbar over the editor, before the pane itself has mounted. */
 function FilePaneSkeleton() {
@@ -377,6 +367,7 @@ function FilePaneSkeleton() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-11 shrink-0 items-center gap-2 border-b px-3 py-1.5">
         {/* TabsList: Code (selected) / Table */}
+        {/* ui-check: allow (TabsList's own inset) */}
         <div className="bg-muted text-muted-foreground inline-flex h-7 w-fit items-center rounded-lg p-[3px]">
           <span
             className={cn(

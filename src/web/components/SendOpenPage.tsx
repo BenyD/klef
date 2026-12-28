@@ -172,7 +172,7 @@ export function SendOpenPage({
               {/* Asked before the view is spent, so someone who doesn't have it
                   yet doesn't use up the link finding out. */}
               {info?.passphrase && (
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor="send-passphrase">Passphrase</Label>
                   <PasswordInput
                     id="send-passphrase"

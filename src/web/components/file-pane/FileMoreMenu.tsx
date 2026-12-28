@@ -1,4 +1,4 @@
-import { Bot, Copy, Download, Ellipsis, RotateCcw, Send } from "lucide-react";
+import { Bot, Copy, Download, Ellipsis, Undo2, Send } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,7 +60,7 @@ export function FileMoreMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={onDiscard}>
-              <RotateCcw />
+              <Undo2 />
               Discard changes
             </DropdownMenuItem>
           </>

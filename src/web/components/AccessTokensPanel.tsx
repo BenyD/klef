@@ -10,7 +10,7 @@ import {
   Check,
   Copy,
   KeyRound,
-  MoreHorizontal,
+  Ellipsis,
   Pencil,
   Plus,
   SquareTerminal,
@@ -58,6 +58,7 @@ import {
   EmptyTitle,
 } from "./ui/empty.tsx";
 import { IconButton } from "./ui/icon-button.tsx";
+import { IconTile } from "./ui/icon-tile.tsx";
 import {
   SettingRow,
   SettingRowsSkeleton,
@@ -81,6 +82,7 @@ import {
 } from "./ui/dropdown-menu.tsx";
 import { Input } from "./ui/input.tsx";
 import { Label } from "./ui/label.tsx";
+import { Well } from "./ui/well.tsx";
 import {
   Select,
   SelectContent,
@@ -191,7 +193,7 @@ export function AccessTokensPanel() {
         />
       )}
       {sorted !== null && sorted.length > 0 && (
-        <p className="text-muted-foreground px-4 py-2.5 text-xs leading-6">
+        <p className="text-muted-foreground px-4 py-3 text-xs leading-6">
           <CommandChip command="klef login" /> adds a token for that machine.{" "}
           <CommandChip command="klef logout" /> revokes it.
         </p>
@@ -235,9 +237,9 @@ function TokenRow({
   const state = tokenState(token, now);
 
   const leading = (
-    <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md">
-      <KeyRound className="text-muted-foreground size-4" />
-    </span>
+    <IconTile>
+      <KeyRound />
+    </IconTile>
   );
 
   async function rename(e: FormEvent) {
@@ -388,7 +390,7 @@ function TokenRow({
                 label={`Actions for ${token.name}`}
                 className="text-muted-foreground"
               >
-                <MoreHorizontal />
+                <Ellipsis />
               </IconButton>
             }
           />
@@ -486,7 +488,7 @@ function RevokeTokensDialog({
               : "These have expired or haven't been used in 90 days. Anything still signed in with one will have to sign in again."}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ul className="bg-muted flex flex-col gap-1 rounded-md px-3 py-2 text-sm">
+        <Well render={<ul />} className="flex flex-col gap-1">
           {listed.map((t) => (
             <li key={t.id} className="flex justify-between gap-3">
               <span className="truncate">{t.name}</span>
@@ -498,7 +500,7 @@ function RevokeTokensDialog({
           {more > 0 && (
             <li className="text-muted-foreground text-xs">and {more} more</li>
           )}
-        </ul>
+        </Well>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
           <AlertDialogAction
@@ -582,9 +584,9 @@ function CreateTokenDialog({
             <p className="text-muted-foreground text-sm">
               Copy it now. It won't be shown again.
             </p>
-            <code className="bg-muted block overflow-x-auto rounded-md px-3 py-2 font-mono text-xs">
+            <Well render={<code />} className="block overflow-x-auto font-mono text-xs">
               {minted}
-            </code>
+            </Well>
             <Button type="button" variant="outline" onClick={copy}>
               {copied ? <Check /> : <Copy />}
               {copied ? "Copied" : "Copy token"}

@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import {
-  CircleCheckIcon,
-  InfoIcon,
-  TriangleAlertIcon,
-  OctagonXIcon,
-  XIcon,
+  CircleCheck,
+  Info,
+  TriangleAlert,
+  OctagonX,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DURATION_BASE, EASE_OUT } from "../lib/motion.ts";
@@ -18,10 +18,10 @@ const ICONS: Record<
   React.ComponentType<{ className?: string }>
 > = {
   brand: KlefMark,
-  info: InfoIcon,
-  success: CircleCheckIcon,
-  warning: TriangleAlertIcon,
-  error: OctagonXIcon,
+  info: Info,
+  success: CircleCheck,
+  warning: TriangleAlert,
+  error: OctagonX,
 };
 
 /* Same accent scheme as the toasts (ui/sonner.tsx): the variant sets
@@ -138,7 +138,7 @@ export function Banner({
         onClick={dismiss}
         className="text-muted-foreground absolute inset-y-0 right-2 my-auto"
       >
-        <XIcon className="size-3.5" />
+        <X />
       </IconButton>
     </div>
   );
