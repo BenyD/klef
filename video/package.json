@@ -5,7 +5,7 @@
   "scripts": {
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts Launch out/klef-launch.mp4",
-    "render:ask": "remotion render src/index.ts Ask out/klef-ask.mp4 --crf=16 --color-space=bt709",
+    "render:ask": "remotion render src/index.ts Ask out/klef-ask.mp4 --crf=15 --color-space=bt709",
     "still": "remotion still src/index.ts Launch"
   },
   "dependencies": {
